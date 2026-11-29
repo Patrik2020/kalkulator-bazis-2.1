@@ -887,6 +887,31 @@ const run = async () => {
     const menuOpened = menuButton?.getAttribute('aria-expanded');
     (document.activeElement || document).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     const menuClosed = menuButton?.getAttribute('aria-expanded');
+    const nav = document.getElementById('primaryNav');
+    const escape = (target) => target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const menuAndPickersStayInSync = (() => {
+      const picker = document.getElementById('langBtn');
+      const panel = document.getElementById(picker.getAttribute('aria-controls'));
+      menuButton.click();
+      picker.click();
+      const closedForPicker = !nav.classList.contains('mobile-open')
+        && menuButton.getAttribute('aria-expanded') === 'false'
+        && picker.getAttribute('aria-expanded') === 'true' && !panel.hidden;
+
+      const option = panel.querySelector('button');
+      option.focus();
+      escape(option);
+      const escapeRestored = picker.getAttribute('aria-expanded') === 'false'
+        && panel.hidden && document.activeElement === picker;
+
+      picker.click();
+      menuButton.click();
+      const menuOwnsState = nav.classList.contains('mobile-open')
+        && menuButton.getAttribute('aria-expanded') === 'true'
+        && picker.getAttribute('aria-expanded') === 'false' && panel.hidden;
+      escape(menuButton);
+      return closedForPicker && escapeRestored && menuOwnsState;
+    })();
     const details = [...document.querySelectorAll('.faq-list details')];
     details[0]?.querySelector('summary')?.click();
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -930,7 +955,7 @@ const run = async () => {
     const helpClosed = helpPanel?.dataset.open === 'false' && helpPanel?.getAttribute('aria-hidden') === 'true';
     const helpFocusRestored = document.activeElement === launcher;
     const activeHomeLinks = document.querySelectorAll('#menu [aria-current="page"], .nav [aria-current="page"]').length;
-    return { menuOpened, menuClosed, openFaqCount, faqPresent, cookieHiddenInitially, cookieVisibleAfterOpen, settingsVisible, cookieHiddenAfterEscape, cookieStored, helpOpened, helpFocusInside, helpFocusDetails, helpClosed, helpFocusRestored, activeHomeLinks };
+    return { menuOpened, menuClosed, menuAndPickersStayInSync, openFaqCount, faqPresent, cookieHiddenInitially, cookieVisibleAfterOpen, settingsVisible, cookieHiddenAfterEscape, cookieStored, helpOpened, helpFocusInside, helpFocusDetails, helpClosed, helpFocusRestored, activeHomeLinks };
   })()`);
 
   await navigate("/");
@@ -1076,6 +1101,7 @@ const run = async () => {
     [search.closed, "Az Escape nem zárta be a keresési találatokat a keresőkifejezés megtartásával."],
     [interactions.menuOpened === "true", "A mobilmenü nem nyílt ki."],
     [interactions.menuClosed === "false", "A mobilmenü nem zárult be Escape-re."],
+    [interactions.menuAndPickersStayInSync, "A mobilmenü és a választópanelek állapota vagy fókusza eltért."],
     [!interactions.faqPresent || interactions.openFaqCount === 1, "A GYIK harmonika egyszerre több elemet hagyott nyitva."],
     [interactions.cookieHiddenInitially, "A mentett döntés ellenére megjelent a sütipanel."],
     [interactions.cookieVisibleAfterOpen && interactions.settingsVisible, "A sütibeállítások nem nyíltak meg."],
