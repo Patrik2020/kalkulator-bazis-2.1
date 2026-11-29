@@ -38,6 +38,18 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       const original = await result(selector);
       assert.ok(original.includes(number), original);
       const inputs = await evaluate("[...document.querySelectorAll('main input')].map(e => e.value)");
+      if (slug === "borravalo") {
+        assert.deepEqual(await evaluate(`(() => {
+          const page = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'][0];
+          return [document.title, document.querySelector('meta[name=description]').content, page.name, page.inLanguage, page.description];
+        })()`), [
+          "Borravaló kalkulátor | Számla és fejenkénti összeg",
+          "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget.",
+          "Borravaló kalkulátor | Számla és fejenkénti összeg",
+          "hu-HU",
+          "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
+        ]);
+      }
       for (const language of ["en", "de"]) {
         await choose(language);
         const translated = await result(selector);
@@ -46,6 +58,19 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
         assert.notEqual(translated, original);
         assert.deepEqual(await evaluate("[...document.querySelectorAll('main input')].map(e => e.value)"), inputs);
         assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `${slug}: overflow at ${width}`);
+        if (slug === "borravalo") {
+          const expected = language === "en" ? [
+            "Tip Calculator | Bill Total and Per-Person Amount",
+            "Tip calculator for restaurant bills. Choose a percentage, enter each person's spending, and calculate the total and amount payable per person."
+          ] : [
+            "Trinkgeldrechner | Rechnung und Betrag pro Person",
+            "Trinkgeldrechner für Restaurantrechnungen. Wähle einen Prozentsatz, gib den Verzehr pro Person ein und berechne den Gesamtbetrag sowie den Zahlbetrag pro Person."
+          ];
+          assert.deepEqual(await evaluate(`(() => {
+            const page = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'][0];
+            return [document.title, document.querySelector('meta[property="og:description"]').content, page.name, page.inLanguage, page.description];
+          })()`), [expected[0], expected[1], expected[0], language, expected[1]]);
+        }
       }
       await choose("hu");
       assert.equal(await result(selector), original);

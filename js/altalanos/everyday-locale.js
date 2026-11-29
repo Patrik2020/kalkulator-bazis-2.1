@@ -2244,7 +2244,10 @@
       "Számold ki, hány százalékkal nőtt vagy csökkent egy érték.": ["Calculate by what percentage a value increased or decreased.", "Berechne, um wie viel Prozent ein Wert gestiegen oder gesunken ist."],
       "Számold ki két érték közötti növekedést vagy csökkenést százalékban.": ["Calculate the percentage increase or decrease between two values.", "Berechne den prozentualen Anstieg oder Rückgang zwischen zwei Werten."],
     }),
-    "borravalo-kalkulator": Object.freeze({}),
+    "borravalo-kalkulator": Object.freeze({
+      "Borravaló kalkulátor | Számla és fejenkénti összeg": ["Tip Calculator | Bill Total and Per-Person Amount", "Trinkgeldrechner | Rechnung und Betrag pro Person"],
+      "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget.": ["Tip calculator for restaurant bills. Choose a percentage, enter each person's spending, and calculate the total and amount payable per person.", "Trinkgeldrechner für Restaurantrechnungen. Wähle einen Prozentsatz, gib den Verzehr pro Person ein und berechne den Gesamtbetrag sowie den Zahlbetrag pro Person."],
+    }),
     "arres-kalkulator": margin,
     "haszonkulcs-kalkulator": markup,
     "fedezeti-pont-kalkulator": breakEven,
