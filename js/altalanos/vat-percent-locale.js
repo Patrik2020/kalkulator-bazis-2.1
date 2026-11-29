@@ -222,6 +222,8 @@
     ]
   });
   const percent = Object.freeze({
+    "Százalék kalkulátor | Kedvezmény, növekedés és arány": ["Percentage Calculator | Discounts, Increases and Ratios", "Prozentrechner | Rabatte, Steigerungen und Anteile"],
+    "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel.": ["Calculate discounts, increases, decreases and percentage shares. Includes formulas, examples and answers to common questions.", "Berechne Rabatte, Steigerungen, Rückgänge und prozentuale Anteile. Mit Formeln, Beispielen und Antworten auf häufige Fragen."],
     "Százalék kalkulátor": ["Percentage calculator", "Prozentrechner"],
     "Számold ki egy érték adott százalékát, két szám arányát, illetve a százalékos növekedést vagy csökkenést.": [
       "Calculate a percentage of a value, the ratio of two numbers, or a percentage increase or decrease.",
