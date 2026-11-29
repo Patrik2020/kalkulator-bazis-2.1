@@ -76,7 +76,7 @@ pickers.forEach(p=>{
   if(opening&&p.panel){setMenuOpen(false);p.panel.hidden=false;p.panel.classList.add('open');p.button.setAttribute('aria-expanded','true');positionPicker(p)}
  });
 });
-seasonPop?.addEventListener('click',e=>{const b=e.target.closest('[data-season]');if(b){setSeason(b.dataset.season);closePicker(pickers[0])}});
+seasonPop?.addEventListener('click',e=>{const b=e.target.closest('button[data-season]');if(b){setSeason(b.dataset.season);closePicker(pickers[0])}});
 seasonAuto?.addEventListener('click',()=>{setSeason(seasonForNow());closePicker(pickers[0])});
 langPop?.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b){applyLanguage(b.dataset.lang,true);closePicker(pickers[1])}});
 document.addEventListener('click',e=>{pickers.forEach(p=>{if(!p.panel?.contains(e.target)&&!p.button?.contains(e.target))closePicker(p)})});

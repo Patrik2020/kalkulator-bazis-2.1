@@ -915,11 +915,13 @@ const run = async () => {
     const seasonPickerButtonsMatchPage = (() => {
       document.getElementById('seasonBtn').click();
       const seasonPicker = document.getElementById('seasonPop');
+      seasonPicker.querySelector('[data-i18n="seasonPreview"]').click();
+      const stayedOpen = !seasonPicker.hidden;
       const options = [...seasonPicker.querySelectorAll('button[data-season]')];
       const option = options.find((button) => button.dataset.season !== document.documentElement.dataset.season);
       option.click();
       const selected = options.filter((button) => button.getAttribute('aria-pressed') === 'true');
-      const matched = selected.length === 1 && selected[0] === option && option.classList.contains('active')
+      const matched = stayedOpen && selected.length === 1 && selected[0] === option && option.classList.contains('active')
         && document.documentElement.dataset.season === option.dataset.season
         && !document.documentElement.hasAttribute('aria-pressed') && seasonPicker.hidden;
       document.getElementById('seasonBtn').click();
