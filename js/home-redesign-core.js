@@ -12,7 +12,22 @@ const accessBtn=$('accessBtn'),langBtn=$('langBtn'),langPop=$('langPop'),langLab
 const lawBanner=$('languageLawBanner'),lawTitle=$('languageLawTitle'),lawText=$('languageLawText');
 const law={en:{title:'Important: Hungarian rules',text:'Financial and tax calculations on this site follow Hungarian legislation and Hungarian calculation rules. Changing the display language does not change the legal jurisdiction of a calculation.'},de:{title:'Wichtig: ungarische Regeln',text:'Finanz- und Steuerberechnungen auf dieser Website erfolgen nach ungarischem Recht und ungarischen Berechnungsregeln. Die gewählte Anzeigesprache ändert nicht die rechtliche Grundlage der Berechnung.'}};
 function seasonForNow(){const m=new Date().getMonth()+1;return m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter'}
-function setSeason(s){root.dataset.season=s;const d=dict();if(seasonLabel)seasonLabel.textContent=d[s]||s;document.querySelectorAll('[data-season]').forEach(b=>{const selected=b.dataset.season===s;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected))});document.querySelectorAll('[data-season-text]').forEach(e=>e.textContent=d[e.dataset.seasonText]||e.dataset.seasonText)}
+function setSeason(season) {
+  root.dataset.season = season;
+  const translations = dict();
+  if (seasonLabel) seasonLabel.textContent = translations[season] || season;
+
+  seasonPop?.querySelectorAll('button[data-season]').forEach(option => {
+    const selected = option.dataset.season === season;
+    option.classList.toggle('active', selected);
+    option.setAttribute('aria-pressed', String(selected));
+  });
+
+  document.querySelectorAll('[data-season-text]').forEach(element => {
+    const key = element.dataset.seasonText;
+    element.textContent = translations[key] || key;
+  });
+}
 function renderTheme(t){const dark=t==='dark';if(themeEmoji)themeEmoji.textContent=dark?'☀':'☾';if(themeLabel)themeLabel.textContent=dark?(dict().themeLight||'Világos'):(dict().themeDark||'Sötét');if(themeBtn){themeBtn.setAttribute('aria-pressed',String(dark));themeBtn.title=dark?(dict().themeLightTitle||'Világos mód'):(dict().themeDarkTitle||'Sötét mód')}}
 function setTheme(t,persist=false){if(window.KB_THEME){window.KB_THEME.set(t,persist);return}root.dataset.theme=t==='dark'?'dark':'light';root.style.colorScheme=root.dataset.theme;if(persist){try{localStorage.setItem('kalkulatorbazis-theme',root.dataset.theme)}catch(_){}}renderTheme(root.dataset.theme)}
 document.addEventListener('kb:theme-changed',event=>renderTheme(event.detail.theme));
