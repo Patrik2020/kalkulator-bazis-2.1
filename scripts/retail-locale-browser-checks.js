@@ -106,6 +106,22 @@ async function checkRetailLocales({ navigate, evaluate, setViewport }) {
     assert.equal(await result("#averageHubResult"), "Mértani átlag: 4 Elemszám: 2");
     assert.equal(await evaluate("document.querySelector('#averageMode').value"), "geometric");
 
+    for (const [slug, hu, en, de] of [
+      ["arres", "Árrés kalkulátor", "Profit Margin Calculator", "Handelsspannen-Rechner"],
+      ["haszonkulcs", "Haszonkulcs kalkulátor", "Markup Calculator", "Aufschlagsrechner"],
+      ["fedezeti-pont", "Fedezeti pont kalkulátor", "Break-even Point Calculator", "Break-even-Rechner"],
+    ]) {
+      await navigate("/kalkulatorok/" + slug + "-kalkulator");
+      for (const [language, title] of [["en", en], ["de", de], ["hu", hu]]) {
+        await choose(language);
+        const expected = title + " | Kalkulátor Bázis";
+        assert.deepEqual(await evaluate(`(() => {
+          const page = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'][0];
+          return [document.title, document.querySelector('meta[property="og:title"]').content, page.name, page.inLanguage];
+        })()`), [expected, expected, expected, language === "hu" ? "hu-HU" : language], slug + ": " + language);
+      }
+    }
+
     await navigate("/kalkulatorok/egysegar-kalkulator");
     await choose("en");
     assert.equal(await evaluate("document.title"), "Unit Price Calculator | Compare Pack Sizes");

@@ -1370,6 +1370,7 @@
     ]
 });
   const margin = Object.freeze({
+    "Árrés kalkulátor | Kalkulátor Bázis": ["Profit Margin Calculator | Kalkulátor Bázis", "Handelsspannen-Rechner | Kalkulátor Bázis"],
     "Árrés kalkulátor": ["Profit margin calculator", "Handelsspannen-Rechner"],
     "Árrés összeg, árrésszázalék és haszonkulcs kiszámítása beszerzési és eladási árból.": [
       "Calculate the margin amount, margin percentage and markup from the purchase and selling prices.",
@@ -1423,6 +1424,7 @@
     "Eladási ár: az érték legyen nagyobb nullánál.": ["Selling price: the value must be greater than zero.", "Verkaufspreis: Der Wert muss größer als null sein."]
   });
   const markup = Object.freeze({
+    "Haszonkulcs kalkulátor | Kalkulátor Bázis": ["Markup Calculator | Kalkulátor Bázis", "Aufschlagsrechner | Kalkulátor Bázis"],
     "Haszonkulcs kalkulátor": ["Markup calculator", "Aufschlagsrechner"],
     "Eladási ár és árrés becslése beszerzési árból és megadott haszonkulcsból.": [
       "Estimate the selling price and margin from the purchase price and markup entered.",
@@ -1476,6 +1478,7 @@
     ]
   });
   const breakEven = Object.freeze({
+    "Fedezeti pont kalkulátor | Kalkulátor Bázis": ["Break-even Point Calculator | Kalkulátor Bázis", "Break-even-Rechner | Kalkulátor Bázis"],
     "Fedezeti pont kalkulátor": ["Break-even point calculator", "Break-even-Rechner"],
     "Fedezeti pont": ["Break-even point", "Break-even-Punkt"],
     "Fedezeti darabszám és árbevétel becslése fix költségből, egységárból és egységnyi változó költségből.": [

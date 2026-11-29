@@ -35,6 +35,20 @@ test("unit price metadata and WebPage schema copy have natural English and Germa
   assert.equal(api.translate(page, title, "hu"), null);
 });
 
+test("retail calculator SEO titles use the page-specific translations", () => {
+  for (const [slug, hu, en, de] of [
+    ["arres", "Árrés kalkulátor", "Profit Margin Calculator", "Handelsspannen-Rechner"],
+    ["haszonkulcs", "Haszonkulcs kalkulátor", "Markup Calculator", "Aufschlagsrechner"],
+    ["fedezeti-pont", "Fedezeti pont kalkulátor", "Break-even Point Calculator", "Break-even-Rechner"],
+  ]) {
+    const page = slug + "-kalkulator";
+    const title = hu + " | Kalkulátor Bázis";
+    assert.equal(api.translate(page, title, "en"), en + " | Kalkulátor Bázis");
+    assert.equal(api.translate(page, title, "de"), de + " | Kalkulátor Bázis");
+    assert.equal(api.translate(page, title, "hu"), null);
+  }
+});
+
 test("dynamic product rankings preserve prices, amounts and units", () => {
   assert.equal(api.translate("egysegar-kalkulator", "1. termék", "en"), "1. product");
   assert.equal(api.translate("egysegar-kalkulator", "2. termék", "de"), "2. Produkt");
