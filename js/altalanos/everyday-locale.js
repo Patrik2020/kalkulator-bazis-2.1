@@ -1,2376 +1,3 @@
-/* global module */
-(function (root, factory) {
-  "use strict";
-  const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
-  if (!root?.document || new URLSearchParams(root.location.search).has("__kb_static_export")) return;
-  const document = root.document;
-  const main = document.querySelector("main[data-simple-calc], main[data-batch01-calc], main[data-batch02-calc], main[data-batch03-calc], main[data-batch04-calc], main[data-batch05-calc]");
-  if (!main) return;
-  const page = main.dataset.simpleCalc || main.dataset.batch01Calc || main.dataset.batch02Calc || main.dataset.batch03Calc || main.dataset.batch04Calc || main.dataset.batch05Calc;
-  if (!api.pages.includes(page)) return;
-
-  const record = new WeakMap();
-  const langRecords = new WeakMap();
-  const attributeRecords = new WeakMap();
-  const metadataSources = new Map();
-  let selected = "hu";
-  let rendering = false;
-
-  function renderMetadata() {
-    const translate = value => api.translate(page, value, selected) ?? value;
-    const localize = value => {
-      if (Array.isArray(value)) return value.map(localize);
-      if (!value || typeof value !== "object") return value;
-      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key,
-        key === "inLanguage" ? ({ hu: "hu-HU", en: "en", de: "de" })[selected] :
-          typeof item === "string" && ["name", "headline", "description", "text", "about"].includes(key) ? translate(item) :
-            item && typeof item === "object" ? localize(item) : item]));
-    };
-    for (const element of document.querySelectorAll('title,meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"],script[type="application/ld+json"]')) {
-      const isMeta = element.tagName === "META";
-      if (!metadataSources.has(element)) metadataSources.set(element, isMeta ? element.content : element.textContent);
-      const source = metadataSources.get(element);
-      if (element.tagName !== "SCRIPT") {
-        if (isMeta) element.content = translate(source);
-        else element.textContent = translate(source);
-        continue;
-      }
-      try { element.textContent = selected === "hu" ? source : JSON.stringify(localize(JSON.parse(source))); } catch { /* Preserve invalid source JSON for the schema audit. */ }
-    }
-  }
-
-  function updateNode(node) {
-    // Preserve option values used by the calculator. Options without an explicit
-    // value derive it from their label and must not be translated here.
-    if (node.parentElement?.tagName === "OPTION" && !node.parentElement.hasAttribute("value")) return;
-    const value = node.nodeValue;
-    const last = record.get(node);
-    const source = last && last.rendered === value ? last.original : value;
-    const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(source);
-    if (!match || !match[2]) return;
-    const translated = api.translate(page, match[2], selected);
-    const target = match[1] + (translated === null ? match[2] : translated) + match[3];
-    if (target !== value) node.nodeValue = target;
-    if (translated !== null || last) {
-      record.set(node, { original: source, rendered: target });
-      const parent = node.parentElement;
-      if (!langRecords.has(parent)) langRecords.set(parent, parent.getAttribute("lang"));
-      if (translated !== null && selected !== "hu") parent.setAttribute("lang", selected);
-      else {
-        const originalLang = langRecords.get(parent);
-        if (originalLang === null) parent.removeAttribute("lang");
-        else if (originalLang !== undefined) parent.setAttribute("lang", originalLang);
-      }
-    }
-  }
-
-  function render() {
-    if (rendering) return;
-    rendering = true;
-    try {
-      renderMetadata();
-      // Product names are user data, even if they happen to match a UI phrase.
-      if (page === "egysegar-kalkulator") {
-        main.querySelectorAll("#kalkulator .everyday-result li strong").forEach((name) => name.setAttribute("translate", "no"));
-      }
-      if (page === "recept-adag-kalkulator") {
-        main.querySelectorAll("#recipeResult p:not(:first-child) strong").forEach((name) => name.setAttribute("translate", "no"));
-      }
-      const nodes = [];
-      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) nodes.push(walker.currentNode);
-      nodes.forEach((node) => {
-        if (!node.parentElement?.closest('script,style,textarea,pre,code,[contenteditable],[translate="no"]')) updateNode(node);
-      });
-      main.querySelectorAll('[aria-label],[placeholder],[title]').forEach((element) => {
-        if (element.closest('[contenteditable],[translate="no"]')) return;
-        let attributes = attributeRecords.get(element);
-        if (!attributes) { attributes = new Map(); attributeRecords.set(element, attributes); }
-        for (const name of ['aria-label', 'placeholder', 'title']) {
-          if (!element.hasAttribute(name)) continue;
-          const value = element.getAttribute(name), last = attributes.get(name);
-          const original = last && last.rendered === value ? last.original : value;
-          const translated = api.translate(page, original, selected);
-          const rendered = translated === null ? original : translated;
-          if (value !== rendered) element.setAttribute(name, rendered);
-          attributes.set(name, { original, rendered });
-        }
-      });
-    } finally {
-      rendering = false;
-    }
-  }
-
-  function setLanguage(next) {
-    selected = api.supported.includes(next) ? next : "hu";
-    render();
-  }
-  document.addEventListener("kb:language-changed", (e) => setLanguage(e.detail?.language || "hu"));
-  setLanguage(root.KB_SITE_LANGUAGE?.get() || "hu");
-  const observer = new MutationObserver((list) => {
-    if (!rendering && list.some((item) => item.type === "childList" || item.type === "characterData")) render();
-  });
-  observer.observe(main, { subtree: true, childList: true, characterData: true });
-})(typeof window === "undefined" ? null : window, function () {
-  "use strict";
-  const shared = Object.freeze({
-    "SzÃ¡mÃ­tÃ¡s": ["Calculate", "Berechnen"],
-    "Ã–sszehasonlÃ­tÃ¡s": ["Compare", "Vergleichen"],
-    "PÃ©lda": ["Example", "Beispiel"],
-    "Gyakori hibÃ¡k": ["Common mistakes", "HÃ¤ufige Fehler"],
-    "Gyakori kÃ©rdÃ©sek": ["Frequently asked questions", "HÃ¤ufige Fragen"],
-    "KapcsolÃ³dÃ³ kalkulÃ¡torok": ["Related calculators", "Verwandte Rechner"],
-    "ÃrkedvezmÃ©ny kalkulÃ¡tor": ["Discount calculator", "Rabattrechner"],
-    "EgysÃ©gÃ¡r kalkulÃ¡tor": ["Unit price calculator", "Grundpreisrechner"],
-    "Ãtlag kalkulÃ¡tor": ["Average calculator", "Durchschnittsrechner"],
-    "SzÃ¡zalÃ©k kalkulÃ¡tor": ["Percentage calculator", "Prozentrechner"],
-    "ÃFA kalkulÃ¡tor": ["VAT calculator", "Mehrwertsteuer-Rechner"],
-    "ÃrrÃ©s kalkulÃ¡tor": ["Margin calculator", "Handelsspannen-Rechner"],
-    "Haszonkulcs kalkulÃ¡tor": ["Markup calculator", "Aufschlagsrechner"],
-    "HitelessÃ©g Ã©s szÃ¡mÃ­tÃ¡si korlÃ¡tok": ["Reliability and calculation limitations", "VerlÃ¤sslichkeit und Berechnungsgrenzen"],
-    "MorzsamenÃ¼": ["Breadcrumb navigation", "BrotkrÃ¼melnavigation"],
-    "FÅ‘oldal": ["Home", "Startseite"],
-    "Mindennapok": ["Everyday life", "Alltag"],
-    "SzÃ¡mÃ­tÃ¡si mÃ³dszertan": ["Calculation methodology", "Berechnungsmethodik"]
-  });
-  const discount = Object.freeze({
-    "ÃrkedvezmÃ©ny kalkulÃ¡tor | AkciÃ³s Ã¡r Ã©s megtakarÃ­tÃ¡s": [
-      "Discount Calculator | Sale Price and Savings",
-      "Rabattrechner | Angebotspreis und Ersparnis"
-    ],
-    "ÃrkedvezmÃ©ny kalkulÃ¡tor akciÃ³s Ã¡rhoz: add meg az eredeti Ã¡rat Ã©s a kedvezmÃ©ny szÃ¡zalÃ©kÃ¡t, majd lÃ¡sd a fizetendÅ‘ Ã¶sszeget Ã©s megtakarÃ­tÃ¡st.": [
-      "Discount calculator for sale prices: enter the original price and discount percentage to see the amount to pay and how much you save.",
-      "Rabattrechner fÃ¼r Angebotspreise: Gib den ursprÃ¼nglichen Preis und den Rabattsatz ein und sieh, wie viel du zahlst und sparst."
-    ],
-    "SzÃ¡mold ki az akciÃ³s Ã¡rat, kedvezmÃ©nyt Ã©s megtakarÃ­tÃ¡st.": [
-      "Calculate the sale price, discount and amount saved.",
-      "Berechne den Angebotspreis, den Rabatt und die Ersparnis."
-    ],
-    "TÃ¶bblÃ©pcsÅ‘s kedvezmÃ©ny- Ã©s kuponkalkulÃ¡tor": [
-      "Stacked discount and coupon calculator", "Rechner fÃ¼r aufeinanderfolgende Rabatte und Gutscheine"
-    ],
-    "EgymÃ¡s utÃ¡ni szÃ¡zalÃ©kos kedvezmÃ©nyt, fix kupont Ã©s maximÃ¡lis kedvezmÃ©nyi korlÃ¡tot kezel.": [
-      "Apply consecutive percentage discounts, a fixed coupon and an optional cap on the total discount.",
-      "BerÃ¼cksichtigt aufeinanderfolgende prozentuale Rabatte, einen festen Gutschein und eine optionale Obergrenze fÃ¼r die GesamtermÃ¤ÃŸigung."
-    ],
-    "Eredeti Ã¡r (Ft)": ["Original price (HUF)", "UrsprÃ¼nglicher Preis (HUF)"],
-    "ElsÅ‘ kedvezmÃ©ny (%)": ["First discount (%)", "Erster Rabatt (%)"],
-    "MÃ¡sodik kedvezmÃ©ny (%)": ["Second discount (%)", "Zweiter Rabatt (%)"],
-    "Fix kupon (Ft)": ["Fixed coupon (HUF)", "Fester Gutschein (HUF)"],
-    "Maximum Ã¶sszes kedvezmÃ©ny (Ft, 0 = nincs)": [
-      "Maximum total discount (HUF, 0 = no limit)", "Maximaler Gesamtrabatt (HUF, 0 = unbegrenzt)"
-    ],
-    "VÃ©gsÅ‘ Ã¡r": ["Final price", "Endpreis"],
-    "Teljes megtakarÃ­tÃ¡s": ["Total savings", "Gesamtersparnis"],
-    "TÃ©nyleges kedvezmÃ©ny": ["Effective discount", "Effektiver Rabatt"],
-    "AkciÃ³s Ã¡r Ã©s megtakarÃ­tÃ¡s kiszÃ¡mÃ­tÃ¡sa": [
-      "Calculate sale prices and savings", "Angebotspreis und Ersparnis berechnen"
-    ],
-    "A kÃ©plet": ["The formula", "Die Formel"],
-    "EgymÃ¡s utÃ¡ni kedvezmÃ©nyek": [
-      "Consecutive discounts", "Aufeinanderfolgende Rabatte"
-    ],
-    "MiÃ©rt nem egyszerÅ±en Ã¶sszeadÃ³dnak a kedvezmÃ©nyek?": [
-      "Why aren't consecutive discounts simply added together?",
-      "Warum werden aufeinanderfolgende Rabatte nicht einfach addiert?"
-    ],
-    "100% kedvezmÃ©nynÃ©l mi tÃ¶rtÃ©nik?": [
-      "What happens with a 100% discount?", "Was passiert bei 100 % Rabatt?"
-    ],
-    "ÃremelÃ©st is szÃ¡mol?": [
-      "Does it calculate price increases too?", "Berechnet der Rechner auch PreiserhÃ¶hungen?"
-    ],
-    "Kuponnal egyÃ¼tt hogyan szÃ¡moljak?": [
-      "How do I combine it with a coupon?", "Wie rechne ich mit einem zusÃ¤tzlichen Gutschein?"
-    ],
-    "ÃFÃ-t figyelembe veszi?": [
-      "Does it account for VAT?", "Wird die Mehrwertsteuer berÃ¼cksichtigt?"
-    ],
-    "KÃ©t kedvezmÃ©ny nem egyszerÅ±en Ã¶sszeadÃ³dik": [
-      "Two discounts do not simply add up", "Zwei Rabatte werden nicht einfach addiert"
-    ],
-    "KedvezmÃ©nyhalmozÃ¡s teszt": [
-      "Stacked discount test", "Test fÃ¼r kombinierte Rabatte"
-    ],
-    "TÃ©nyleges Ã¶sszkedvezmÃ©ny": [
-      "Effective total discount", "TatsÃ¤chlicher Gesamtrabatt"
-    ]
-  });
-  const unit = Object.freeze({
-    "EgysÃ©gÃ¡r kalkulÃ¡tor | KiszerelÃ©sek Ã¶sszehasonlÃ­tÃ¡sa": [
-      "Unit Price Calculator | Compare Pack Sizes", "Grundpreisrechner | PackungsgrÃ¶ÃŸen vergleichen"
-    ],
-    "EgysÃ©gÃ¡r kalkulÃ¡tor eltÃ©rÅ‘ Ã¡rÃº Ã©s kiszerelÃ©sÅ± termÃ©kekhez. HasonlÃ­tsd Ã¶ssze, melyik ajÃ¡nlat kerÃ¼l kevesebbe kilogrammonkÃ©nt vagy literenkÃ©nt.": [
-      "Unit price calculator for products with different prices and pack sizes. Compare which offer costs less per kilogram or litre.",
-      "Grundpreisrechner fÃ¼r Produkte mit unterschiedlichen Preisen und PackungsgrÃ¶ÃŸen. Vergleiche, welches Angebot pro Kilogramm oder Liter gÃ¼nstiger ist."
-    ],
-    "HasonlÃ­tsd Ã¶ssze termÃ©kek egysÃ©gÃ¡rÃ¡t kiszerelÃ©s alapjÃ¡n.": [
-      "Compare unit prices for products sold in different pack sizes.",
-      "Vergleiche Grundpreise von Produkten mit unterschiedlichen PackungsgrÃ¶ÃŸen."
-    ],
-    "EgysÃ©gÃ¡r-Ã¶sszehasonlÃ­tÃ³ 5 termÃ©khez": [
-      "Unit price comparison for up to 5 products", "Grundpreisvergleich fÃ¼r bis zu 5 Produkte"
-    ],
-    "KÃ¼lÃ¶nbÃ¶zÅ‘ kiszerelÃ©seket kÃ¶zÃ¶s egysÃ©gre vetÃ­t, majd rangsorolja az ajÃ¡nlatokat.": [
-      "Converts pack sizes to a shared unit, then ranks the offers by unit price.",
-      "Rechnet unterschiedliche PackungsgrÃ¶ÃŸen auf eine gemeinsame Einheit um und ordnet die Angebote nach Grundpreis."
-    ],
-    "MegnevezÃ©s": ["Product name", "Produktname"],
-    "Ãr (Ft)": ["Price (HUF)", "Preis (HUF)"],
-    "MennyisÃ©g": ["Quantity", "Menge"],
-    "EgysÃ©gre vetÃ­tÃ©s": ["Comparison quantity", "Vergleichsmenge"],
-    "Adj meg legalÃ¡bb egy hasznÃ¡lhatÃ³ termÃ©ket.": [
-      "Enter at least one product with a valid price and quantity.",
-      "Gib mindestens ein Produkt mit gÃ¼ltigem Preis und gÃ¼ltiger Menge ein."
-    ],
-    "HasonlÃ­tsd Ã¶ssze a kÃ¼lÃ¶nbÃ¶zÅ‘ kiszerelÃ©seket": [
-      "Compare different pack sizes", "Vergleiche unterschiedliche PackungsgrÃ¶ÃŸen"
-    ],
-    "Hogyan szÃ¡mol?": ["How is it calculated?", "Wie wird gerechnet?"],
-    "PÃ©lda: kÃ©t kÃ¡vÃ© Ã¶sszehasonlÃ­tÃ¡sa": [
-      "Example: comparing two packs of coffee", "Beispiel: zwei Kaffeepackungen vergleichen"
-    ],
-    "Az olcsÃ³bb egysÃ©gÃ¡r nem mindig jobb vÃ©tel": [
-      "A lower unit price is not always better value",
-      "Ein niedrigerer Grundpreis ist nicht immer der bessere Kauf"
-    ],
-    "Hogyan lesz Ã¶sszehasonlÃ­thatÃ³ az eltÃ©rÅ‘ kiszerelÃ©s?": [
-      "How can different pack sizes be compared?",
-      "Wie lassen sich unterschiedliche PackungsgrÃ¶ÃŸen vergleichen?"
-    ]
-  });
-  const average = Object.freeze({
-    "HÃ¡rom Ã¡tlagfajta, egy helyen": [
-      "Three types of averages in one place", "Drei Mittelwerte an einem Ort"
-    ],
-    "Ãtlag kalkulÃ¡tor â€“ szÃ¡mtani, sÃºlyozott Ã©s mÃ©rtani Ã¡tlag": [
-      "Average calculator â€“ arithmetic, weighted and geometric means",
-      "Durchschnittsrechner â€“ arithmetisches, gewichtetes und geometrisches Mittel"
-    ],
-    "SzÃ¡mtani, sÃºlyozott Ã©s mÃ©rtani Ã¡tlag egy helyen. SzÃ¡molj szÃ¡mlistÃ¡bÃ³l, sÃºlyokkal vagy pozitÃ­v nÃ¶vekedÃ©si tÃ©nyezÅ‘kkel, mediÃ¡nnal Ã©s ellenÅ‘rzÅ‘ adatokkal.": [
-      "Arithmetic, weighted and geometric means in one place. Calculate from a list of numbers, weights or positive growth factors, with the median and supporting statistics.",
-      "Arithmetisches, gewichtetes und geometrisches Mittel an einem Ort. Rechne mit Zahlenlisten, Gewichten oder positiven Wachstumsfaktoren â€“ inklusive Median und Kontrollwerten."
-    ],
-    "Ãtlag kalkulÃ¡tor kÃ¶zpont": ["Average calculator hub", "Mittelwert-Rechner"],
-    "SzÃ¡mtani, sÃºlyozott Ã©s mÃ©rtani Ã¡tlag szÃ¡mÃ­tÃ¡sa egy kÃ¶zÃ¶s eszkÃ¶zben.": [
-      "Calculate arithmetic, weighted and geometric means in one tool.",
-      "Berechne arithmetische, gewichtete und geometrische Mittelwerte in einem gemeinsamen Tool."
-    ],
-    "VÃ¡laszd ki, milyen Ã¡tlagot szeretnÃ©l szÃ¡molni. Az eszkÃ¶z az egyszerÅ± szÃ¡mlistÃ¡t, az eltÃ©rÅ‘ sÃºlyokat Ã©s a pozitÃ­v nÃ¶vekedÃ©si tÃ©nyezÅ‘ket kÃ¼lÃ¶n kezeli.": [
-      "Choose which type of average you want. The calculator handles number lists, weighted values and positive growth factors separately.",
-      "WÃ¤hle die Art des Mittelwerts. Der Rechner verarbeitet Zahlenlisten, gewichtete Werte und positive Wachstumsfaktoren getrennt."
-    ],
-    "ÃtlagszÃ¡mÃ­tÃ¡s": ["Average calculation", "Mittelwertberechnung"],
-    "A szÃ¡mokat pontosvesszÅ‘vel, szÃ³kÃ¶zzel vagy sortÃ¶rÃ©ssel vÃ¡laszd el. TizedesvesszÅ‘ hasznÃ¡lhatÃ³.": [
-      "Separate numbers with semicolons, spaces or newlines. Decimal commas are supported.",
-      "Trenne Zahlen mit Semikolon, Leerzeichen oder Zeilenumbruch. Dezimalkommas werden unterstÃ¼tzt."
-    ],
-    "SzÃ¡mÃ­tÃ¡si mÃ³d": ["Calculation mode", "Berechnungsart"],
-    "SzÃ¡mtani Ã¡tlag + mediÃ¡n": ["Arithmetic mean + median", "Arithmetisches Mittel + Median"],
-    "SÃºlyozott Ã¡tlag": ["Weighted mean", "Gewichtetes Mittel"],
-    "MÃ©rtani Ã¡tlag": ["Geometric mean", "Geometrisches Mittel"],
-    "Ã‰rtÃ©kek": ["Values", "Werte"],
-    "SÃºlyok": ["Weights", "Gewichte"],
-    "PozitÃ­v Ã©rtÃ©kek vagy nÃ¶vekedÃ©si tÃ©nyezÅ‘k": [
-      "Positive values or growth factors", "Positive Werte oder Wachstumsfaktoren"
-    ],
-    "Azonos jelentÅ‘sÃ©gÅ± Ã©rtÃ©kekhez. Az eredmÃ©ny mellett mediÃ¡nt, Ã¶sszeget Ã©s elemszÃ¡mot is mutatunk.": [
-      "For equally important values. The result also includes the median, sum and count.",
-      "FÃ¼r gleich gewichtete Werte. Das Ergebnis enthÃ¤lt auÃŸerdem Median, Summe und Anzahl."
-    ],
-    "Minden Ã©rtÃ©khez ugyanazon a pozÃ­ciÃ³n egy nem negatÃ­v sÃºly tartozzon.": [
-      "Give each value a nonnegative weight in the same position.",
-      "Jeder Wert benÃ¶tigt ein nichtnegatives Gewicht an derselben Position."
-    ],
-    "A mÃ©rtani Ã¡tlaghoz minden Ã©rtÃ©knek pozitÃ­vnak kell lennie. +5% pÃ©ldÃ¡ul 1,05, âˆ’3% pedig 0,97.": [
-      "All values must be positive for the geometric mean. For example, +5% is 1.05 and âˆ’3% is 0.97.",
-      "FÃ¼r das geometrische Mittel mÃ¼ssen alle Werte positiv sein. Beispielsweise entspricht +5 % dem Faktor 1,05 und âˆ’3 % dem Faktor 0,97."
-    ],
-    "MegbÃ­zhatÃ³sÃ¡gi megjegyzÃ©s:": [
-      "Reliability note:", "Hinweis zur ZuverlÃ¤ssigkeit:"
-    ],
-    "SzÃ¡mtani Ã¡tlag:": ["Arithmetic mean:", "Arithmetisches Mittel:"],
-    "SÃºlyozott Ã¡tlag:": ["Weighted mean:", "Gewichtetes Mittel:"],
-    "MÃ©rtani Ã¡tlag:": ["Geometric mean:", "Geometrisches Mittel:"],
-    "MediÃ¡n:": ["Median:", "Median:"],
-    "Ã–sszeg:": ["Sum:", "Summe:"],
-    "ElemszÃ¡m:": ["Count:", "Anzahl:"],
-    "SÃºlyok Ã¶sszege:": ["Sum of weights:", "Summe der Gewichte:"],
-    "Adj meg legalÃ¡bb egy Ã©rvÃ©nyes szÃ¡mot. Az Ã©rtÃ©keket pontosvesszÅ‘vel, szÃ³kÃ¶zzel vagy sortÃ¶rÃ©ssel vÃ¡laszd el.": [
-      "Enter at least one valid number. Separate values with semicolons, spaces or newlines.",
-      "Gib mindestens eine gÃ¼ltige Zahl ein. Trenne die Werte mit Semikolon, Leerzeichen oder Zeilenumbruch."
-    ],
-    "Adj meg Ã©rvÃ©nyes Ã©rtÃ©keket a sÃºlyozott Ã¡tlaghoz.": [
-      "Enter valid values for the weighted mean.",
-      "Gib gÃ¼ltige Werte fÃ¼r das gewichtete Mittel ein."
-    ],
-    "Minden Ã©rtÃ©khez pontosan egy nem negatÃ­v sÃºly tartozzon.": [
-      "Each value must have exactly one nonnegative weight.",
-      "Jeder Wert muss genau ein nichtnegatives Gewicht haben."
-    ],
-    "A sÃºlyok Ã¶sszege legyen nagyobb nullÃ¡nÃ¡l.": [
-      "The sum of weights must be greater than zero.",
-      "Die Summe der Gewichte muss grÃ¶ÃŸer als null sein."
-    ],
-    "A mÃ©rtani Ã¡tlaghoz minden megadott Ã©rtÃ©knek pozitÃ­v szÃ¡mnak kell lennie.": [
-      "All values must be positive numbers for the geometric mean.",
-      "FÃ¼r das geometrische Mittel mÃ¼ssen alle Werte positive Zahlen sein."
-    ],
-    "HÃ¡rom kÃ¼lÃ¶nbÃ¶zÅ‘ Ã¡tlag, hÃ¡rom kÃ¼lÃ¶nbÃ¶zÅ‘ kÃ©rdÃ©s": [
-      "Three types of averages, three different questions",
-      "Drei Mittelwerte, drei unterschiedliche Fragestellungen"
-    ],
-    "Mikor fÃ©lrevezetÅ‘ az egyszerÅ± Ã¡tlag?": [
-      "When can the simple mean be misleading?",
-      "Wann kann der einfache Durchschnitt irrefÃ¼hrend sein?"
-    ],
-    "Mikor hasznÃ¡ljak szÃ¡mtani Ã¡tlagot?": [
-      "When should I use the arithmetic mean?",
-      "Wann sollte ich das arithmetische Mittel verwenden?"
-    ],
-    "Mikor kell sÃºlyozott Ã¡tlag?": [
-      "When do I need a weighted mean?",
-      "Wann brauche ich ein gewichtetes Mittel?"
-    ],
-    "Mikor jobb a mÃ©rtani Ã¡tlag?": [
-      "When is a geometric mean better?",
-      "Wann ist das geometrische Mittel geeigneter?"
-    ],
-    "MiÃ©rt mutat mediÃ¡nt is a szÃ¡mtani mÃ³d?": [
-      "Why does arithmetic mode also show the median?",
-      "Warum wird im arithmetischen Modus auch der Median angezeigt?"
-    ]
-  });
-  // Reviewed explanatory copy, scoped to the supported everyday calculators.
-  const content = Object.freeze({
-"ArÃ¡ny:": ["Ratio:", "VerhÃ¤ltnis:"],
-"RÃ©sz / egÃ©sz:": ["Part / whole:", "Teil / Ganzes:"],
-"Rezsi megosztÃ¡s kalkulÃ¡tor": ["Utility bill splitting calculator", "Rechner zum Aufteilen von Nebenkosten"],
-"Oszd szÃ©t a kÃ¶zÃ¶s kÃ¶ltsÃ©geket lakÃ³tÃ¡rsak vagy csalÃ¡dtagok kÃ¶zÃ¶tt.": ["Split shared expenses among housemates or family members.", "Teile gemeinsame Kosten unter Mitbewohnern oder Familienmitgliedern auf."],
-"HasonlÃ­tsd Ã¶ssze termÃ©kek egysÃ©gÃ¡rÃ¡t kiszerelÃ©s alapjÃ¡n.": ["Compare product unit prices by package size.", "Vergleiche die Grundpreise von Produkten anhand der PackungsgrÃ¶ÃŸe."],
-"Havi kÃ¶ltsÃ©gvetÃ©s kalkulÃ¡tor": ["Monthly budget calculator", "Monatlicher Budgetrechner"],
-"Tervezd meg a havi bevÃ©teleidet, kiadÃ¡saidat Ã©s megtakarÃ­tÃ¡si arÃ¡nyodat.": ["Plan your monthly income, expenses and savings rate.", "Plane deine monatlichen Einnahmen, Ausgaben und Sparquote."],
-
-    "Hasznos volt ez a kalkulÃ¡tor?": [
-        "Was this calculator useful?",
-        "War dieser Rechner hilfreich?"
-    ],
-    "Ne keresd Ãºjra. Mentsd le. HasznÃ¡ld.": [
-        "Save it. Find it quickly. Use it again.",
-        "Speichern. Schnell wiederfinden. Erneut nutzen."
-    ],
-    "Tedd el a KalkulÃ¡tor BÃ¡zist, hogy legkÃ¶zelebb egy mozdulattal visszatalÃ¡lj ehhez a szÃ¡mÃ­tÃ¡shoz â€“ vagy oszd meg azzal, akinek szintÃ©n jÃ³l jÃ¶het.": [
-        "Save KalkulÃ¡tor BÃ¡zis to return to this calculation in one step, or share it with someone who may find it useful.",
-        "Speichere KalkulÃ¡tor BÃ¡zis, um diesen Rechner schnell wiederzufinden, oder teile ihn mit jemandem, dem er helfen kÃ¶nnte."
-    ],
-    "KÃ¶nyvjelzÅ‘zÃ¶m": [
-        "Bookmark",
-        "Als Lesezeichen speichern"
-    ],
-    "TelepÃ­tem": [
-        "Install",
-        "Installieren"
-    ],
-    "Megosztom": [
-        "Share",
-        "Teilen"
-    ],
-    "Nyisd meg a bÃ¶ngÃ©szÅ‘d menÃ¼jÃ©t, Ã©s keresd a KÃ¶nyvjelzÅ‘, Kedvencek vagy MentÃ©s lehetÅ‘sÃ©get.": [
-        "Open your browser menu and look for Bookmarks, Favourites or Save.",
-        "Ã–ffne das BrowsermenÃ¼ und suche nach Lesezeichen, Favoriten oder Speichern."
-    ],
-    "MÃ¡sold ki ezt a hivatkozÃ¡st, Ã©s kÃ¼ldd tovÃ¡bb.": [
-        "Copy this link and share it.",
-        "Kopiere diesen Link und teile ihn."
-    ],
-    "Az Ã¡rkedvezmÃ©ny kalkulÃ¡tor az eredeti Ã¡rbÃ³l Ã©s a megadott kedvezmÃ©nyszÃ¡zalÃ©kbÃ³l kiszÃ¡molja a megtakarÃ­tÃ¡st Ã©s a fizetendÅ‘ akciÃ³s Ã¡rat. VÃ¡sÃ¡rlÃ¡s kÃ¶zben gyorsan ellenÅ‘rizhetÅ‘ vele, mennyit jelent valÃ³jÃ¡ban egy szÃ¡zalÃ©kos leÃ¡razÃ¡s.": [
-        "The discount calculator uses the original price and the percentage discount to calculate your savings and the sale price. While shopping, you can quickly check what a percentage reduction actually means.",
-        "Der Rabattrechner berechnet aus dem ursprÃ¼nglichen Preis und dem prozentualen Rabatt die Ersparnis und den Angebotspreis. So kannst du beim Einkaufen schnell prÃ¼fen, was eine PreisermÃ¤ÃŸigung tatsÃ¤chlich ausmacht."
-    ],
-    "A kalkulÃ¡tor egymÃ¡s utÃ¡ni szÃ¡zalÃ©kos kedvezmÃ©nyeket, majd fix kupont Ã©s opcionÃ¡lis Ã¶sszkedvezmÃ©nyi korlÃ¡tot alkalmaz. A szÃ¡zalÃ©kos kedvezmÃ©nyek nem egyszerÅ±en Ã¶sszeadhatÃ³k: a mÃ¡sodik mÃ¡r a csÃ¶kkentett Ã¡rra vonatkozik.": [
-        "The calculator applies consecutive percentage discounts, then a fixed coupon and an optional cap on total savings. Percentage discounts cannot simply be added: the second applies to the already reduced price.",
-        "Der Rechner berÃ¼cksichtigt aufeinanderfolgende prozentuale Rabatte, danach einen festen Gutschein und eine optionale Obergrenze fÃ¼r die Gesamtersparnis. Prozentuale Rabatte lassen sich nicht einfach addieren: Der zweite gilt fÃ¼r den bereits reduzierten Preis."
-    ],
-    "KedvezmÃ©ny = eredeti Ã¡r Ã— szÃ¡zalÃ©k / 100": [
-        "Discount = original price Ã— percentage / 100",
-        "Rabatt = ursprÃ¼nglicher Preis Ã— Prozentsatz / 100"
-    ],
-    ", az akciÃ³s Ã¡r pedig eredeti Ã¡r âˆ’ kedvezmÃ©ny.": [
-        ", and the sale price is the original price minus the discount.",
-        "; der Angebotspreis ist der ursprÃ¼ngliche Preis abzÃ¼glich des Rabatts."
-    ],
-    "32 000 Ft-os termÃ©k 25%-os kedvezmÃ©nnyel 8 000 Ft-tal lesz olcsÃ³bb, Ã­gy 24 000 Ft-ot kell fizetni.": [
-        "A product costing HUF 32 000 with a 25% discount is HUF 8000 cheaper, so you pay HUF 24 000.",
-        "Ein Produkt fÃ¼r 32 000 HUF wird mit 25 % Rabatt um 8000 HUF gÃ¼nstiger. Du zahlst also 24 000 HUF."
-    ],
-    "Egy 20%-os, majd tovÃ¡bbi 10%-os kedvezmÃ©ny nem 30%, hanem Ã¶sszesen 28%: 100 egysÃ©gbÅ‘l elÅ‘bb 80, majd annak 90%-a, vagyis 72 marad.": [
-        "A 20% discount followed by another 10% gives a total discount of 28%, not 30%: 100 units become 80, then 90% of 80 leaves 72.",
-        "20 % Rabatt und anschlieÃŸend weitere 10 % ergeben insgesamt 28 % statt 30 %: Aus 100 Einheiten werden erst 80; davon bleiben 90 %, also 72."
-    ],
-    "A kedvezmÃ©ny Ã¶sszegÃ©t fizetendÅ‘ Ã¡rnak nÃ©zik.": [
-        "Mistaking the amount saved for the price to pay.",
-        "Die Ersparnis mit dem zu zahlenden Preis verwechseln."
-    ],
-    "20% + 10%-ot automatikusan 30%-nak vesznek.": [
-        "Automatically treating 20% + 10% as a 30% discount.",
-        "20 % + 10 % automatisch als 30 % Rabatt betrachten."
-    ],
-    "A kupon minimumkÃ¶ltÃ©sÃ©t vagy felsÅ‘ korlÃ¡tjÃ¡t figyelmen kÃ­vÃ¼l hagyjÃ¡k.": [
-        "Ignoring a coupon's minimum spend or maximum discount.",
-        "Den Mindestbestellwert oder die Rabattobergrenze eines Gutscheins Ã¼bersehen."
-    ],
-    "Az eredeti Ã¡rat nem ellenÅ‘rzik korÃ¡bbi piaci Ã¡rhoz kÃ©pest.": [
-        "Failing to compare the original price with earlier market prices.",
-        "Den ursprÃ¼nglichen Preis nicht mit frÃ¼heren Marktpreisen vergleichen."
-    ],
-    "A fizetendÅ‘ Ã¡r nulla.": [
-        "The price to pay is zero.",
-        "Der zu zahlende Preis betrÃ¤gt null."
-    ],
-    "Nem ezen a nÃ©zeten; a szÃ¡zalÃ©kkalkulÃ¡tor alkalmas nÃ¶vekedÃ©sre.": [
-        "Not in this calculator; use the percentage calculator for increases.",
-        "Nicht in diesem Rechner; fÃ¼r ErhÃ¶hungen eignet sich der Prozentrechner."
-    ],
-    "Alkalmazd sorban a kedvezmÃ©nyeket a mindenkori csÃ¶kkentett Ã¡rra.": [
-        "Apply the discounts in order to the price remaining after each reduction.",
-        "Wende die Rabatte nacheinander auf den jeweils bereits reduzierten Preis an."
-    ],
-    "A megadott Ã¡r egÃ©szÃ©re szÃ¡mol, fÃ¼ggetlenÃ¼l attÃ³l, hogy nettÃ³ vagy bruttÃ³.": [
-        "It uses the full price entered, whether net or gross.",
-        "Er rechnet mit dem gesamten eingegebenen Preis, unabhÃ¤ngig davon, ob dieser netto oder brutto ist."
-    ],
-    "UtolsÃ³ tartalmi frissÃ­tÃ©s:": [
-        "Content last updated:",
-        "Inhalt zuletzt aktualisiert:"
-    ],
-    "2026. jÃºlius 1.": [
-        "1 July 2026",
-        "1. Juli 2026"
-    ],
-    "Az eredmÃ©ny a megadott adatok Ã©s az oldalon bemutatott szÃ¡mÃ­tÃ¡si logika alapjÃ¡n kÃ©szÃ¼l.": [
-        "The result is based on your inputs and the calculation method described on this page.",
-        "Das Ergebnis basiert auf deinen Eingaben und dem auf dieser Seite beschriebenen Rechenverfahren."
-    ],
-    "A szÃ¡mÃ­tÃ¡sok mÃ³dszertana Ã©s minÅ‘sÃ©gbiztosÃ­tÃ¡sa": [
-        "Calculation methods and quality assurance",
-        "Berechnungsmethoden und QualitÃ¤tssicherung"
-    ],
-    "HibÃ¡t talÃ¡ltÃ¡l? Jelezd nekÃ¼nk.": [
-        "Found a mistake? Let us know.",
-        "Fehler gefunden? Sag uns Bescheid."
-    ],
-    "EgyszerÅ± Ã¶sszeadÃ¡s tÃ©vesen ezt sugallnÃ¡": [
-        "Simply adding the discounts would incorrectly suggest",
-        "Ein einfaches Addieren wÃ¼rde fÃ¤lschlicherweise ergeben"
-    ],
-    "Az elsÅ‘ kedvezmÃ©ny utÃ¡n a mÃ¡sodik mÃ¡r a csÃ¶kkentett Ã¡rra vonatkozik.": [
-        "After the first discount, the second applies to the reduced price.",
-        "Nach dem ersten Rabatt gilt der zweite fÃ¼r den bereits reduzierten Preis."
-    ],
-    "Az egymÃ¡s utÃ¡ni szÃ¡zalÃ©kos kedvezmÃ©nyeket sorrendben, mindig az elÅ‘zÅ‘leg csÃ¶kkentett Ã¡rra alkalmazza, ezÃ©rt pÃ©ldÃ¡ul 20% Ã©s 10% nem 30%-os vÃ©gsÅ‘ kedvezmÃ©nyt jelent. EzutÃ¡n vonja le a fix kupont, majd â€“ ha megadtÃ¡l ilyet â€“ Ã©rvÃ©nyesÃ­ti a teljes kedvezmÃ©ny felsÅ‘ korlÃ¡tjÃ¡t.": [
-        "Percentage discounts are applied in sequence to the previously reduced price, so 20% followed by 10% does not produce a 30% final discount. The fixed coupon is deducted next, followed by the cap on total savings if you entered one.",
-        "Prozentuale Rabatte werden nacheinander auf den bereits reduzierten Preis angewendet. Deshalb ergeben 20 % und anschlieÃŸend 10 % keinen Gesamtrabatt von 30 %. Danach wird der feste Gutschein abgezogen und gegebenenfalls die angegebene Obergrenze fÃ¼r die Gesamtersparnis berÃ¼cksichtigt."
-    ],
-    "AdatkezelÃ©s": [
-        "Data processing",
-        "Datenverarbeitung"
-    ],
-    "A beÃ­rt Ã©rtÃ©kek a bÃ¶ngÃ©szÅ‘dben kerÃ¼lnek feldolgozÃ¡sra; a kalkulÃ¡tor nem menti el Å‘ket sajÃ¡t szerverre.": [
-        "Your inputs are processed in your browser; the calculator does not save them on its own server.",
-        "Deine Eingaben werden im Browser verarbeitet; der Rechner speichert sie nicht auf einem eigenen Server."
-    ],
-    "UtolsÃ³ mÃ³dszertani ellenÅ‘rzÃ©s:": [
-        "Method last reviewed:",
-        "Methode zuletzt geprÃ¼ft:"
-    ],
-    "2026. szeptember 16.": [
-        "16 September 2026",
-        "16. September 2026"
-    ],
-    "Az egysÃ©gÃ¡r kalkulÃ¡tor akkor segÃ­t, amikor kÃ©t termÃ©k Ã¡ra Ã¶nmagÃ¡ban nem hasonlÃ­thatÃ³ Ã¶ssze, mert eltÃ©r a tÃ¶megÃ¼k, tÃ©rfogatuk vagy darabszÃ¡muk. Megmutatja, mennyibe kerÃ¼l ugyanakkora mennyisÃ©g: pÃ©ldÃ¡ul 1 kilogramm, 1 liter, 100 gramm vagy 1 darab.": [
-        "The unit price calculator helps when two prices cannot be compared directly because the products differ in weight, volume or item count. It shows the cost of the same quantity, such as 1 kilogram, 1 litre, 100 grams or 1 item.",
-        "Der Grundpreisrechner hilft, wenn sich zwei Preise wegen unterschiedlicher Gewichte, Volumen oder StÃ¼ckzahlen nicht direkt vergleichen lassen. Er zeigt den Preis fÃ¼r dieselbe Menge, etwa 1 Kilogramm, 1 Liter, 100 Gramm oder 1 StÃ¼ck."
-    ],
-    "A mezÅ‘kben minden mennyisÃ©get ugyanabban az egysÃ©gben adj meg. Ha a csomagon gramm szerepel, a csomag mennyisÃ©ge legyen gramm, az Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©g pedig 1000, ha kilogrammonkÃ©nti Ã¡rat szeretnÃ©l lÃ¡tni. Literes termÃ©knÃ©l Ã¡ltalÃ¡ban 1 az Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©g.": [
-        "Enter all quantities in the same unit. If the package states grams, enter its quantity in grams and use 1000 as the comparison quantity to see the price per kilogram. For quantities in litres, the comparison quantity is usually 1.",
-        "Gib alle Mengen in derselben Einheit ein. Steht auf der Packung Gramm, gib die Packungsmenge in Gramm und als Vergleichsmenge 1000 ein, um den Kilopreis zu sehen. Bei Mengen in Litern ist die Vergleichsmenge normalerweise 1."
-    ],
-    "A kÃ©plet:": [
-        "Formula:",
-        "Formel:"
-    ],
-    "egysÃ©gÃ¡r = csomag Ã¡ra / csomag mennyisÃ©ge Ã— Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©g": [
-        "unit price = package price / package quantity Ã— comparison quantity",
-        "Grundpreis = Packungspreis / Packungsmenge Ã— Vergleichsmenge"
-    ],
-    ". A kalkulÃ¡tor nem vÃ¡ltja Ã¡t magÃ¡tÃ³l a grammot kilogrammra vagy a millilitert literre, ezÃ©rt az EgysÃ©gre vetÃ­tÃ©s mezÅ‘vel te hatÃ¡rozod meg, milyen mennyisÃ©gre kÃ©red az Ã¡rat.": [
-        ". The calculator does not automatically convert grams to kilograms or millilitres to litres. Use the Comparison quantity field to choose the quantity for which you want the price.",
-        ". Der Rechner wandelt Gramm nicht automatisch in Kilogramm oder Milliliter in Liter um. Im Feld Vergleichsmenge legst du fest, fÃ¼r welche Menge der Preis berechnet wird."
-    ],
-    "Az egyik csomag 250 gramm Ã©s 1 799 Ft. Az 1 000 grammra szÃ¡mÃ­tott egysÃ©gÃ¡r: 1 799 / 250 Ã— 1 000 = 7 196 Ft/kg. Egy 500 grammos, 3 399 Ft-os csomag egysÃ©gÃ¡ra 6 798 Ft/kg, tehÃ¡t a nagyobb kiszerelÃ©s ebben a pÃ©ldÃ¡ban olcsÃ³bb kilogrammonkÃ©nt.": [
-        "One package contains 250 grams and costs HUF 1799. Its price per 1000 grams is 1799 / 250 Ã— 1000 = HUF 7196/kg. A 500-gram package costing HUF 3399 has a unit price of HUF 6798/kg, so the larger package is cheaper per kilogram in this example.",
-        "Eine Packung enthÃ¤lt 250 Gramm und kostet 1799 HUF. Der Preis fÃ¼r 1000 Gramm betrÃ¤gt 1799 / 250 Ã— 1000 = 7196 HUF/kg. Eine 500-Gramm-Packung fÃ¼r 3399 HUF kostet 6798 HUF/kg. Die grÃ¶ÃŸere Packung ist in diesem Beispiel pro Kilogramm gÃ¼nstiger."
-    ],
-    "Az eredmÃ©ny a puszta Ã¡rkÃ¼lÃ¶nbsÃ©get mutatja. Ã‰rdemes figyelembe venni a minÅ‘sÃ©get, Ã¶sszetÃ©telt, lejÃ¡rati idÅ‘t, felhasznÃ¡lhatÃ³sÃ¡got Ã©s azt is, hogy a nagyobb csomag valÃ³ban elfogy-e. Egy olcsÃ³bb kilogrammonkÃ©nti Ã¡r pazarlÃ¡ssÃ¡ vÃ¡lhat, ha a termÃ©k egy rÃ©sze megromlik.": [
-        "The result shows only the price difference. Also consider quality, ingredients, expiry dates, usability and whether you will actually use the larger package. A lower price per kilogram can lead to waste if part of the product spoils.",
-        "Das Ergebnis zeigt nur den Preisunterschied. BerÃ¼cksichtige auch QualitÃ¤t, Zusammensetzung, Haltbarkeit, Verwendbarkeit und ob du die grÃ¶ÃŸere Packung tatsÃ¤chlich aufbrauchst. Ein niedrigerer Kilopreis kann zu Verschwendung fÃ¼hren, wenn ein Teil des Produkts verdirbt."
-    ],
-    "Az egyik termÃ©ket grammban, a mÃ¡sikat kilogrammban adjÃ¡k meg Ã¡tvÃ¡ltÃ¡s nÃ©lkÃ¼l.": [
-        "Entering one product in grams and another in kilograms without conversion.",
-        "Ein Produkt in Gramm und ein anderes ohne Umrechnung in Kilogramm eingeben."
-    ],
-    "Az Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©gnÃ©l 1-et Ã­rnak be, mikÃ¶zben Ft/kg eredmÃ©nyt vÃ¡rnak grammban megadott csomagbÃ³l.": [
-        "Entering 1 as the comparison quantity but expecting HUF/kg when the package quantity is in grams.",
-        "Als Vergleichsmenge 1 eingeben, aber bei einer Packungsmenge in Gramm ein Ergebnis in HUF/kg erwarten."
-    ],
-    "A lecsÃ¶pÃ¶gtetett tÃ¶meg helyett a teljes tÃ¶ltÅ‘tÃ¶meget hasznÃ¡ljÃ¡k.": [
-        "Using the total net weight instead of the drained weight.",
-        "Das gesamte FÃ¼llgewicht statt des Abtropfgewichts verwenden."
-    ],
-    "AkciÃ³s tÃ¶bbdarabos csomagnÃ¡l nem a tÃ©nylegesen fizetett Ã¡rat adjÃ¡k meg.": [
-        "Not entering the price actually paid for a promotional multipack.",
-        "Bei einem Aktionsmehrfachpack nicht den tatsÃ¤chlich gezahlten Preis eingeben."
-    ],
-    "Hogyan szÃ¡moljak Ft/kg Ã¡rat?": [
-        "How do I calculate HUF/kg?",
-        "Wie berechne ich HUF/kg?"
-    ],
-    "Add meg a csomag tÃ¶megÃ©t grammban, majd az Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©gnÃ©l 1000-et.": [
-        "Enter the package weight in grams and set the comparison quantity to 1000.",
-        "Gib das Packungsgewicht in Gramm ein und setze die Vergleichsmenge auf 1000."
-    ],
-    "Hogyan szÃ¡moljak Ft/100 g Ã¡rat?": [
-        "How do I calculate HUF/100 g?",
-        "Wie berechne ich HUF/100 g?"
-    ],
-    "Ha a csomag tÃ¶mege grammban van, az Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©g legyen 100.": [
-        "If the package weight is in grams, set the comparison quantity to 100.",
-        "Wenn das Packungsgewicht in Gramm angegeben ist, setze die Vergleichsmenge auf 100."
-    ],
-    "DarabÃ¡rra is hasznÃ¡lhatÃ³?": [
-        "Can I use it for the price per item?",
-        "Kann ich damit auch den StÃ¼ckpreis berechnen?"
-    ],
-    "Igen. A mennyisÃ©ghez Ã­rd a darabszÃ¡mot, az Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©ghez pedig 1-et.": [
-        "Yes. Enter the number of items as the quantity and 1 as the comparison quantity.",
-        "Ja. Gib als Menge die StÃ¼ckzahl und als Vergleichsmenge 1 ein."
-    ],
-    "MilliliterbÅ‘l literÃ¡rat hogyan kapok?": [
-        "How do I get the price per litre from millilitres?",
-        "Wie erhalte ich aus Millilitern den Literpreis?"
-    ],
-    "A mennyisÃ©get milliliterben add meg, az Ã¶sszehasonlÃ­tÃ¡si mennyisÃ©g legyen 1000.": [
-        "Enter the quantity in millilitres and set the comparison quantity to 1000.",
-        "Gib die Menge in Millilitern ein und setze die Vergleichsmenge auf 1000."
-    ],
-    "Havi kÃ¶ltsÃ©gvetÃ©s": [
-        "Monthly budget",
-        "Monatsbudget"
-    ],
-    "HasznÃ¡lhatÃ³ mennyisÃ©gre vetÃ­tett Ã¡r": [
-        "Price per usable quantity",
-        "Preis je nutzbarer Menge"
-    ],
-    "A legolcsÃ³bb cÃ­mke-egysÃ©gÃ¡r nem mindig a legolcsÃ³bb felhasznÃ¡lÃ¡s": [
-        "The lowest listed unit price does not always mean the lowest cost in use",
-        "Der niedrigste angegebene Grundpreis bedeutet nicht immer die gÃ¼nstigste Nutzung"
-    ],
-    "TermÃ©k Ã¡ra (Ft)": [
-        "Product price (HUF)",
-        "Produktpreis (HUF)"
-    ],
-    "NÃ©vleges mennyisÃ©g": [
-        "Nominal quantity",
-        "Nennmenge"
-    ],
-    "VÃ¡rhatÃ³ vesztesÃ©g / nem hasznÃ¡lt rÃ©sz (%)": [
-        "Expected waste / unused portion (%)",
-        "Erwarteter Verlust / ungenutzter Anteil (%)"
-    ],
-    "NÃ©vleges egysÃ©gÃ¡r": [
-        "Nominal unit price",
-        "Nomineller Grundpreis"
-    ],
-    "HasznÃ¡lhatÃ³ mennyisÃ©g": [
-        "Usable quantity",
-        "Nutzbare Menge"
-    ],
-    "HasznÃ¡lhatÃ³ egysÃ©gre jutÃ³ Ã¡r": [
-        "Price per usable unit",
-        "Preis je nutzbarer Einheit"
-    ],
-    "Ã‰lelmiszernÃ©l, festÃ©knÃ©l, tisztÃ­tÃ³szernÃ©l vagy nagy kiszerelÃ©snÃ©l a tÃ©nylegesen felhasznÃ¡lt mennyisÃ©g is szÃ¡mÃ­that.": [
-        "For food, paint, cleaning products or large packages, the quantity actually used can also matter.",
-        "Bei Lebensmitteln, Farbe, Reinigungsmitteln oder GroÃŸpackungen kann auch die tatsÃ¤chlich genutzte Menge entscheidend sein."
-    ],
-    "Legfeljebb Ã¶t termÃ©k Ã¡rÃ¡t Ã©s mennyisÃ©gÃ©t ugyanarra a vÃ¡lasztott egysÃ©gre vetÃ­ti, majd az Ã­gy kapott egysÃ©gÃ¡r szerint sorba rendezi Å‘ket. Az Ã¶sszevetÃ©s csak akkor Ã©rtelmes, ha az egysÃ©gre vetÃ­tÃ©s minden termÃ©knÃ©l ugyanazt a fizikai mennyisÃ©get jelenti.": [
-        "It converts the prices and quantities of up to five products to the same chosen quantity, then ranks them by unit price. The comparison is meaningful only if the comparison quantity represents the same physical amount for every product.",
-        "Der Rechner bezieht Preise und Mengen von bis zu fÃ¼nf Produkten auf dieselbe gewÃ¤hlte Vergleichsmenge und sortiert sie nach dem Grundpreis. Der Vergleich ist nur sinnvoll, wenn die Vergleichsmenge bei allen Produkten dieselbe physikalische Menge bezeichnet."
-    ],
-    "az Ã¡tlag tÃ­pusa legalÃ¡bb olyan fontos, mint maga a kÃ©plet. Az eszkÃ¶z kÃ¼lÃ¶n vÃ¡lasztja a szÃ¡mtani, sÃºlyozott Ã©s mÃ©rtani esetet, de nem dÃ¶nti el helyetted, hogy a konkrÃ©t adathalmazhoz melyik statisztikai mutatÃ³ a megfelelÅ‘.": [
-        "the type of average matters as much as the formula itself. The calculator separates arithmetic, weighted and geometric means, but choosing the right statistical measure for your dataset remains up to you.",
-        "die Art des Mittelwerts ist ebenso wichtig wie die Formel selbst. Der Rechner unterscheidet arithmetisches, gewichtetes und geometrisches Mittel. Welcher statistische Kennwert zu deinen Daten passt, entscheidest du jedoch selbst."
-    ],
-    "add Ã¶ssze az Ã©rtÃ©keket, majd oszd el az elemszÃ¡mmal. JÃ³ alapmutatÃ³, ha minden adat azonos jelentÅ‘sÃ©gÅ±.": [
-        "add the values and divide by their count. This is a useful basic measure when all values are equally important.",
-        "Addiere die Werte und teile durch ihre Anzahl. Dies ist ein nÃ¼tzlicher Grundwert, wenn alle Daten gleich wichtig sind."
-    ],
-    "minden Ã©rtÃ©ket megszorzunk a hozzÃ¡ tartozÃ³ sÃºllyal, majd a sÃºlyozott Ã¶sszeget elosztjuk a sÃºlyok Ã¶sszegÃ©vel. Akkor kell, ha nem minden megfigyelÃ©s szÃ¡mÃ­t ugyanannyit.": [
-        "multiply each value by its weight, then divide the weighted sum by the sum of weights. Use this when observations do not all carry the same weight.",
-        "Multipliziere jeden Wert mit seinem Gewicht und teile die gewichtete Summe durch die Summe der Gewichte. Das ist sinnvoll, wenn nicht alle Beobachtungen gleich stark zÃ¤hlen."
-    ],
-    "pozitÃ­v Ã©rtÃ©kek szorzatÃ¡nak n-edik gyÃ¶ke. KÃ¼lÃ¶nÃ¶sen egymÃ¡sra Ã©pÃ¼lÅ‘ nÃ¶vekedÃ©si tÃ©nyezÅ‘k, arÃ¡nyok Ã©s hozamszorzÃ³k esetÃ©n hasznos.": [
-        "the nth root of the product of n positive values. Particularly useful for successive growth factors, ratios and return factors.",
-        "Die n-te Wurzel aus dem Produkt von n positiven Werten. Besonders nÃ¼tzlich fÃ¼r aufeinanderfolgende Wachstumsfaktoren, VerhÃ¤ltnisse und Renditefaktoren."
-    ],
-    "Ha az adatok eltÃ©rÅ‘ sÃºlyÃºak, a szÃ¡mtani Ã¡tlag tÃºl- vagy alulÃ©rtÃ©kelheti a fontosabb elemek hatÃ¡sÃ¡t. EgymÃ¡st kÃ¶vetÅ‘ szÃ¡zalÃ©kos vÃ¡ltozÃ¡soknÃ¡l pedig a hatÃ¡sok nem Ã¶sszeadÃ³dnak, hanem Ã¶sszeszorzÃ³dnak, ezÃ©rt ott a mÃ©rtani szemlÃ©let lehet megfelelÅ‘bb.": [
-        "When data have different weights, the arithmetic mean can overstate or understate the effect of the more important values. Successive percentage changes multiply rather than add, so a geometric approach may be more appropriate.",
-        "Bei unterschiedlich gewichteten Daten kann das arithmetische Mittel den Einfluss wichtigerer Werte Ã¼ber- oder unterschÃ¤tzen. Aufeinanderfolgende prozentuale Ã„nderungen werden multipliziert statt addiert; hier kann das geometrische Mittel geeigneter sein."
-    ],
-    "A szÃ¡mtani mÃ³dban ezÃ©rt a mediÃ¡nt is megmutatjuk. Ha az Ã¡tlag Ã©s a mediÃ¡n nagyon eltÃ©r, Ã©rdemes megnÃ©zni, nincs-e nÃ©hÃ¡ny szÃ©lsÅ‘sÃ©ges adat, amely elhÃºzza az Ã¡tlagot.": [
-        "This is why arithmetic mode also shows the median. If the mean and median differ greatly, check whether a few extreme values are pulling the mean away from the rest.",
-        "Deshalb zeigt der arithmetische Modus auch den Median. Weichen Mittelwert und Median stark voneinander ab, prÃ¼fe, ob einzelne Extremwerte den Mittelwert verschieben."
-    ],
-    "PÃ©ldÃ¡k": [
-        "Examples",
-        "Beispiele"
-    ],
-    "SzÃ¡mtani:": [
-        "Arithmetic:",
-        "Arithmetisch:"
-    ],
-    "10, 20 Ã©s 30 Ã¡tlaga 20.": [
-        "The mean of 10, 20 and 30 is 20.",
-        "Der Mittelwert von 10, 20 und 30 ist 20."
-    ],
-    "SÃºlyozott:": [
-        "Weighted:",
-        "Gewichtet:"
-    ],
-    "egy kÃ©tszeres sÃºlyÃº eredmÃ©ny kÃ©tszer akkora hatÃ¡ssal vesz rÃ©szt a vÃ©geredmÃ©nyben.": [
-        "a value with twice the weight contributes twice as much to the result.",
-        "Ein Wert mit doppeltem Gewicht beeinflusst das Ergebnis doppelt so stark."
-    ],
-    "MÃ©rtani:": [
-        "Geometric:",
-        "Geometrisch:"
-    ],
-    "+5%, âˆ’2% Ã©s +12% nÃ¶vekedÃ©si tÃ©nyezÅ‘i 1,05; 0,98; 1,12 formÃ¡ban adhatÃ³k meg.": [
-        "The growth factors for +5%, âˆ’2% and +12% can be entered as 1,05; 0,98; 1,12.",
-        "Die Wachstumsfaktoren fÃ¼r +5 %, âˆ’2 % und +12 % lassen sich als 1,05; 0,98; 1,12 eingeben."
-    ],
-    "KorlÃ¡tok": [
-        "Limitations",
-        "Grenzen"
-    ],
-    "Az Ã¡tlag Ã¶nmagÃ¡ban nem mutatja meg az adatok szÃ³rÃ³dÃ¡sÃ¡t, eloszlÃ¡sÃ¡t vagy ok-okozati kapcsolatÃ¡t. Statisztikai, pÃ©nzÃ¼gyi vagy tudomÃ¡nyos dÃ¶ntÃ©snÃ©l az Ã¡tlagot mindig az adatok jelentÃ©sÃ©vel Ã©s tovÃ¡bbi mutatÃ³kkal egyÃ¼tt Ã©rtelmezd.": [
-        "An average alone does not describe the spread, distribution or causal relationships in the data. For statistical, financial or scientific decisions, interpret it alongside the meaning of the data and other measures.",
-        "Ein Mittelwert allein beschreibt weder Streuung und Verteilung noch kausale ZusammenhÃ¤nge. Interpretiere ihn bei statistischen, finanziellen oder wissenschaftlichen Entscheidungen immer im Zusammenhang mit der Bedeutung der Daten und weiteren Kennwerten."
-    ],
-    "Akkor, ha az Ã©rtÃ©kek azonos jelentÅ‘sÃ©gÅ±ek Ã©s Ã¶sszeadhatÃ³ mennyisÃ©get Ã¡tlagolsz, pÃ©ldÃ¡ul jegyeket, mÃ©rÃ©seket vagy havi kiadÃ¡sokat.": [
-        "When the values are equally important and you are averaging quantities that can be added, such as grades, measurements or monthly expenses.",
-        "Wenn die Werte gleich wichtig sind und du addierbare GrÃ¶ÃŸen wie Noten, Messwerte oder monatliche Ausgaben mittelst."
-    ],
-    "Akkor, ha egyes Ã©rtÃ©kek nagyobb jelentÅ‘sÃ©gÅ±ek. Ilyen lehet eltÃ©rÅ‘ kreditszÃ¡m, kÃ¼lÃ¶nbÃ¶zÅ‘ mennyisÃ©g vagy eltÃ©rÅ‘ fontossÃ¡g.": [
-        "When some values count more than others, for example because of different course credits, quantities or importance.",
-        "Wenn einzelne Werte stÃ¤rker zÃ¤hlen, etwa aufgrund unterschiedlicher Leistungspunkte, Mengen oder Wichtigkeit."
-    ],
-    "EgymÃ¡sra Ã©pÃ¼lÅ‘ szorzÃ³k, hozamtÃ©nyezÅ‘k Ã©s nÃ¶vekedÃ©si arÃ¡nyok Ã¶sszevetÃ©sÃ©nÃ©l, ahol a hatÃ¡sok szorzÃ³dnak.": [
-        "When comparing successive multipliers, return factors or growth rates whose effects compound.",
-        "Beim Vergleich aufeinanderfolgender Multiplikatoren, Renditefaktoren oder Wachstumsraten, deren Wirkungen sich multiplizieren."
-    ],
-    "A mediÃ¡n kevÃ©sbÃ© Ã©rzÃ©keny a szÃ©lsÅ‘sÃ©ges Ã©rtÃ©kekre, ezÃ©rt gyors ellenÅ‘rzÃ©st ad arra, hogy az egyszerÅ± Ã¡tlag mennyire reprezentatÃ­v.": [
-        "The median is less sensitive to extreme values, so it provides a quick check of how representative the arithmetic mean is.",
-        "Der Median reagiert weniger empfindlich auf Extremwerte und hilft so schnell einzuschÃ¤tzen, wie reprÃ¤sentativ das arithmetische Mittel ist."
-    ],
-    "Ãtlag Ã©s mediÃ¡n ellenÅ‘rzÃ©se": [
-        "Checking the mean and median",
-        "Mittelwert und Median prÃ¼fen"
-    ],
-    "Ugyanaz az adatsor tÃ¶bbfÃ©le kÃ¶zÃ©pÃ©rtÃ©ket is indokolhat": [
-        "The same dataset can call for different measures of central tendency",
-        "FÃ¼r denselben Datensatz kÃ¶nnen unterschiedliche Lageparameter sinnvoll sein"
-    ],
-    "Az 10, 11, 12, 13 Ã©s 60 Ã©rtÃ©kek szÃ¡mtani Ã¡tlaga 21,2, mikÃ¶zben a mediÃ¡n 12. A kÃ¼lÃ¶nbsÃ©g rÃ¶gtÃ¶n jelzi, hogy egy szÃ©lsÅ‘ Ã©rtÃ©k erÅ‘sen elhÃºzza az Ã¡tlagot.": [
-        "The arithmetic mean of 10, 11, 12, 13 and 60 is 21,2, while the median is 12. The difference immediately shows that an extreme value is pulling the mean upwards.",
-        "Das arithmetische Mittel von 10, 11, 12, 13 und 60 betrÃ¤gt 21,2, der Median dagegen 12. Der Unterschied zeigt sofort, dass ein Extremwert den Mittelwert stark nach oben zieht."
-    ],
-    "SzÃ¡mtani Ã¡tlag": [
-        "Arithmetic mean",
-        "Arithmetisches Mittel"
-    ],
-    "MediÃ¡n": [
-        "Median",
-        "Median"
-    ],
-    "Minimum â€“ maximum": [
-        "Minimum â€“ maximum",
-        "Minimum â€“ Maximum"
-    ],
-    "A kalkulÃ¡tor ezÃ©rt nem csak eredmÃ©nyt ad: a szÃ¡mtani mÃ³dban a mediÃ¡n segÃ­t gyorsan felismerni, ha a kÃ¶zÃ©pÃ©rtÃ©k Ã©rtelmezÃ©sÃ©hez tÃ¶bb kontextus kell.": [
-        "The calculator therefore does more than give a result: in arithmetic mode, the median helps you quickly spot when interpreting the average requires more context.",
-        "Der Rechner liefert deshalb mehr als nur ein Ergebnis: Im arithmetischen Modus hilft der Median schnell zu erkennen, wann die Interpretation des Mittelwerts mehr Kontext benÃ¶tigt."
-    ],
-    "Melyik Ã¡tlagot vÃ¡laszd?": [
-        "Which average should you choose?",
-        "Welchen Mittelwert solltest du wÃ¤hlen?"
-    ],
-    "SzÃ¡mtani Ã¡tlagot": [
-        "Use the arithmetic mean",
-        "Verwende das arithmetische Mittel"
-    ],
-    "azonos jelentÅ‘sÃ©gÅ± Ã©rtÃ©kekhez,": [
-        "for equally important values,",
-        "fÃ¼r gleich wichtige Werte,"
-    ],
-    "sÃºlyozott Ã¡tlagot": [
-        "the weighted mean",
-        "das gewichtete Mittel"
-    ],
-    "eltÃ©rÅ‘ fontossÃ¡gÃº vagy mennyisÃ©gÅ± elemekhez,": [
-        "for values with different importance or quantities,",
-        "fÃ¼r Werte mit unterschiedlicher Wichtigkeit oder Menge,"
-    ],
-    "mÃ©rtani Ã¡tlagot": [
-        "and the geometric mean",
-        "und das geometrische Mittel"
-    ],
-    "pedig pozitÃ­v, egymÃ¡sra Ã©pÃ¼lÅ‘ szorzÃ³tÃ©nyezÅ‘khÃ¶z hasznÃ¡lj.": [
-        "for positive, successive multipliers.",
-        "fÃ¼r positive, aufeinander aufbauende Multiplikatoren."
-    ],
-    "A mÃ©rtani mÃ³d logaritmikus szÃ¡mÃ­tÃ¡ssal dolgozik, ezÃ©rt nagyobb adatsoroknÃ¡l sem kell a kÃ¶ztes szorzatot kÃ¶zvetlenÃ¼l elÅ‘Ã¡llÃ­tani. Nulla vagy negatÃ­v Ã©rtÃ©ket ebben a mÃ³dban szÃ¡ndÃ©kosan nem fogad el.": [
-        "Geometric mode calculates using logarithms, so even larger datasets do not require the intermediate product to be formed directly. This mode deliberately rejects zero and negative values.",
-        "Der geometrische Modus rechnet mit Logarithmen. Auch bei grÃ¶ÃŸeren DatensÃ¤tzen muss daher das Zwischenprodukt nicht direkt gebildet werden. Null und negative Werte werden in diesem Modus bewusst nicht akzeptiert."
-    ],
-    "A beÃ­rt Ã©rtÃ©keket ez a kalkulÃ¡tor a bÃ¶ngÃ©szÅ‘dben dolgozza fel; a szÃ¡mÃ­tÃ¡shoz nem szÃ¼ksÃ©ges sajÃ¡t szerverre elkÃ¼ldeni Å‘ket.": [
-        "This calculator processes your inputs in your browser; no transmission to its own server is needed for the calculation.",
-        "Dieser Rechner verarbeitet deine Eingaben im Browser; fÃ¼r die Berechnung mÃ¼ssen sie nicht an einen eigenen Server gesendet werden."
-    ],
-    "2026. szeptember 19.": [
-        "19 September 2026",
-        "19. September 2026"
-    ],
-    "HirdetÃ©s": [
-        "Advertisement",
-        "Werbung"
-    ],
-    "Gyors szÃ¡zalÃ©kszÃ¡mÃ­tÃ¡s hÃ©tkÃ¶znapi helyzetekhez.": [
-        "Quick percentage calculations for everyday situations.",
-        "Schnelle Prozentberechnungen fÃ¼r Alltagssituationen."
-    ],
-    "ArÃ¡ny kalkulÃ¡tor": [
-        "Ratio calculator",
-        "VerhÃ¤ltnisrechner"
-    ],
-    "SzÃ¡mold ki egy rÃ©sz arÃ¡nyÃ¡t az egÃ©szhez kÃ©pest.": [
-        "Calculate a part as a proportion of the whole.",
-        "Berechne den Anteil eines Teils am Ganzen."
-    ],
-    "SzÃ¡mtani, sÃºlyozott Ã©s mÃ©rtani Ã¡tlag egy kÃ¶zÃ¶s eszkÃ¶zben, mediÃ¡nnal Ã©s ellenÅ‘rzÅ‘ adatokkal.": [
-        "Arithmetic, weighted and geometric means in one tool, with median and supporting figures.",
-        "Arithmetisches, gewichtetes und geometrisches Mittel in einem Rechner, mit Median und ergÃ¤nzenden Kennwerten."
-    ],
-    "SzÃ¡mold ki az akciÃ³s Ã¡rat, kedvezmÃ©nyt Ã©s megtakarÃ­tÃ¡st.": [
-        "Calculate the sale price, discount and amount saved.",
-        "Berechne den Angebotspreis, den Rabatt und die Ersparnis."
-    ],
-    "Nyisd meg a MegosztÃ¡s menÃ¼t, majd vÃ¡laszd a HozzÃ¡adÃ¡s a Kedvencekhez lehetÅ‘sÃ©get.": [
-        "Open the Share menu, then choose Add to Favourites.",
-        "Ã–ffne das Teilen-MenÃ¼ und wÃ¤hle Zu Favoriten hinzufÃ¼gen."
-    ],
-    "Nyomd meg a âŒ˜ + D billentyÅ±kombinÃ¡ciÃ³t, majd mentsd el az oldalt a kÃ¶nyvjelzÅ‘id kÃ¶zÃ©.": [
-        "Press âŒ˜ + D, then save the page to your bookmarks.",
-        "DrÃ¼cke âŒ˜ + D und speichere die Seite als Lesezeichen."
-    ],
-    "Nyisd meg a bÃ¶ngÃ©szÅ‘ menÃ¼jÃ©t, majd vÃ¡laszd a KÃ¶nyvjelzÅ‘ hozzÃ¡adÃ¡sa vagy a csillag ikont.": [
-        "Open the browser menu, then choose Add bookmark or the star icon.",
-        "Ã–ffne das BrowsermenÃ¼ und wÃ¤hle Lesezeichen hinzufÃ¼gen oder das Sternsymbol."
-    ],
-    "Nyomd meg a Ctrl + D billentyÅ±kombinÃ¡ciÃ³t, majd mentsd el az oldalt a kÃ¶nyvjelzÅ‘id kÃ¶zÃ©.": [
-        "Press Ctrl + D, then save the page to your bookmarks.",
-        "DrÃ¼cke Strg + D und speichere die Seite als Lesezeichen."
-    ],
-    "HozzÃ¡adÃ¡s a FÅ‘kÃ©pernyÅ‘hÃ¶z": [
-        "Add to Home Screen",
-        "Zum Home-Bildschirm hinzufÃ¼gen"
-    ],
-    "Nyisd meg a Safari MegosztÃ¡s menÃ¼jÃ©t, vÃ¡laszd a HozzÃ¡adÃ¡s a FÅ‘kÃ©pernyÅ‘hÃ¶z lehetÅ‘sÃ©get, majd koppints a HozzÃ¡adÃ¡s gombra.": [
-        "Open Safari's Share menu, choose Add to Home Screen, then tap Add.",
-        "Ã–ffne in Safari das Teilen-MenÃ¼, wÃ¤hle Zum Home-Bildschirm und tippe auf HinzufÃ¼gen."
-    ],
-    "A FÅ‘kÃ©pernyÅ‘hÃ¶z adÃ¡s iPhone-on Ã©s iPaden SafaribÃ³l vÃ©gezhetÅ‘ el a legegyÃ©rtelmÅ±bben. Nyisd meg ott az oldalt, majd hasznÃ¡ld a MegosztÃ¡s menÃ¼t.": [
-        "On iPhone and iPad, the simplest way to add this page to the Home Screen is through Safari. Open it there and use the Share menu.",
-        "Auf iPhone und iPad lÃ¤sst sich die Seite am einfachsten Ã¼ber Safari zum Home-Bildschirm hinzufÃ¼gen. Ã–ffne sie dort und nutze das Teilen-MenÃ¼."
-    ],
-    "KÃ¶vesd az ÃºtmutatÃ³t a kÃ¶nyvjelzÅ‘ mentÃ©sÃ©hez.": [
-        "Follow the instructions to save a bookmark.",
-        "Folge der Anleitung, um ein Lesezeichen zu speichern."
-    ],
-    "TelepÃ­tÃ©si lehetÅ‘sÃ©g megnyitÃ¡sa...": [
-        "Opening the installation promptâ€¦",
-        "Installationsdialog wird geÃ¶ffnetâ€¦"
-    ],
-    "A telepÃ­tÃ©s elindult.": [
-        "Installation has started.",
-        "Die Installation wurde gestartet."
-    ],
-    "A telepÃ­tÃ©st most nem indÃ­tottad el.": [
-        "You did not start the installation this time.",
-        "Du hast die Installation diesmal nicht gestartet."
-    ],
-    "A telepÃ­tÃ©si lehetÅ‘sÃ©g jelenleg nem Ã©rhetÅ‘ el.": [
-        "Installation is currently unavailable.",
-        "Die Installation ist derzeit nicht verfÃ¼gbar."
-    ],
-    "KÃ¶vesd az ÃºtmutatÃ³t a fÅ‘kÃ©pernyÅ‘s hozzÃ¡adÃ¡shoz.": [
-        "Follow the instructions to add this page to your Home Screen.",
-        "Folge der Anleitung, um die Seite zum Home-Bildschirm hinzuzufÃ¼gen."
-    ],
-    "MegosztÃ¡si felÃ¼let megnyitva.": [
-        "Share dialog opened.",
-        "Teilen-Dialog geÃ¶ffnet."
-    ],
-    "A megosztÃ¡st megszakÃ­tottad.": [
-        "You cancelled sharing.",
-        "Du hast das Teilen abgebrochen."
-    ],
-    "A natÃ­v megosztÃ¡s nem sikerÃ¼lt, megprÃ³bÃ¡ljuk a linket mÃ¡solni.": [
-        "Sharing failed; trying to copy the link instead.",
-        "Das Teilen ist fehlgeschlagen; der Link wird stattdessen kopiert."
-    ],
-    "A linket a vÃ¡gÃ³lapra mÃ¡soltuk.": [
-        "Link copied to clipboard.",
-        "Link in die Zwischenablage kopiert."
-    ],
-    "RÃ©sz": [
-        "Part",
-        "Teil"
-    ],
-    "EgÃ©sz": [
-        "Whole",
-        "Ganzes"
-    ],
-    "EredmÃ©ny:": [
-        "Result:",
-        "Ergebnis:"
-    ],
-    "Az Ã©rtÃ©kek legyenek nagyobbak nullÃ¡nÃ¡l": [
-        "Values must be greater than zero",
-        "Die Werte mÃ¼ssen grÃ¶ÃŸer als null sein"
-    ],
-    "Egy rÃ©sz arÃ¡nya az egÃ©szhez kÃ©pest": [
-        "A part as a proportion of the whole",
-        "Anteil eines Teils am Ganzen"
-    ],
-    "Az arÃ¡ny kalkulÃ¡tor megmutatja, hogy egy rÃ©sz az egÃ©sz hÃ¡ny szÃ¡zalÃ©ka. HasznÃ¡lhatÃ³ kÃ¶ltsÃ©gvetÃ©si tÃ©telek, teljesÃ­tmÃ©nyadatok, csoportlÃ©tszÃ¡mok vagy bÃ¡rmilyen rÃ©szâ€“egÃ©sz kapcsolat gyors ellenÅ‘rzÃ©sÃ©re.": [
-        "The ratio calculator shows what percentage a part represents of the whole. Use it to check budget items, performance figures, group sizes or any other part-to-whole relationship.",
-        "Der VerhÃ¤ltnisrechner zeigt, wie viel Prozent ein Teil vom Ganzen ausmacht. Damit lassen sich Budgetposten, Leistungsdaten, GruppengrÃ¶ÃŸen und andere Teil-Ganzes-VerhÃ¤ltnisse schnell prÃ¼fen."
-    ],
-    "A nevezÅ‘kÃ©nt megadott egÃ©sz legyen nagyobb nullÃ¡nÃ¡l. A rÃ©sz lehet nagyobb az egÃ©sznÃ©l is; ilyenkor az eredmÃ©ny 100% feletti, ami nÃ¶vekedÃ©st vagy tÃ¶bbletet jelezhet.": [
-        "The whole used as the denominator must be greater than zero. The part can be larger than the whole; the result then exceeds 100%, which may indicate an increase or excess.",
-        "Das Ganze im Nenner muss grÃ¶ÃŸer als null sein. Der Teil kann grÃ¶ÃŸer als das Ganze sein; dann liegt das Ergebnis Ã¼ber 100 %, was auf eine Zunahme oder einen Ãœberschuss hinweisen kann."
-    ],
-    "A kÃ©plet": [
-        "The formula",
-        "Die Formel"
-    ],
-    "ArÃ¡ny szÃ¡zalÃ©kban = rÃ©sz / egÃ©sz Ã— 100": [
-        "Percentage share = part / whole Ã— 100",
-        "Prozentanteil = Teil / Ganzes Ã— 100"
-    ],
-    ". A kalkulÃ¡tor a tÃ¶rt alakot is megjelenÃ­ti, hogy a bemeneti kapcsolat kÃ¶nnyen ellenÅ‘rizhetÅ‘ legyen.": [
-        ". The calculator also shows the fraction so you can easily check the relationship between the inputs.",
-        ". Der Rechner zeigt auch den Bruch an, damit du das VerhÃ¤ltnis der Eingaben leicht prÃ¼fen kannst."
-    ],
-    "Ha egy 40 fÅ‘s csoportbÃ³l 14 ember vÃ¡laszt egy lehetÅ‘sÃ©get, az arÃ¡ny 14 / 40 Ã— 100 = 35%.": [
-        "If 14 people in a group of 40 choose an option, the proportion is 14 / 40 Ã— 100 = 35%.",
-        "WÃ¤hlen 14 Personen einer Gruppe von 40 eine Option, betrÃ¤gt der Anteil 14 / 40 Ã— 100 = 35 %."
-    ],
-    "ArÃ¡ny Ã©s szÃ¡zalÃ©kpont": [
-        "Proportions and percentage points",
-        "Anteile und Prozentpunkte"
-    ],
-    "Ha egy mutatÃ³ 35%-rÃ³l 40%-ra nÅ‘, az 5 szÃ¡zalÃ©kpontos nÃ¶vekedÃ©s, de relatÃ­van kÃ¶rÃ¼lbelÃ¼l 14,3%-os emelkedÃ©s. A kalkulÃ¡tor rÃ©szâ€“egÃ©sz arÃ¡nyt szÃ¡mol, nem kÃ©t szÃ¡zalÃ©k kÃ¼lÃ¶nbsÃ©gÃ©t.": [
-        "A rise from 35% to 40% is an increase of 5 percentage points, but a relative increase of about 14.3%. This calculator finds a part-to-whole proportion, not the difference between two percentages.",
-        "Ein Anstieg von 35 % auf 40 % entspricht 5 Prozentpunkten, relativ jedoch etwa 14,3 %. Dieser Rechner ermittelt den Anteil eines Teils am Ganzen, nicht die Differenz zwischen zwei Prozentangaben."
-    ],
-    "A rÃ©szt Ã©s az egÃ©szet felcserÃ©lik.": [
-        "Swapping the part and the whole.",
-        "Teil und Ganzes vertauschen."
-    ],
-    "NullÃ¡t adnak meg egÃ©sznek.": [
-        "Entering zero as the whole.",
-        "FÃ¼r das Ganze null eingeben."
-    ],
-    "A 0,35 Ã©rtÃ©ket 0,35%-nak tekintik 35% helyett.": [
-        "Reading 0.35 as 0.35% instead of 35%.",
-        "Den Wert 0,35 als 0,35 % statt als 35 % verstehen."
-    ],
-    "SzÃ¡zalÃ©kot Ã©s szÃ¡zalÃ©kpontot Ã¶sszekevernek.": [
-        "Confusing percentages and percentage points.",
-        "Prozent und Prozentpunkte verwechseln."
-    ],
-    "Lehet az eredmÃ©ny 100% felett?": [
-        "Can the result exceed 100%?",
-        "Kann das Ergebnis Ã¼ber 100 % liegen?"
-    ],
-    "Igen, ha a rÃ©sz nagyobb a megadott egÃ©sz Ã©rtÃ©kÃ©nÃ©l.": [
-        "Yes, if the part is larger than the whole you entered.",
-        "Ja, wenn der Teil grÃ¶ÃŸer als das eingegebene Ganze ist."
-    ],
-    "FordÃ­tott arÃ¡nyt hogyan szÃ¡moljak?": [
-        "How do I calculate the inverse ratio?",
-        "Wie berechne ich das umgekehrte VerhÃ¤ltnis?"
-    ],
-    "CserÃ©ld fel a rÃ©sz Ã©s egÃ©sz mezÅ‘ Ã©rtÃ©kÃ©t.": [
-        "Swap the values in the Part and Whole fields.",
-        "Vertausche die Werte in den Feldern Teil und Ganzes."
-    ],
-    "ÃremelkedÃ©sre is jÃ³?": [
-        "Can I use it for price increases?",
-        "Eignet sich der Rechner fÃ¼r PreiserhÃ¶hungen?"
-    ],
-    "Az Ãºj Ã©s rÃ©gi Ã¡r arÃ¡nyÃ¡t megadja, de a vÃ¡ltozÃ¡s szÃ¡zalÃ©kÃ¡hoz a szÃ¡zalÃ©kkalkulÃ¡tor cÃ©lszerÅ±bb.": [
-        "It gives the ratio of the new price to the old price, but the percentage calculator is more suitable for finding the percentage change.",
-        "Er zeigt das VerhÃ¤ltnis des neuen zum alten Preis. FÃ¼r die prozentuale Ã„nderung eignet sich der Prozentrechner besser."
-    ],
-    "Tizedes szÃ¡mokat elfogad?": [
-        "Does it accept decimal numbers?",
-        "Akzeptiert der Rechner Dezimalzahlen?"
-    ],
-    "Igen, ponttal vagy vesszÅ‘vel is megadhatÃ³k.": [
-        "Yes, you can use a decimal point or comma.",
-        "Ja, du kannst einen Dezimalpunkt oder ein Dezimalkomma verwenden."
-    ],
-    "ÃrkedvezmÃ©ny": [
-        "Discount",
-        "Rabatt"
-    ],
-    "ArÃ¡ny skÃ¡lÃ¡zÃ¡sa": [
-        "Scaling a ratio",
-        "VerhÃ¤ltnis skalieren"
-    ],
-    "RÃ©szâ€“rÃ©sz arÃ¡nybÃ³l kÃ©szÃ­ts Ãºj mennyisÃ©get": [
-        "Split a new total using a part-to-part ratio",
-        "Eine neue Gesamtmenge nach einem Teil-Teil-VerhÃ¤ltnis aufteilen"
-    ],
-    "A rÃ©sz": [
-        "Part A",
-        "Teil A"
-    ],
-    "B rÃ©sz": [
-        "Part B",
-        "Teil B"
-    ],
-    "Ãšj teljes mennyisÃ©g": [
-        "New total quantity",
-        "Neue Gesamtmenge"
-    ],
-    "A Ãºj mennyisÃ©ge": [
-        "New quantity of A",
-        "Neue Menge von A"
-    ],
-    "B Ãºj mennyisÃ©ge": [
-        "New quantity of B",
-        "Neue Menge von B"
-    ],
-    "A rÃ©szesedÃ©se a teljesbÅ‘l": [
-        "A's share of the total",
-        "Anteil von A an der Gesamtmenge"
-    ],
-    "A 2:3 arÃ¡ny Ã¶t Ã¶sszes rÃ©szre osztja a teljes mennyisÃ©get. Ez mÃ¡s kÃ©rdÃ©s, mint az, hogy A hÃ¡ny szÃ¡zalÃ©ka B-nek.": [
-        "A 2:3 ratio splits the total into five equal parts. This differs from asking what percentage A is of B.",
-        "Ein VerhÃ¤ltnis von 2:3 teilt die Gesamtmenge in fÃ¼nf gleiche Teile. Das ist eine andere Frage als die, wie viel Prozent A von B ausmacht."
-    ],
-    "SzÃ¡zalÃ©kos vÃ¡ltozÃ¡s": [
-        "Percentage change",
-        "Prozentuale Ã„nderung"
-    ],
-    "SzÃ¡zalÃ©kos vÃ¡ltozÃ¡s kalkulÃ¡tor": [
-        "Percentage change calculator",
-        "Rechner fÃ¼r prozentuale Ã„nderung"
-    ],
-    "Ãrd be a rÃ©gi Ã©s az Ãºj Ã©rtÃ©ket, Ã©s azonnal lÃ¡tod a nÃ¶vekedÃ©st vagy csÃ¶kkenÃ©st.": [
-        "Enter the old and new values to see the increase or decrease immediately.",
-        "Gib den alten und den neuen Wert ein, um die Zu- oder Abnahme sofort zu sehen."
-    ],
-    "RÃ©gi Ã©rtÃ©k": [
-        "Old value",
-        "Alter Wert"
-    ],
-    "Ãšj Ã©rtÃ©k": [
-        "New value",
-        "Neuer Wert"
-    ],
-    "AbszolÃºt kÃ¼lÃ¶nbsÃ©g:": [
-        "Absolute difference:",
-        "Absolute Differenz:"
-    ],
-    "SzÃ¡zalÃ©kos vÃ¡ltozÃ¡s:": [
-        "Percentage change:",
-        "Prozentuale Ã„nderung:"
-    ],
-    "IrÃ¡ny:": [
-        "Direction:",
-        "Richtung:"
-    ],
-    "nÃ¶vekedÃ©s": [
-        "increase",
-        "Zunahme"
-    ],
-    "Mit jelent a szÃ¡zalÃ©kos vÃ¡ltozÃ¡s?": [
-        "What does percentage change mean?",
-        "Was bedeutet prozentuale Ã„nderung?"
-    ],
-    "A szÃ¡zalÃ©kos vÃ¡ltozÃ¡s azt mutatja meg, hogy egy Ãºj Ã©rtÃ©k a korÃ¡bbi Ã©rtÃ©khez kÃ©pest mekkora relatÃ­v nÃ¶vekedÃ©st vagy csÃ¶kkenÃ©st jelent. Hasznos Ã¡rak, fizetÃ©sek, fogyasztÃ¡s, mÃ©rÃ©si eredmÃ©nyek, lÃ¡togatottsÃ¡gi adatok vagy bÃ¡rmilyen pozitÃ­v kiindulÃ³ Ã©rtÃ©k Ã¶sszehasonlÃ­tÃ¡sÃ¡nÃ¡l.": [
-        "Percentage change shows the relative increase or decrease of a new value compared with the previous value. It is useful for prices, pay, consumption, measurements, traffic figures and other comparisons with a positive starting value.",
-        "Die prozentuale Ã„nderung zeigt die relative Zu- oder Abnahme eines neuen Werts gegenÃ¼ber dem vorherigen Wert. Sie eignet sich fÃ¼r Preise, GehÃ¤lter, Verbrauch, Messwerte, Besucherzahlen und andere Vergleiche mit positivem Ausgangswert."
-    ],
-    "A kalkulÃ¡tor kÃ¼lÃ¶n megmutatja az": [
-        "The calculator separately shows the",
-        "Der Rechner zeigt getrennt die"
-    ],
-    "abszolÃºt kÃ¼lÃ¶nbsÃ©get": [
-        "absolute difference",
-        "absolute Differenz"
-    ],
-    "Ã©s a": [
-        "and the",
-        "und die"
-    ],
-    "szÃ¡zalÃ©kos vÃ¡ltozÃ¡st": [
-        "percentage change",
-        "prozentuale Ã„nderung"
-    ],
-    ". Ez azÃ©rt fontos, mert ugyanaz az abszolÃºt eltÃ©rÃ©s egÃ©szen mÃ¡s jelentÅ‘sÃ©gÅ± lehet eltÃ©rÅ‘ kiindulÃ³ Ã©rtÃ©kek mellett.": [
-        ". The same absolute difference can have very different significance depending on the starting value.",
-        ". Dieselbe absolute Differenz kann je nach Ausgangswert eine ganz andere Bedeutung haben."
-    ],
-    "SzÃ¡zalÃ©kos vÃ¡ltozÃ¡s = (Ãºj Ã©rtÃ©k âˆ’ rÃ©gi Ã©rtÃ©k) / rÃ©gi Ã©rtÃ©k Ã— 100": [
-        "Percentage change = (new value âˆ’ old value) / old value Ã— 100",
-        "Prozentuale Ã„nderung = (neuer Wert âˆ’ alter Wert) / alter Wert Ã— 100"
-    ],
-    ". A rÃ©gi Ã©rtÃ©knek nagyobbnak kell lennie nullÃ¡nÃ¡l. Ha az eredmÃ©ny pozitÃ­v, nÃ¶vekedÃ©s tÃ¶rtÃ©nt; ha negatÃ­v, csÃ¶kkenÃ©s.": [
-        ". The old value must be greater than zero. A positive result means an increase; a negative result means a decrease.",
-        ". Der alte Wert muss grÃ¶ÃŸer als null sein. Ein positives Ergebnis bedeutet eine Zunahme, ein negatives eine Abnahme."
-    ],
-    "Egy termÃ©k Ã¡ra 20 000 Ft-rÃ³l 23 000 Ft-ra nÅ‘. A kÃ¼lÃ¶nbsÃ©g 3 000 Ft, a szÃ¡zalÃ©kos vÃ¡ltozÃ¡s pedig 3 000 / 20 000 Ã— 100 = 15%.": [
-        "A product's price rises from HUF 20 000 to HUF 23 000. The difference is HUF 3000 and the percentage change is 3000 / 20 000 Ã— 100 = 15%.",
-        "Der Preis eines Produkts steigt von 20 000 HUF auf 23 000 HUF. Die Differenz betrÃ¤gt 3000 HUF, die prozentuale Ã„nderung 3000 / 20 000 Ã— 100 = 15 %."
-    ],
-    "SzÃ¡zalÃ©k Ã©s szÃ¡zalÃ©kpont nem ugyanaz": [
-        "Percent and percentage points are different",
-        "Prozent und Prozentpunkte sind verschieden"
-    ],
-    "Ha egy arÃ¡nyszÃ¡m 20%-rÃ³l 25%-ra vÃ¡ltozik, az 5": [
-        "A change from 20% to 25% is a 5",
-        "Eine Ã„nderung von 20 % auf 25 % entspricht 5"
-    ],
-    "szÃ¡zalÃ©kpontos": [
-        "percentage point",
-        "Prozentpunkten"
-    ],
-    "emelkedÃ©s, mikÃ¶zben relatÃ­v Ã©rtelemben 25%-os nÃ¶vekedÃ©s. Ez a kalkulÃ¡tor kÃ©t szÃ¡mÃ©rtÃ©k relatÃ­v vÃ¡ltozÃ¡sÃ¡t szÃ¡molja, nem kÃ©t szÃ¡zalÃ©kos arÃ¡ny szÃ¡zalÃ©kpont-kÃ¼lÃ¶nbsÃ©gÃ©t.": [
-        "increase, but a relative increase of 25%. This calculator finds the relative change between two numbers, not the percentage-point difference between two proportions.",
-        "Zunahme, relativ jedoch 25 %. Dieser Rechner ermittelt die relative Ã„nderung zweier Zahlen, nicht die Differenz zweier Prozentangaben in Prozentpunkten."
-    ],
-    "Mikor Ã©rdemes mÃ¡s eszkÃ¶zt hasznÃ¡lni?": [
-        "When should I use another tool?",
-        "Wann sollte ich einen anderen Rechner verwenden?"
-    ],
-    "Ha azt szeretnÃ©d tudni, hogy egy rÃ©sz az egÃ©sznek hÃ¡ny szÃ¡zalÃ©ka, hasznÃ¡ld az arÃ¡ny- vagy szÃ¡zalÃ©kkalkulÃ¡tort. Ha akciÃ³s Ã¡rat szÃ¡molnÃ¡l, az Ã¡rkedvezmÃ©ny kalkulÃ¡tor kÃ¶zvetlenebb. Nulla kiindulÃ³ Ã©rtÃ©knÃ©l a relatÃ­v szÃ¡zalÃ©kos vÃ¡ltozÃ¡s nem Ã©rtelmezhetÅ‘, mert nullÃ¡val kellene osztani.": [
-        "To find what percentage a part represents of the whole, use the ratio or percentage calculator. For sale prices, the discount calculator is more direct. Relative percentage change is undefined when the starting value is zero, because the formula would divide by zero.",
-        "Um den Prozentanteil eines Teils am Ganzen zu bestimmen, nutze den VerhÃ¤ltnis- oder Prozentrechner. FÃ¼r Angebotspreise ist der Rabattrechner direkter. Bei einem Ausgangswert von null ist die relative prozentuale Ã„nderung nicht definiert, da die Formel durch null teilen wÃ¼rde."
-    ],
-    "MiÃ©rt nem lehet a rÃ©gi Ã©rtÃ©k nulla?": [
-        "Why can't the old value be zero?",
-        "Warum darf der alte Wert nicht null sein?"
-    ],
-    "A kÃ©plet a rÃ©gi Ã©rtÃ©kkel oszt. NullÃ¡rÃ³l indulÃ³ vÃ¡ltozÃ¡snak nincs vÃ©ges, hagyomÃ¡nyos szÃ¡zalÃ©kos nÃ¶vekedÃ©si Ã©rtÃ©ke.": [
-        "The formula divides by the old value. A change starting from zero has no finite percentage increase under the usual formula.",
-        "Die Formel teilt durch den alten Wert. FÃ¼r eine Ã„nderung ausgehend von null gibt es nach der Ã¼blichen Formel keine endliche prozentuale Zunahme."
-    ],
-    "CsÃ¶kkenÃ©snÃ©l miÃ©rt negatÃ­v a szÃ¡zalÃ©k?": [
-        "Why is the percentage negative for a decrease?",
-        "Warum ist der Prozentsatz bei einer Abnahme negativ?"
-    ],
-    "Mert az Ãºj Ã©rtÃ©k kisebb a rÃ©ginÃ©l, Ã­gy az Ãºj Ã©s rÃ©gi kÃ¼lÃ¶nbsÃ©ge negatÃ­v.": [
-        "Because the new value is smaller than the old value, so their difference is negative.",
-        "Weil der neue Wert kleiner als der alte ist und ihre Differenz daher negativ ausfÃ¤llt."
-    ],
-    "Az Ãºj Ã©rtÃ©k lehet nulla?": [
-        "Can the new value be zero?",
-        "Darf der neue Wert null sein?"
-    ],
-    "Igen. PozitÃ­v rÃ©gi Ã©rtÃ©krÅ‘l nullÃ¡ra csÃ¶kkenÃ©s pontosan âˆ’100%.": [
-        "Yes. Falling from a positive old value to zero is exactly âˆ’100%.",
-        "Ja. Ein RÃ¼ckgang von einem positiven alten Wert auf null betrÃ¤gt genau âˆ’100 %."
-    ],
-    "2026. augusztus 21.": [
-        "21 August 2026",
-        "21. August 2026"
-    ],
-    "A szÃ¡mÃ­tÃ¡s a hagyomÃ¡nyos relatÃ­v vÃ¡ltozÃ¡s kÃ©pletÃ©t hasznÃ¡lja pozitÃ­v kiindulÃ³ Ã©rtÃ©kre. SzÃ¡zalÃ©kpont-vÃ¡ltozÃ¡st kÃ¼lÃ¶n kell Ã©rtelmezni.": [
-        "The calculation uses the standard relative-change formula with a positive starting value. Changes in percentage points need to be interpreted separately.",
-        "Die Berechnung verwendet die Ã¼bliche Formel fÃ¼r relative Ã„nderungen mit positivem Ausgangswert. Ã„nderungen in Prozentpunkten mÃ¼ssen gesondert betrachtet werden."
-    ],
-    "HibÃ¡t talÃ¡ltÃ¡l? Jelezd.": [
-        "Found a mistake? Let us know.",
-        "Fehler gefunden? Sag uns Bescheid."
-    ],
-    "BorravalÃ³ kalkulÃ¡tor": [
-        "Tip calculator",
-        "Trinkgeldrechner"
-    ],
-    "Oszd el a szÃ¡mlÃ¡t Ã©s szÃ¡mold ki a borravalÃ³t tÃ¶bb fÅ‘re.": [
-        "Split the bill and calculate tips for a group.",
-        "Teile die Rechnung auf und berechne das Trinkgeld fÃ¼r eine Gruppe."
-    ],
-    "BorravalÃ³-, szervizdÃ­j- Ã©s szÃ¡mlamegosztÃ³": [
-        "Tip, service charge and bill splitter",
-        "Rechner fÃ¼r Trinkgeld, ServicegebÃ¼hr und Rechnungsteilung"
-    ],
-    "A szervizdÃ­jat kÃ¼lÃ¶n kezeli, Ã©s hÃ¡rom szemÃ©ly eltÃ©rÅ‘ fogyasztÃ¡sÃ¡t is arÃ¡nyosan osztja.": [
-        "It treats the service charge separately and splits the total in proportion to three people's individual spending.",
-        "Der Rechner berÃ¼cksichtigt die ServicegebÃ¼hr getrennt und verteilt den Gesamtbetrag nach dem individuellen Verzehr von drei Personen."
-    ],
-    "Ã‰telek/italok Ã¶sszege (Ft)": [
-        "Food and drink total (HUF)",
-        "Speisen und GetrÃ¤nke insgesamt (HUF)"
-    ],
-    "SzervizdÃ­j (%)": [
-        "Service charge (%)",
-        "ServicegebÃ¼hr (%)"
-    ],
-    "TovÃ¡bbi borravalÃ³ (%)": [
-        "Additional tip (%)",
-        "ZusÃ¤tzliches Trinkgeld (%)"
-    ],
-    "1. szemÃ©ly fogyasztÃ¡sa (Ft)": [
-        "Person 1's spending (HUF)",
-        "Verzehr von Person 1 (HUF)"
-    ],
-    "2. szemÃ©ly fogyasztÃ¡sa (Ft)": [
-        "Person 2's spending (HUF)",
-        "Verzehr von Person 2 (HUF)"
-    ],
-    "3. szemÃ©ly fogyasztÃ¡sa (Ft)": [
-        "Person 3's spending (HUF)",
-        "Verzehr von Person 3 (HUF)"
-    ],
-    "BorravalÃ³ Ã©s fejenkÃ©nti fizetendÅ‘ Ã¶sszeg": [
-        "Tip and amount payable per person",
-        "Trinkgeld und Zahlbetrag pro Person"
-    ],
-    "A kalkulÃ¡tor az Ã©tel- Ã©s italfogyasztÃ¡s Ã¶sszegÃ©re szervizdÃ­jat szÃ¡mol, majd az Ã­gy nÃ¶velt Ã¶sszegbÅ‘l hatÃ¡rozza meg a tovÃ¡bbi borravalÃ³t. A teljes fizetendÅ‘t a hÃ¡rom megadott fogyasztÃ¡si Ã¶sszeg arÃ¡nyÃ¡ban osztja el. Ã‰ttermi vagy kÃ¶zÃ¶s rendelÃ©si elszÃ¡molÃ¡snÃ¡l hasznÃ¡lhatÃ³.": [
-        "The calculator adds the service charge to the food and drink total, then calculates the additional tip on that subtotal. It splits the final amount in proportion to the spending entered for three people. It is useful for restaurant bills and shared orders.",
-        "Der Rechner addiert die ServicegebÃ¼hr zum Betrag fÃ¼r Speisen und GetrÃ¤nke und berechnet das zusÃ¤tzliche Trinkgeld auf diese Zwischensumme. Den Endbetrag verteilt er nach dem angegebenen Verzehr von drei Personen. Das ist fÃ¼r Restaurantrechnungen und gemeinsame Bestellungen hilfreich."
-    ],
-    "EllenÅ‘rizd, hogy a szÃ¡mla tartalmaz-e mÃ¡r szervizdÃ­jat. A szervizdÃ­j Ã©s a borravalÃ³ nem feltÃ©tlenÃ¼l ugyanaz, de ha mÃ¡r van kÃ¶telezÅ‘ szolgÃ¡ltatÃ¡si dÃ­j, a tovÃ¡bbi borravalÃ³ szemÃ©lyes dÃ¶ntÃ©s.": [
-        "Check whether the bill already includes a service charge. Service charges and tips are not necessarily the same; an additional tip is a personal choice when a mandatory service charge is already included.",
-        "PrÃ¼fe, ob die Rechnung bereits eine ServicegebÃ¼hr enthÃ¤lt. ServicegebÃ¼hr und Trinkgeld sind nicht zwangslÃ¤ufig dasselbe. Ist bereits eine verpflichtende ServicegebÃ¼hr enthalten, bleibt zusÃ¤tzliches Trinkgeld eine persÃ¶nliche Entscheidung."
-    ],
-    "TovÃ¡bbi borravalÃ³ = (Ã©tel- Ã©s italfogyasztÃ¡s + szervizdÃ­j) Ã— borravalÃ³ szÃ¡zalÃ©ka / 100": [
-        "Additional tip = (food and drink total + service charge) Ã— tip percentage / 100",
-        "ZusÃ¤tzliches Trinkgeld = (Speisen und GetrÃ¤nke + ServicegebÃ¼hr) Ã— Trinkgeldsatz / 100"
-    ],
-    ". A teljes fizetendÅ‘ az Ã©tel- Ã©s italfogyasztÃ¡s, a szervizdÃ­j Ã©s a tovÃ¡bbi borravalÃ³ Ã¶sszege. A fejenkÃ©nti rÃ©sz a megadott fogyasztÃ¡ssal arÃ¡nyos; azonos fogyasztÃ¡si Ã¶sszegek esetÃ©n egyenlÅ‘.": [
-        ". The final total includes food and drinks, the service charge and the additional tip. Each person's share is proportional to their entered spending; equal spending produces equal shares.",
-        ". Der Endbetrag umfasst Speisen und GetrÃ¤nke, ServicegebÃ¼hr und zusÃ¤tzliches Trinkgeld. Der Anteil jeder Person richtet sich nach ihrem eingegebenen Verzehr; gleiche BetrÃ¤ge ergeben gleiche Anteile."
-    ],
-    "24 000 Ft Ã©tel- Ã©s italfogyasztÃ¡s, 0% szervizdÃ­j, 10% borravalÃ³ Ã©s hÃ¡rom, egyenkÃ©nt 8 000 Ft-ot fogyasztÃ³ vendÃ©g esetÃ©n a borravalÃ³ 2 400 Ft, a teljes fizetendÅ‘ 26 400 Ft, fejenkÃ©nt 8 800 Ft.": [
-        "For HUF 24 000 in food and drinks, a 0% service charge, a 10% tip and three people each spending HUF 8000, the tip is HUF 2400. The total is HUF 26 400, or HUF 8800 per person.",
-        "Bei 24 000 HUF fÃ¼r Speisen und GetrÃ¤nke, 0 % ServicegebÃ¼hr, 10 % Trinkgeld und drei Personen mit jeweils 8000 HUF Verzehr betrÃ¤gt das Trinkgeld 2400 HUF. Insgesamt sind 26 400 HUF zu zahlen, also 8800 HUF pro Person."
-    ],
-    "EgyenlÅ‘ vagy fogyasztÃ¡sarÃ¡nyos megosztÃ¡s?": [
-        "Equal shares or shares based on spending?",
-        "GleichmÃ¤ÃŸig oder nach Verzehr aufteilen?"
-    ],
-    "A kalkulÃ¡tor a hÃ¡rom megadott fogyasztÃ¡si Ã¶sszeg arÃ¡nyÃ¡ban osztja el a teljes fizetendÅ‘t. EgyenlÅ‘ megosztÃ¡shoz azonos fogyasztÃ¡si Ã¶sszegeket adj meg; eltÃ©rÅ‘ fogyasztÃ¡shoz szemÃ©lyenkÃ©nt a sajÃ¡t Ã¶sszeget.": [
-        "The calculator splits the final total in proportion to the three spending amounts. Enter equal amounts for equal shares, or individual spending amounts for proportional shares.",
-        "Der Rechner verteilt den Endbetrag im VerhÃ¤ltnis der drei VerzehrbetrÃ¤ge. FÃ¼r gleiche Anteile gib gleiche BetrÃ¤ge ein; fÃ¼r eine proportionale Aufteilung den jeweiligen individuellen Verzehr."
-    ],
-    "A szervizdÃ­jas vÃ©gÃ¶sszegre vÃ©letlenÃ¼l mÃ©g egyszer ugyanazt a szÃ¡zalÃ©kot szÃ¡moljÃ¡k.": [
-        "Accidentally adding the same percentage again to a total that already includes a service charge.",
-        "Auf einen Betrag mit bereits enthaltener ServicegebÃ¼hr versehentlich denselben Prozentsatz erneut aufschlagen."
-    ],
-    "A lÃ©tszÃ¡mba nem szÃ¡mÃ­tanak bele minden fizetÅ‘t.": [
-        "Leaving out one of the people who will pay.",
-        "Eine zahlende Person bei der Aufteilung vergessen."
-    ],
-    "A borravalÃ³ szÃ¡zalÃ©kÃ¡t tizedeskÃ©nt adjÃ¡k meg, pÃ©ldÃ¡ul 0,1-et 10 helyett.": [
-        "Entering the tip percentage as a decimal, such as 0.1 instead of 10.",
-        "Den Trinkgeldsatz als Dezimalzahl eingeben, etwa 0,1 statt 10."
-    ],
-    "KÃ¡rtyÃ¡s Ã©s kÃ©szpÃ©nzes kerekÃ­tÃ©st nem egyeztetnek.": [
-        "Not agreeing on rounding for card and cash payments.",
-        "Die Rundung bei Karten- und Barzahlungen nicht abstimmen."
-    ],
-    "SzervizdÃ­j mellett kell borravalÃ³?": [
-        "Should I tip if there is a service charge?",
-        "Sollte ich bei einer ServicegebÃ¼hr Trinkgeld geben?"
-    ],
-    "Nem kÃ¶telezÅ‘; a helyi gyakorlat Ã©s elÃ©gedettsÃ©g alapjÃ¡n dÃ¶nthetÅ‘ el.": [
-        "It is optional; decide based on local practice and your satisfaction.",
-        "Es ist freiwillig; orientiere dich an den Ã¶rtlichen Gepflogenheiten und deiner Zufriedenheit."
-    ],
-    "FejenkÃ©nt eltÃ©rÅ‘ Ã¶sszeget szÃ¡mol?": [
-        "Can it calculate different amounts per person?",
-        "Kann der Rechner unterschiedliche BetrÃ¤ge pro Person berechnen?"
-    ],
-    "Igen, a hÃ¡rom megadott fogyasztÃ¡si Ã¶sszeg arÃ¡nyÃ¡ban oszt.": [
-        "Yes. It splits the total in proportion to the spending entered for the three people.",
-        "Ja. Er verteilt den Gesamtbetrag nach dem eingegebenen Verzehr der drei Personen."
-    ],
-    "Hogyan kerekÃ­tsÃ¼nk?": [
-        "How should we round the amounts?",
-        "Wie sollten wir die BetrÃ¤ge runden?"
-    ],
-    "Egyezzetek meg egÃ©sz szÃ¡z vagy ezer forintos Ã¶sszegben, a kÃ¼lÃ¶nbsÃ©get valaki vÃ¡llalhatja.": [
-        "Agree on amounts rounded to whole hundreds or thousands of forints; one person can cover the difference.",
-        "Einigt euch auf auf volle hundert oder tausend Forint gerundete BetrÃ¤ge; eine Person kann die Differenz Ã¼bernehmen."
-    ],
-    "KÃ¼lfÃ¶ldÃ¶n hasznÃ¡lhatÃ³?": [
-        "Can I use it abroad?",
-        "Kann ich den Rechner im Ausland nutzen?"
-    ],
-    "Igen, a matematikÃ¡hoz a pÃ©nznem nem szÃ¡mÃ­t, de a helyi borravalÃ³szokÃ¡sok eltÃ©rnek.": [
-        "Yes, the currency does not affect the maths, but local tipping customs vary.",
-        "Ja, die WÃ¤hrung beeinflusst die Rechnung nicht. Die Ã¶rtlichen Trinkgeldgepflogenheiten unterscheiden sich jedoch."
-    ],
-    "KÃ¶ltsÃ©gmegosztÃ¡s": [
-        "Cost sharing",
-        "Kostenteilung"
-    ],
-    "BorravalÃ³ Ã©s szervizdÃ­j": [
-        "Tips and service charges",
-        "Trinkgeld und ServicegebÃ¼hren"
-    ],
-    "ElÅ‘bb nÃ©zd meg, mi van mÃ¡r a szÃ¡mlÃ¡n": [
-        "First check what the bill already includes",
-        "PrÃ¼fe zuerst, was die Rechnung bereits enthÃ¤lt"
-    ],
-    "SzervizdÃ­j": [
-        "Service charge",
-        "ServicegebÃ¼hr"
-    ],
-    "Ha a szÃ¡mla mÃ¡r tartalmaz felszolgÃ¡lÃ¡si dÃ­jat, az nem ugyanaz, mintha a vÃ©gÃ¶sszegre mÃ©g automatikusan ugyanakkora borravalÃ³t szÃ¡molnÃ¡l.": [
-        "If the bill already includes a service charge, that does not mean you should automatically add the same percentage again as a tip.",
-        "EnthÃ¤lt die Rechnung bereits eine ServicegebÃ¼hr, solltest du nicht automatisch denselben Prozentsatz nochmals als Trinkgeld hinzufÃ¼gen."
-    ],
-    "MegosztÃ¡s": [
-        "Splitting the bill",
-        "Rechnung aufteilen"
-    ],
-    "TÃ¶bb fÅ‘nÃ©l dÃ¶ntsÃ©tek el, egyenlÅ‘en vagy fogyasztÃ¡s szerint osztotok. Ez a kalkulÃ¡tor a hÃ¡rom fogyasztÃ¡si Ã¶sszeg arÃ¡nyÃ¡ban oszt; egyenlÅ‘ megosztÃ¡shoz azonos Ã¶sszegeket adj meg.": [
-        "For a group, decide whether to split equally or by individual spending. This calculator splits by the three spending amounts; enter equal amounts for equal shares.",
-        "Entscheidet in der Gruppe, ob ihr gleichmÃ¤ÃŸig oder nach Verzehr aufteilt. Dieser Rechner verwendet die drei VerzehrbetrÃ¤ge; fÃ¼r gleiche Anteile gib gleiche BetrÃ¤ge ein."
-    ],
-    "KerekÃ­tÃ©s": [
-        "Rounding",
-        "Rundung"
-    ],
-    "KÃ©szpÃ©nzes vagy egyszerÅ±bb elszÃ¡molÃ¡snÃ¡l a szemÃ©lyenkÃ©nti kerekÃ­tÃ©s miatt nÃ©hÃ¡ny forint eltÃ©rÃ©s keletkezhet.": [
-        "Rounding each person's share for cash payments or simpler settlement can create a difference of a few forints.",
-        "Beim Runden der einzelnen Anteile fÃ¼r Barzahlungen oder eine einfachere Abrechnung kÃ¶nnen einige Forint Differenz entstehen."
-    ],
-    "Gyakorlati sorrend:": [
-        "Practical steps:",
-        "Praktische Reihenfolge:"
-    ],
-    "szÃ¡mla ellenÅ‘rzÃ©se â†’ szervizdÃ­j ellenÅ‘rzÃ©se â†’ kÃ­vÃ¡nt plusz borravalÃ³ â†’ megosztÃ¡si szabÃ¡ly â†’ kerekÃ­tÃ©s.": [
-        "check the bill â†’ check the service charge â†’ choose the additional tip â†’ choose how to split â†’ round the amounts.",
-        "Rechnung prÃ¼fen â†’ ServicegebÃ¼hr prÃ¼fen â†’ zusÃ¤tzliches Trinkgeld wÃ¤hlen â†’ Aufteilung festlegen â†’ BetrÃ¤ge runden."
-    ],
-    "Hogyan kezeli kÃ¼lÃ¶n a szervizdÃ­jat Ã©s a borravalÃ³t?": [
-        "How are service charges and tips handled separately?",
-        "Wie werden ServicegebÃ¼hr und Trinkgeld getrennt berÃ¼cksichtigt?"
-    ],
-    "A szervizdÃ­jat az Ã©tel- Ã©s italfogyasztÃ¡s Ã¶sszegÃ©re szÃ¡molja, a tovÃ¡bbi borravalÃ³t pedig a szervizdÃ­jjal nÃ¶velt Ã¶sszeg szÃ¡zalÃ©kakÃ©nt. A vÃ©gÃ¶sszeget a hÃ¡rom megadott fogyasztÃ¡si Ã¶sszeg arÃ¡nyÃ¡ban osztja szÃ©t, ezÃ©rt az eltÃ©rÅ‘ fogyasztÃ¡sÃº vendÃ©gek nem automatikusan ugyanannyit fizetnek.": [
-        "The service charge is calculated on the food and drink total. The additional tip is a percentage of the amount including the service charge. The final bill is split in proportion to the three spending amounts, so guests with different spending do not automatically pay the same amount.",
-        "Die ServicegebÃ¼hr wird auf den Betrag fÃ¼r Speisen und GetrÃ¤nke berechnet. Das zusÃ¤tzliche Trinkgeld ist ein Prozentsatz des Betrags einschlieÃŸlich ServicegebÃ¼hr. Die Gesamtrechnung wird nach den drei VerzehrbetrÃ¤gen aufgeteilt; GÃ¤ste mit unterschiedlichem Verzehr zahlen daher nicht automatisch gleich viel."
-    ],
-    "ArÃ¡ny": [
-        "Ratio",
-        "VerhÃ¤ltnis"
-    ],
-    "RÃ©sz / egÃ©sz": [
-        "Part / whole",
-        "Teil / Ganzes"
-    ],
-    "Minden mezÅ‘ben Ã©rvÃ©nyes szÃ¡m szerepeljen": [
-        "Enter a valid number in every field",
-        "Gib in jedem Feld eine gÃ¼ltige Zahl ein"
-    ],
-    "Az Ã©rtÃ©kek nem lehetnek negatÃ­vak": [
-        "Values must not be negative",
-        "Die Werte dÃ¼rfen nicht negativ sein"
-    ],
-    "AbszolÃºt kÃ¼lÃ¶nbsÃ©g": [
-        "Absolute difference",
-        "Absolute Differenz"
-    ],
-    "IrÃ¡ny": [
-        "Direction",
-        "Richtung"
-    ],
-    "csÃ¶kkenÃ©s": [
-        "decrease",
-        "Abnahme"
-    ],
-    "nincs vÃ¡ltozÃ¡s": [
-        "no change",
-        "keine Ã„nderung"
-    ],
-    "RÃ©gi Ã©rtÃ©k: adj meg Ã©rvÃ©nyes szÃ¡mot.": [
-        "Old value: enter a valid number.",
-        "Alter Wert: Gib eine gÃ¼ltige Zahl ein."
-    ],
-    "Ãšj Ã©rtÃ©k: adj meg Ã©rvÃ©nyes szÃ¡mot.": [
-        "New value: enter a valid number.",
-        "Neuer Wert: Gib eine gÃ¼ltige Zahl ein."
-    ],
-    "RÃ©gi Ã©rtÃ©k: az Ã©rtÃ©k legyen nagyobb nullÃ¡nÃ¡l.": [
-        "Old value: the value must be greater than zero.",
-        "Alter Wert: Der Wert muss grÃ¶ÃŸer als null sein."
-    ],
-    "Ãšj Ã©rtÃ©k: az Ã©rtÃ©k nem lehet negatÃ­v.": [
-        "New value: the value must not be negative.",
-        "Neuer Wert: Der Wert darf nicht negativ sein."
-    ],
-    "Adj meg legalÃ¡bb egy fogyasztÃ¡si Ã¶sszeget.": [
-        "Enter at least one person's spending amount.",
-        "Gib fÃ¼r mindestens eine Person einen Verzehrbetrag ein."
-    ],
-    "TovÃ¡bbi borravalÃ³": [
-        "Additional tip",
-        "ZusÃ¤tzliches Trinkgeld"
-    ],
-    "FizetendÅ‘ Ã¶sszesen": [
-        "Total to pay",
-        "Gesamtbetrag"
-    ],
-    "1. szemÃ©ly fizet": [
-        "Person 1 pays",
-        "Person 1 zahlt"
-    ],
-    "2. szemÃ©ly fizet": [
-        "Person 2 pays",
-        "Person 2 zahlt"
-    ],
-    "3. szemÃ©ly fizet": [
-        "Person 3 pays",
-        "Person 3 zahlt"
-    ],
-    "MentÃ©si, telepÃ­tÃ©si Ã©s megosztÃ¡si mÅ±veletek": [
-        "Save, install and share actions",
-        "Aktionen zum Speichern, Installieren und Teilen"
-    ]
-});
-  const margin = Object.freeze({
-    "ÃrrÃ©s kalkulÃ¡tor | KalkulÃ¡tor BÃ¡zis": ["Profit Margin Calculator | KalkulÃ¡tor BÃ¡zis", "Handelsspannen-Rechner | KalkulÃ¡tor BÃ¡zis"],
-    "ÃrrÃ©s kalkulÃ¡tor": ["Profit margin calculator", "Handelsspannen-Rechner"],
-    "ÃrrÃ©s Ã¶sszeg, Ã¡rrÃ©sszÃ¡zalÃ©k Ã©s haszonkulcs kiszÃ¡mÃ­tÃ¡sa beszerzÃ©si Ã©s eladÃ¡si Ã¡rbÃ³l.": [
-      "Calculate the margin amount, margin percentage and markup from the purchase and selling prices.",
-      "Berechne Handelsspanne, Handelsspannen-Prozentsatz und Aufschlag anhand von Einkaufs- und Verkaufspreis."
-    ],
-    "BeszerzÃ©si Ã¡r (Ft)": ["Purchase price (HUF)", "Einkaufspreis (HUF)"],
-    "EladÃ¡si Ã¡r (Ft)": ["Selling price (HUF)", "Verkaufspreis (HUF)"],
-    "EredmÃ©ny:": ["Result:", "Ergebnis:"],
-    "ÃrrÃ©s Ã¶sszege:": ["Margin amount:", "Handelsspanne:"],
-    "ÃrrÃ©s:": ["Margin:", "Handelsspanne:"],
-    "Haszonkulcs:": ["Markup:", "Aufschlag:"],
-    "ÃrrÃ©s": ["Margin", "Handelsspanne"],
-    "Mi az Ã¡rrÃ©s?": ["What is a profit margin?", "Was ist eine Handelsspanne?"],
-    "Az Ã¡rrÃ©s az eladÃ¡si Ã¡r Ã©s a beszerzÃ©si Ã¡r kÃ¼lÃ¶nbsÃ©ge. Az Ã¡rrÃ©sszÃ¡zalÃ©k azt mutatja meg, hogy az eladÃ¡si Ã¡r mekkora rÃ©sze marad meg a beszerzÃ©si Ã¡r levonÃ¡sa utÃ¡n, mÃ©g az egyÃ©b kÃ¶ltsÃ©gek Ã©s adÃ³k figyelembevÃ©tele elÅ‘tt.": [
-      "The margin is the difference between the selling price and the purchase price. The margin percentage shows what share of the selling price remains after subtracting the purchase price, before other costs and taxes.",
-      "Die Handelsspanne ist die Differenz zwischen Verkaufs- und Einkaufspreis. Der Prozentsatz zeigt, welcher Anteil des Verkaufspreises nach Abzug des Einkaufspreises vor weiteren Kosten und Steuern verbleibt."
-    ],
-    "A haszonkulcs mÃ¡s nevezÅ‘t hasznÃ¡l: az Ã¡rrÃ©st a beszerzÃ©si Ã¡rhoz viszonyÃ­tja. Emiatt ugyanarra az Ã¼gyletre az Ã¡rrÃ©sszÃ¡zalÃ©k Ã©s a haszonkulcs szÃ¡zalÃ©ka eltÃ©rhet.": [
-      "Markup uses a different base: it compares the margin with the purchase price. As a result, the margin percentage and markup percentage can differ for the same transaction.",
-      "Der Aufschlag hat eine andere BezugsgrÃ¶ÃŸe: Er setzt die Handelsspanne ins VerhÃ¤ltnis zum Einkaufspreis. Deshalb kÃ¶nnen Handelsspannen-Prozentsatz und Aufschlagsprozentsatz beim selben GeschÃ¤ft unterschiedlich sein."
-    ],
-    "8 000 Ft beszerzÃ©si Ã©s 10 000 Ft eladÃ¡si Ã¡rnÃ¡l az Ã¡rrÃ©s 2 000 Ft. Ez az eladÃ¡si Ã¡r 20%-a, a beszerzÃ©si Ã¡rhoz viszonyÃ­tott haszonkulcs pedig 25%.": [
-      "With a purchase price of HUF 8,000 and a selling price of HUF 10,000, the margin is HUF 2,000. This is 20% of the selling price; the markup on the purchase price is 25%.",
-      "Bei einem Einkaufspreis von 8.000 HUF und einem Verkaufspreis von 10.000 HUF betrÃ¤gt die Handelsspanne 2.000 HUF. Das sind 20 % des Verkaufspreises; der Aufschlag auf den Einkaufspreis betrÃ¤gt 25 %."
-    ],
-    "Mire nem elÃ©g az Ã¡rrÃ©s?": ["What does the margin not tell you?", "Was sagt die Handelsspanne nicht aus?"],
-    "Az Ã¡rrÃ©s Ã¶nmagÃ¡ban nem azonos a vÃ¡llalkozÃ¡s nyeresÃ©gÃ©vel. AbbÃ³l mÃ©g lejÃ¶het pÃ©ldÃ¡ul szÃ¡llÃ­tÃ¡s, bÃ©r, energia, csomagolÃ¡s, platformdÃ­j, adÃ³ Ã©s mÃ¡s mÅ±kÃ¶dÃ©si kÃ¶ltsÃ©g.": [
-      "The margin alone is not the same as business profit. It may still need to cover shipping, wages, energy, packaging, platform fees, taxes and other operating costs.",
-      "Die Handelsspanne entspricht nicht automatisch dem Unternehmensgewinn. Davon kÃ¶nnen noch Versand, LÃ¶hne, Energie, Verpackung, PlattformgebÃ¼hren, Steuern und weitere Betriebskosten abgehen."
-    ],
-    "ÃrrÃ©s Ã©s haszonkulcs ugyanaz?": ["Are margin and markup the same?", "Sind Handelsspanne und Aufschlag dasselbe?"],
-    "Nem. Az Ã¡rrÃ©s szÃ¡zalÃ©kÃ¡t az eladÃ¡si Ã¡rhoz, a haszonkulcsot a beszerzÃ©si Ã¡rhoz viszonyÃ­tjuk.": [
-      "No. The margin percentage is based on the selling price, while markup is based on the purchase price.",
-      "Nein. Der Handelsspannen-Prozentsatz bezieht sich auf den Verkaufspreis, der Aufschlag auf den Einkaufspreis."
-    ],
-    "Lehet negatÃ­v az Ã¡rrÃ©s?": ["Can the margin be negative?", "Kann die Handelsspanne negativ sein?"],
-    "Igen, ha az eladÃ¡si Ã¡r alacsonyabb a beszerzÃ©si Ã¡rnÃ¡l. Ez vesztesÃ©ges Ã©rtÃ©kesÃ­tÃ©st jelezhet.": [
-      "Yes, when the selling price is lower than the purchase price. This may indicate a loss-making sale.",
-      "Ja, wenn der Verkaufspreis unter dem Einkaufspreis liegt. Das kann auf einen Verkauf mit Verlust hindeuten."
-    ],
-    "Ez nettÃ³ vagy bruttÃ³ Ã¡rakkal szÃ¡mol?": ["Does it use net or gross prices?", "Wird mit Netto- oder Bruttopreisen gerechnet?"],
-    "BÃ¡rmelyikkel, de a kÃ©t bemenet azonos alapon legyen: nettÃ³t nettÃ³val vagy bruttÃ³t bruttÃ³val hasonlÃ­ts Ã¶ssze.": [
-      "Either, as long as both inputs use the same basis: compare net with net or gross with gross.",
-      "Beides ist mÃ¶glich, aber beide Eingaben mÃ¼ssen auf derselben Grundlage beruhen: Netto mit Netto oder Brutto mit Brutto vergleichen."
-    ],
-    "A kalkulÃ¡tor kereskedelmi arÃ¡nyszÃ¡mokat szÃ¡mol; nem teljes eredmÃ©nykimutatÃ¡s Ã©s nem adÃ³zÃ¡si tanÃ¡cs.": [
-      "This calculator computes trading ratios; it is not a full profit-and-loss statement or tax advice.",
-      "Dieser Rechner ermittelt kaufmÃ¤nnische Kennzahlen; er ersetzt weder eine vollstÃ¤ndige Gewinn- und Verlustrechnung noch eine Steuerberatung."
-    ],
-    "BeszerzÃ©si Ã¡r: az Ã©rtÃ©k legyen nagyobb nullÃ¡nÃ¡l.": ["Purchase price: the value must be greater than zero.", "Einkaufspreis: Der Wert muss grÃ¶ÃŸer als null sein."],
-    "EladÃ¡si Ã¡r: az Ã©rtÃ©k legyen nagyobb nullÃ¡nÃ¡l.": ["Selling price: the value must be greater than zero.", "Verkaufspreis: Der Wert muss grÃ¶ÃŸer als null sein."]
-  });
-  const markup = Object.freeze({
-    "Haszonkulcs kalkulÃ¡tor | KalkulÃ¡tor BÃ¡zis": ["Markup Calculator | KalkulÃ¡tor BÃ¡zis", "Aufschlagsrechner | KalkulÃ¡tor BÃ¡zis"],
-    "Haszonkulcs kalkulÃ¡tor": ["Markup calculator", "Aufschlagsrechner"],
-    "EladÃ¡si Ã¡r Ã©s Ã¡rrÃ©s becslÃ©se beszerzÃ©si Ã¡rbÃ³l Ã©s megadott haszonkulcsbÃ³l.": [
-      "Estimate the selling price and margin from the purchase price and markup entered.",
-      "SchÃ¤tze anhand des Einkaufspreises und des eingegebenen Aufschlags den Verkaufspreis und die Handelsspanne."
-    ],
-    "BeszerzÃ©si Ã¡r (Ft)": ["Purchase price (HUF)", "Einkaufspreis (HUF)"],
-    "Haszonkulcs (%)": ["Markup (%)", "Aufschlag (%)"],
-    "EredmÃ©ny:": ["Result:", "Ergebnis:"],
-    "EladÃ¡si Ã¡r:": ["Selling price:", "Verkaufspreis:"],
-    "ÃrrÃ©s Ã¶sszege:": ["Margin amount:", "Handelsspanne:"],
-    "ÃrrÃ©s:": ["Margin:", "Handelsspanne:"],
-    "Haszonkulcs": ["Markup", "Aufschlag"],
-    "Mit jelent a haszonkulcs?": ["What does markup mean?", "Was bedeutet der Aufschlag?"],
-    "A haszonkulcs azt fejezi ki, hogy a beszerzÃ©si Ã¡rhoz kÃ©pest mekkora felÃ¡rat teszel a termÃ©kre vagy szolgÃ¡ltatÃ¡sra. A kalkulÃ¡tor a beszerzÃ©si Ã¡rat megszorozza az 1 + haszonkulcs/100 tÃ©nyezÅ‘vel.": [
-      "Markup expresses the increase over the purchase price added to a product or service. The calculator multiplies the purchase price by 1 + markup/100.",
-      "Der Aufschlag gibt an, um wie viel der Einkaufswert fÃ¼r ein Produkt oder eine Dienstleistung erhÃ¶ht wird. Der Rechner multipliziert den Einkaufspreis mit 1 + Aufschlag/100."
-    ],
-    "EzutÃ¡n megmutatja az Ã¡rrÃ©s Ã¶sszegÃ©t Ã©s azt is, hogy ez az eladÃ¡si Ã¡r hÃ¡ny szÃ¡zalÃ©ka.": [
-      "It then shows the margin amount and what percentage of the selling price it represents.",
-      "AnschlieÃŸend zeigt er die Handelsspanne als Betrag und ihren Anteil am Verkaufspreis."
-    ],
-    "8 000 Ft beszerzÃ©si Ã¡r Ã©s 25% haszonkulcs mellett az eladÃ¡si Ã¡r 10 000 Ft, az Ã¡rrÃ©s 2 000 Ft, ami az eladÃ¡si Ã¡r 20%-a.": [
-      "With a purchase price of HUF 8,000 and a 25% markup, the selling price is HUF 10,000 and the margin is HUF 2,000, or 20% of the selling price.",
-      "Bei einem Einkaufspreis von 8.000 HUF und 25 % Aufschlag betrÃ¤gt der Verkaufspreis 10.000 HUF. Die Handelsspanne liegt bei 2.000 HUF beziehungsweise 20 % des Verkaufspreises."
-    ],
-    "ÃrkÃ©pzÃ©snÃ©l mire figyelj?": ["What should you consider when setting prices?", "Was solltest du bei der Preisgestaltung beachten?"],
-    "A haszonkulcs csak egy egyszerÅ± Ã¡rkÃ©pzÃ©si alap. A tÃ©nyleges eladÃ¡si Ã¡rnÃ¡l figyelembe kell venni az ÃFÃ-t, egyÃ©b kÃ¶ltsÃ©geket, piaci Ã¡rat, kedvezmÃ©nyeket Ã©s a kÃ­vÃ¡nt eredmÃ©nyt is.": [
-      "Markup is only a simple starting point for pricing. The actual selling price should also account for VAT, other costs, market prices, discounts and the desired outcome.",
-      "Der Aufschlag ist nur eine einfache Grundlage fÃ¼r die Preisgestaltung. Beim tatsÃ¤chlichen Verkaufspreis sollten auch Mehrwertsteuer, weitere Kosten, Marktpreise, Rabatte und das angestrebte Ergebnis berÃ¼cksichtigt werden."
-    ],
-    "25% haszonkulcs 25% Ã¡rrÃ©st jelent?": ["Does a 25% markup mean a 25% margin?", "Bedeutet ein Aufschlag von 25 % auch 25 % Handelsspanne?"],
-    "Nem. 25% haszonkulcs a beszerzÃ©si Ã¡rra vetÃ¼l, ezÃ©rt a pÃ©ldÃ¡ban az Ã¡rrÃ©s az eladÃ¡si Ã¡r 20%-a.": [
-      "No. A 25% markup is applied to the purchase price, so in this example the margin is 20% of the selling price.",
-      "Nein. Ein Aufschlag von 25 % bezieht sich auf den Einkaufspreis. Im Beispiel betrÃ¤gt die Handelsspanne daher 20 % des Verkaufspreises."
-    ],
-    "Lehet negatÃ­v haszonkulcsot megadni?": ["Can I enter a negative markup?", "Kann ich einen negativen Aufschlag eingeben?"],
-    "Igen, pÃ©ldÃ¡ul leÃ¡razÃ¡s vagy vesztesÃ©ges Ã©rtÃ©kesÃ­tÃ©s modellezÃ©sÃ©re, de -100% alatt az eladÃ¡si Ã¡r mÃ¡r negatÃ­v lenne, ezÃ©rt azt nem engedjÃ¼k.": [
-      "Yes, for example to model a markdown or a loss-making sale. Below -100%, the selling price would be negative, so that value is not allowed.",
-      "Ja, zum Beispiel um einen Preisnachlass oder einen Verkauf mit Verlust abzubilden. Unter -100 % wÃ¤re der Verkaufspreis negativ; solche Werte sind deshalb nicht zulÃ¤ssig."
-    ],
-    "Az ÃFA benne van?": ["Is VAT included?", "Ist die Mehrwertsteuer enthalten?"],
-    "A kalkulÃ¡tor nem kÃ¼lÃ¶n kezeli az ÃFÃ-t. Azonos alapon megadott nettÃ³ vagy bruttÃ³ Ã¡rakkal szÃ¡molj.": [
-      "The calculator does not handle VAT separately. Use net or gross prices consistently.",
-      "Der Rechner berÃ¼cksichtigt die Mehrwertsteuer nicht gesondert. Verwende durchgehend Netto- oder Bruttopreise."
-    ],
-    "A haszonkulcs legyen nagyobb -100%-nÃ¡l.": ["Markup must be greater than -100%.", "Der Aufschlag muss grÃ¶ÃŸer als -100 % sein."],
-    "Haszonkulcs: adj meg Ã©rvÃ©nyes szÃ¡mot.": ["Markup: enter a valid number.", "Aufschlag: Gib eine gÃ¼ltige Zahl ein."],
-    "EgyszerÅ± Ã¡rkÃ©pzÃ©si szÃ¡mÃ­tÃ¡s; a tÃ©nyleges nyeresÃ©ghez minden tovÃ¡bbi kÃ¶ltsÃ©get Ã©s adÃ³t is figyelembe kell venni.": [
-      "A simple pricing calculation; actual profit also depends on all other costs and taxes.",
-      "Eine einfache Preiskalkulation; fÃ¼r den tatsÃ¤chlichen Gewinn mÃ¼ssen auch alle weiteren Kosten und Steuern berÃ¼cksichtigt werden."
-    ]
-  });
-  const breakEven = Object.freeze({
-    "Fedezeti pont kalkulÃ¡tor | KalkulÃ¡tor BÃ¡zis": ["Break-even Point Calculator | KalkulÃ¡tor BÃ¡zis", "Break-even-Rechner | KalkulÃ¡tor BÃ¡zis"],
-    "Fedezeti pont kalkulÃ¡tor": ["Break-even point calculator", "Break-even-Rechner"],
-    "Fedezeti pont": ["Break-even point", "Break-even-Punkt"],
-    "Fedezeti darabszÃ¡m Ã©s Ã¡rbevÃ©tel becslÃ©se fix kÃ¶ltsÃ©gbÅ‘l, egysÃ©gÃ¡rbÃ³l Ã©s egysÃ©gnyi vÃ¡ltozÃ³ kÃ¶ltsÃ©gbÅ‘l.": [
-      "Estimate the break-even quantity and revenue from fixed costs, unit selling price and variable cost per unit.",
-      "SchÃ¤tze die Break-even-Menge und den Umsatz anhand der Fixkosten, des Verkaufspreises und der variablen Kosten je Einheit."
-    ],
-    "Fix kÃ¶ltsÃ©g (Ft)": ["Fixed costs (HUF)", "Fixkosten (HUF)"],
-    "EladÃ¡si Ã¡r / egysÃ©g (Ft)": ["Selling price per unit (HUF)", "Verkaufspreis je Einheit (HUF)"],
-    "VÃ¡ltozÃ³ kÃ¶ltsÃ©g / egysÃ©g (Ft)": ["Variable cost per unit (HUF)", "Variable Kosten je Einheit (HUF)"],
-    "EredmÃ©ny:": ["Result:", "Ergebnis:"],
-    "EgysÃ©gnyi fedezet:": ["Contribution per unit:", "Deckungsbeitrag je Einheit:"],
-    "Fedezeti hÃ¡nyad:": ["Contribution margin ratio:", "Deckungsbeitragsquote:"],
-    "Fedezeti mennyisÃ©g:": ["Break-even quantity:", "Break-even-Menge:"],
-    "Fedezeti Ã¡rbevÃ©tel:": ["Break-even revenue:", "Break-even-Umsatz:"],
-    "db": ["units", "StÃ¼ck"],
-    "Mi a fedezeti pont?": ["What is the break-even point?", "Was ist der Break-even-Punkt?"],
-    "A fedezeti pont az a mennyisÃ©g, amelynÃ©l az Ã©rtÃ©kesÃ­tÃ©sbÅ‘l szÃ¡rmazÃ³ fedezet Ã©ppen kitermeli a vizsgÃ¡lt fix kÃ¶ltsÃ©get. A szÃ¡mÃ­tÃ¡s alapja az egysÃ©gnyi fedezet: eladÃ¡si Ã¡r mÃ­nusz az adott egysÃ©ghez kÃ¶zvetlenÃ¼l kapcsolÃ³dÃ³ vÃ¡ltozÃ³ kÃ¶ltsÃ©g.": [
-      "The break-even point is the quantity at which contribution from sales exactly covers the fixed costs being considered. It is based on contribution per unit: selling price minus the variable cost directly associated with each unit.",
-      "Der Break-even-Punkt ist die Absatzmenge, bei der der Deckungsbeitrag genau die betrachteten Fixkosten deckt. Grundlage ist der Deckungsbeitrag je Einheit: Verkaufspreis abzÃ¼glich der direkt zurechenbaren variablen Kosten je Einheit."
-    ],
-    "A szÃ¼ksÃ©ges darabszÃ¡m a fix kÃ¶ltsÃ©g Ã©s az egysÃ©gnyi fedezet hÃ¡nyadosa. Mivel a valÃ³sÃ¡gban tÃ¶rt darabot sok termÃ©knÃ©l nem lehet Ã©rtÃ©kesÃ­teni, a kalkulÃ¡tor a szÃ¼ksÃ©ges mennyisÃ©get felfelÃ© kerekÃ­ti.": [
-      "The required quantity is fixed costs divided by contribution per unit. Since many products cannot be sold in fractions, the calculator rounds the required quantity up to the next whole unit.",
-      "Die erforderliche Menge ergibt sich aus Fixkosten geteilt durch Deckungsbeitrag je Einheit. Da viele Produkte nicht in Bruchteilen verkauft werden kÃ¶nnen, rundet der Rechner die erforderliche Menge auf die nÃ¤chste ganze Einheit auf."
-    ],
-    "1 000 000 Ft fix kÃ¶ltsÃ©g, 10 000 Ft eladÃ¡si Ã¡r Ã©s 6 000 Ft vÃ¡ltozÃ³ kÃ¶ltsÃ©g mellett 4 000 Ft az egysÃ©gnyi fedezet. A fedezeti pont 250 darab, ami 2,5 milliÃ³ Ft Ã¡rbevÃ©telnek felel meg.": [
-      "With HUF 1,000,000 in fixed costs, a HUF 10,000 selling price and HUF 6,000 variable cost per unit, contribution per unit is HUF 4,000. The break-even point is 250 units, equal to HUF 2.5 million in revenue.",
-      "Bei 1.000.000 HUF Fixkosten, 10.000 HUF Verkaufspreis und 6.000 HUF variablen Kosten je Einheit betrÃ¤gt der Deckungsbeitrag je Einheit 4.000 HUF. Der Break-even-Punkt liegt bei 250 StÃ¼ck beziehungsweise 2,5 Millionen HUF Umsatz."
-    ],
-    "Mit hagy ki az egyszerÅ± modell?": ["What does this simple model leave out?", "Was lÃ¤sst dieses einfache Modell auÃŸer Acht?"],
-    "TÃ¶bb termÃ©k, eltÃ©rÅ‘ Ã¡rrÃ©s, kÃ©szletvesztesÃ©g, adÃ³k, kapacitÃ¡skorlÃ¡tok, lÃ©pcsÅ‘zetesen vÃ¡ltozÃ³ fix kÃ¶ltsÃ©gek Ã©s szezonÃ¡lis hatÃ¡sok esetÃ©n Ã¶sszetettebb Ã¼zleti modellre lehet szÃ¼ksÃ©g. Ez az eszkÃ¶z egy termÃ©kre vagy homogÃ©n egysÃ©gre ad gyors becslÃ©st.": [
-      "A more detailed business model may be needed when there are multiple products, different margins, inventory losses, taxes, capacity constraints, step changes in fixed costs or seasonal effects. This tool gives a quick estimate for one product or a uniform unit.",
-      "Bei mehreren Produkten, unterschiedlichen Handelsspannen, Lagerverlusten, Steuern, KapazitÃ¤tsgrenzen, stufenweise verÃ¤nderlichen Fixkosten oder saisonalen Effekten kann ein komplexeres GeschÃ¤ftsmodell erforderlich sein. Dieses Werkzeug liefert eine schnelle SchÃ¤tzung fÃ¼r ein Produkt oder eine homogene Einheit."
-    ],
-    "Mi szÃ¡mÃ­t fix kÃ¶ltsÃ©gnek?": ["What counts as a fixed cost?", "Was zÃ¤hlt zu den Fixkosten?"],
-    "Olyan vizsgÃ¡lt idÅ‘szaki kÃ¶ltsÃ©g, amelyet a modellben nem kÃ¶tÃ¼nk kÃ¶zvetlenÃ¼l minden egyes eladott egysÃ©ghez.": [
-      "A cost for the period being modelled that is not directly tied to each unit sold.",
-      "Kosten im betrachteten Zeitraum, die im Modell nicht unmittelbar jeder verkauften Einheit zugeordnet werden."
-    ],
-    "Mi tÃ¶rtÃ©nik, ha a vÃ¡ltozÃ³ kÃ¶ltsÃ©g elÃ©ri az eladÃ¡si Ã¡rat?": ["What if variable cost equals the selling price?", "Was passiert, wenn die variablen Kosten dem Verkaufspreis entsprechen?"],
-    "Az ÃFA benne van?": ["Is VAT included?", "Ist die Mehrwertsteuer enthalten?"],
-    "Nincs pozitÃ­v egysÃ©gnyi fedezet, ezÃ©rt ebbÅ‘l az egyszerÅ± modellbÅ‘l nem adhatÃ³ Ã©rtelmes fedezeti pont.": [
-      "There is no positive contribution per unit, so this simple model cannot produce a meaningful break-even point.",
-      "Es gibt keinen positiven Deckungsbeitrag je Einheit. Daher kann dieses einfache Modell keinen sinnvollen Break-even-Punkt berechnen."
-    ],
-    "Az inputokat egysÃ©ges alapon add meg: nettÃ³ Ã¡rat nettÃ³ kÃ¶ltsÃ©ggel vagy bruttÃ³t bruttÃ³val hasonlÃ­ts Ã¶ssze.": [
-      "Use a consistent basis for the inputs: compare a net price with net costs or a gross price with gross costs.",
-      "Verwende fÃ¼r die Eingaben dieselbe Grundlage: Vergleiche einen Nettopreis mit Nettokosten oder einen Bruttopreis mit Bruttokosten."
-    ],
-    "Az eladÃ¡si Ã¡r legyen nagyobb a vÃ¡ltozÃ³ kÃ¶ltsÃ©gnÃ©l.": ["Selling price must be greater than variable cost.", "Der Verkaufspreis muss hÃ¶her als die variablen Kosten sein."],
-    "Fix kÃ¶ltsÃ©g: az Ã©rtÃ©k nem lehet negatÃ­v.": ["Fixed costs: the value must not be negative.", "Fixkosten: Der Wert darf nicht negativ sein."],
-    "VÃ¡ltozÃ³ kÃ¶ltsÃ©g: az Ã©rtÃ©k nem lehet negatÃ­v.": ["Variable cost: the value must not be negative.", "Variable Kosten: Der Wert darf nicht negativ sein."],
-    "EgyszerÅ± egytermÃ©kes fedezeti modell. Nem helyettesÃ­t rÃ©szletes kÃ¶ltsÃ©gszÃ¡mÃ­tÃ¡st, kÃ¶nyvelÃ©si vagy Ã¼zleti tervezÃ©si elemzÃ©st.": [
-      "A simple single-product break-even model. It does not replace detailed cost calculations, accounting or business planning analysis.",
-      "Ein einfaches Break-even-Modell fÃ¼r ein einzelnes Produkt. Es ersetzt weder eine detaillierte Kostenrechnung noch Buchhaltung oder Unternehmensplanung."
-    ]
-  });
-  const dateAdd = Object.freeze({
-    "HatÃ¡ridÅ‘ szÃ¡mÃ­tÃ¡s â€“ dÃ¡tum hozzÃ¡adÃ¡s Ã©s kivonÃ¡s kalkulÃ¡tor": ["Deadline Calculator â€“ Add or Subtract Days", "Fristenrechner â€“ Tage addieren oder subtrahieren"],
-    "HatÃ¡ridÅ‘ szÃ¡mÃ­tÃ¡s naptÃ¡ri napokkal: adj hozzÃ¡ vagy vonj ki napokat egy dÃ¡tumbÃ³l, Ã©s lÃ¡sd a cÃ©l dÃ¡tumot. ÃltalÃ¡nos dÃ¡tum- Ã©s hatÃ¡ridÅ‘tervezÃ©shez.": ["Calculate deadlines in calendar days: add or subtract days from a date and see the target date. For general date and deadline planning.", "Fristen mit Kalendertagen berechnen: Addiere Tage zu einem Datum oder ziehe sie davon ab und ermittle das Zieldatum. FÃ¼r die allgemeine Datums- und Fristenplanung."],
-    "DÃ¡tum hozzÃ¡adÃ¡s Ã©s kivonÃ¡s kalkulÃ¡tor": ["Date Addition and Subtraction Calculator", "Rechner zum Addieren und Subtrahieren von Tagen"],
-    "Napok hozzÃ¡adÃ¡sa egy dÃ¡tumhoz vagy kivonÃ¡sa belÅ‘le, a cÃ©l dÃ¡tum Ã©s a hÃ©t napjÃ¡nak megjelenÃ­tÃ©sÃ©vel.": ["Add days to or subtract them from a date and display the target date and day of the week.", "Addiere Tage zu einem Datum oder ziehe sie davon ab und zeige das Zieldatum sowie den Wochentag an."],
-    "Mindennapi kalkulÃ¡torok": ["Everyday calculators", "Alltagsrechner"],
-    "DÃ¡tum hozzÃ¡adÃ¡s/kivonÃ¡s": ["Date addition/subtraction", "Datum addieren/subtrahieren"],
-    "DÃ¡tum kÃ¼lÃ¶nbsÃ©g kalkulÃ¡tor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
-    "Ã‰letkor kalkulÃ¡tor": ["Age calculator", "Altersrechner"],
-    "HatÃ¡ridÅ‘ szÃ¡mÃ­tÃ¡s â€“ dÃ¡tum hozzÃ¡adÃ¡s Ã©s kivonÃ¡s": ["Deadline date calculator â€“ add or subtract calendar days", "Fristberechnung â€“ Kalendertage zu einem Datum addieren oder davon abziehen"],
-    "Adj hozzÃ¡ vagy vonj ki naptÃ¡ri napokat egy dÃ¡tumbÃ³l, Ã©s szÃ¡mold ki gyorsan a cÃ©l dÃ¡tumot.": ["Add or subtract calendar days from a date to quickly find the target date.", "Addiere oder subtrahiere Kalendertage und ermittle schnell das Zieldatum."],
-    "KiindulÃ³ dÃ¡tum": ["Starting date", "Ausgangsdatum"],
-    "Napok szÃ¡ma": ["Number of days", "Anzahl der Tage"],
-    "MÅ±velet": ["Operation", "Vorgang"],
-    "HozzÃ¡adÃ¡s": ["Add", "Addieren"],
-    "KivonÃ¡s": ["Subtract", "Subtrahieren"],
-    "FizetÃ©si hatÃ¡ridÅ‘ kalkulÃ¡tor": ["Payment deadline calculator", "Zahlungsfrist-Rechner"],
-    "FizetÃ©si hatÃ¡ridÅ‘ kalkulÃ¡tort": ["payment deadline calculator", "Zahlungsfrist-Rechner"],
-    "EredmÃ©ny:": ["Result:", "Ergebnis:"],
-    "EredmÃ©ny dÃ¡tuma:": ["Resulting date:", "Ergebnisdatum:"],
-    "A hÃ©t napja:": ["Day of the week:", "Wochentag:"],
-    "Mire jÃ³ a dÃ¡tum hozzÃ¡adÃ¡s/kivonÃ¡s?": ["What is date addition/subtraction useful for?", "WofÃ¼r ist das Addieren oder Subtrahieren von Tagen nÃ¼tzlich?"],
-    "Az eszkÃ¶z egy megadott naptÃ¡ri dÃ¡tumhoz egÃ©sz napokat ad hozzÃ¡, vagy napokat von ki belÅ‘le. Hasznos lehet tervezÃ©si hatÃ¡ridÅ‘k, prÃ³baidÅ‘k, utazÃ¡sok, garanciÃ¡lis idÅ‘pontok vagy egyszerÅ± naptÃ¡ri ellenÅ‘rzÃ©sek sorÃ¡n.": [
-      "This tool adds whole days to or subtracts them from a calendar date. It can help with planning deadlines, probation periods, trips, warranty dates or simple calendar checks.",
-      "Dieses Werkzeug addiert ganze Tage zu einem Kalenderdatum oder zieht sie davon ab. Es kann bei Planungsfristen, Probezeiten, Reisen, Garantieterminen oder einfachen KalenderprÃ¼fungen helfen."
-    ],
-    "A szÃ¡mÃ­tÃ¡s naptÃ¡ri napokkal dolgozik, tehÃ¡t a hÃ©tvÃ©gÃ©ket Ã©s Ã¼nnepnapokat is beleszÃ¡mÃ­tja. Nem munkanap-kalkulÃ¡tor, Ã©s jogszabÃ¡ly szerinti hatÃ¡ridÅ‘-szÃ¡mÃ­tÃ¡snÃ¡l kÃ¼lÃ¶n szabÃ¡lyok vonatkozhatnak a kezdÅ‘napra, a lejÃ¡rati napra Ã©s a munkaszÃ¼neti napokra.": [
-      "The calculation uses calendar days, including weekends and public holidays. It does not count working days. Statutory deadlines may have separate rules for the start date, due date and non-working days.",
-      "Die Berechnung verwendet Kalendertage einschlieÃŸlich Wochenenden und Feiertagen. Sie zÃ¤hlt keine Arbeitstage. FÃ¼r gesetzliche Fristen kÃ¶nnen besondere Regeln zum Anfangs- und Endtag sowie zu arbeitsfreien Tagen gelten."
-    ],
-    "Hogyan szÃ¡mol?": ["How is it calculated?", "Wie wird gerechnet?"],
-    "A dÃ¡tumot idÅ‘zÃ³nÃ¡tÃ³l fÃ¼ggetlen naptÃ¡ri Ã©rtÃ©kkÃ©nt kezeli, majd a megadott egÃ©sz napszÃ¡mot hozzÃ¡adja vagy kivonja. Ãgy az Ã³raÃ¡tÃ¡llÃ­tÃ¡s nem okoz egy nappal elcsÃºszÃ³ eredmÃ©nyt.": [
-      "The date is treated as a calendar value independent of time zones, then the specified whole number of days is added or subtracted. This prevents daylight-saving time changes from shifting the result by a day.",
-      "Das Datum wird als zeitzonenunabhÃ¤ngiger Kalenderwert behandelt. AnschlieÃŸend werden die angegebenen ganzen Tage addiert oder subtrahiert. So verschiebt die Zeitumstellung das Ergebnis nicht um einen Tag."
-    ],
-    "2026. augusztus 21-hez 30 napot hozzÃ¡adva 2026. szeptember 20. adÃ³dik. UgyanebbÅ‘l a dÃ¡tumbÃ³l 30 napot kivonva 2026. jÃºlius 22. lenne az eredmÃ©ny.": [
-      "Adding 30 days to 21 August 2026 gives 20 September 2026. Subtracting 30 days from the same date gives 22 July 2026.",
-      "Werden zum 21. August 2026 30 Tage addiert, ergibt sich der 20. September 2026. Werden vom selben Datum 30 Tage abgezogen, ergibt sich der 22. Juli 2026."
-    ],
-    "Mikor hasznÃ¡lj mÃ¡sik kalkulÃ¡tort?": ["When should you use another calculator?", "Wann solltest du einen anderen Rechner verwenden?"],
-    "Ha kÃ©t dÃ¡tum kÃ¶zÃ¶tti eltÃ©rÃ©st keresel, a DÃ¡tum kÃ¼lÃ¶nbsÃ©g kalkulÃ¡tor kÃ¶zvetlenebb. FizetÃ©si hatÃ¡ridÅ‘nÃ©l hasznÃ¡ld a": [
-      "For the difference between two dates, use the date difference calculator. For a payment deadline, use the", "FÃ¼r den Abstand zwischen zwei Daten ist der Datumsdifferenz-Rechner besser geeignet. Bei Zahlungsfristen verwende den"
-    ],
-    ", mert az naptÃ¡ri Ã©s munkanapos szÃ¡mÃ­tÃ¡st is kÃ­nÃ¡l; hivatalos hatÃ¡ridÅ‘nÃ©l pedig mindig ellenÅ‘rizd az alkalmazandÃ³ jogi szabÃ¡lyt.": [
-      ", which supports both calendar-day and working-day calculations. Always check the applicable legal rule for an official deadline.",
-      ", der sowohl Kalender- als auch Arbeitstage berechnet. PrÃ¼fe bei einer amtlichen Frist stets die geltende Rechtsvorschrift."
-    ],
-    "A hÃ©tvÃ©gÃ©k beleszÃ¡mÃ­tanak?": ["Are weekends included?", "Werden Wochenenden mitgezÃ¤hlt?"],
-    "Igen. A kalkulÃ¡tor naptÃ¡ri napokkal dolgozik, ezÃ©rt a szombat, vasÃ¡rnap Ã©s Ã¼nnepnap is egy-egy nap.": ["Yes. It uses calendar days, so Saturdays, Sundays and public holidays each count as one day.", "Ja. Der Rechner verwendet Kalendertage; Samstage, Sonntage und Feiertage zÃ¤hlen jeweils als ein Tag."],
-    "Lehet negatÃ­v napszÃ¡mot Ã­rni?": ["Can I enter a negative number of days?", "Kann ich eine negative Tageszahl eingeben?"],
-    "A fÃ©lreÃ©rtÃ©sek elkerÃ¼lÃ©sÃ©re pozitÃ­v egÃ©sz napszÃ¡mot kÃ©r, az irÃ¡nyt pedig a HozzÃ¡adÃ¡s/KivonÃ¡s vÃ¡lasztÃ³val Ã¡llÃ­thatod be.": [
-      "To avoid confusion, enter a positive whole number of days and choose the direction with the Add/Subtract control.",
-      "Um MissverstÃ¤ndnisse zu vermeiden, gib eine positive ganze Tageszahl ein und wÃ¤hle die Richtung Ã¼ber die Auswahl Addieren/Subtrahieren."
-    ],
-    "Hivatalos hatÃ¡ridÅ‘hÃ¶z hasznÃ¡lhatÃ³?": ["Can I use it for an official deadline?", "Kann ich ihn fÃ¼r eine amtliche Frist verwenden?"],
-    "TÃ¡jÃ©kozÃ³dÃ¡sra igen, de hivatalos hatÃ¡ridÅ‘nÃ©l az adott szabÃ¡lyozÃ¡s kezdÅ‘- Ã©s lejÃ¡rati napra vonatkozÃ³ elÅ‘Ã­rÃ¡sait kÃ¼lÃ¶n ellenÅ‘rizni kell.": [
-      "It can be used for guidance, but for an official deadline you must separately check the rules for its start and due dates.",
-      "Zur Orientierung ja. Bei einer amtlichen Frist musst du jedoch die geltenden Vorschriften zum Fristbeginn und Fristende gesondert prÃ¼fen."
-    ],
-    "A kalkulÃ¡tor naptÃ¡ri napokat ad hozzÃ¡ vagy von ki; munkanap-, Ã¼nnepnap- Ã©s jogi hatÃ¡ridÅ‘szabÃ¡lyokat nem alkalmaz automatikusan.": [
-      "The calculator adds or subtracts calendar days; it does not automatically apply working-day, public-holiday or statutory deadline rules.",
-      "Der Rechner addiert oder subtrahiert Kalendertage. Regeln zu Arbeitstagen, Feiertagen oder gesetzlichen Fristen werden nicht automatisch berÃ¼cksichtigt."
-    ],
-    "Napok szÃ¡ma: az Ã©rtÃ©k nem lehet negatÃ­v.": ["Number of days: the value must not be negative.", "Anzahl der Tage: Der Wert darf nicht negativ sein."],
-    "A napok szÃ¡ma egÃ©sz szÃ¡m legyen.": ["The number of days must be a whole number.", "Die Anzahl der Tage muss eine ganze Zahl sein."]
-  });
-  const age = Object.freeze({
-    "Ã‰letkor kalkulÃ¡tor": ["Age calculator", "Altersrechner"],
-    "IdÅ‘ Ã¡tvÃ¡ltÃ³": ["Time converter", "Zeitumrechner"],
-    "IdÅ‘ Ã¡tvÃ¡ltÃ³ kalkulÃ¡tor": ["Time converter", "Zeitumrechner"],
-    "DÃ¡tum kÃ¼lÃ¶nbsÃ©g kalkulÃ¡tor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
-    "datum kulonbseg": ["Date difference", "Datumsdifferenz"],
-    "eletkor": ["Age", "Alter"],
-    "SzÃ¡mold ki az Ã©letkort Ã©vekben, hÃ³napokban Ã©s napokban.": ["Calculate age in years, months and days.", "Berechne das Alter in Jahren, Monaten und Tagen."],
-    "Pontos Ã©letkor Ã©s kÃ¶vetkezÅ‘ szÃ¼letÃ©snap": ["Exact age and next birthday", "Genaues Alter und nÃ¤chster Geburtstag"],
-    "Ã‰vek, hÃ³napok, napok mellett teljes napot, hetet, hÃ³napot Ã©s a kÃ¶vetkezÅ‘ szÃ¼letÃ©snapig hÃ¡tralÃ©vÅ‘ idÅ‘t is mutat.": [
-      "Along with years, months and days, it shows total days, weeks and months, plus the time remaining until the next birthday.",
-      "Neben Jahren, Monaten und Tagen zeigt der Rechner die Gesamtzahl der Tage, Wochen und Monate sowie die verbleibende Zeit bis zum nÃ¤chsten Geburtstag."
-    ],
-    "SzÃ¼letÃ©si dÃ¡tum": ["Date of birth", "Geburtsdatum"],
-    "SzÃ¡mÃ­tÃ¡s dÃ¡tuma": ["As-of date", "Stichtag"],
-    "Pontos Ã©letkor": ["Exact age", "Genaues Alter"],
-    "Eltelt teljes nap": ["Full days elapsed", "Vergangene volle Tage"],
-    "Eltelt teljes hÃ©t": ["Full weeks elapsed", "Vergangene volle Wochen"],
-    "KÃ¶zelÃ­tÅ‘ teljes hÃ³nap": ["Approximate full months", "UngefÃ¤hre volle Monate"],
-    "KÃ¶vetkezÅ‘ szÃ¼letÃ©snap": ["Next birthday", "NÃ¤chster Geburtstag"],
-    "HÃ¡tralÃ©vÅ‘ napok": ["Days remaining", "Verbleibende Tage"],
-    "Pontos Ã©letkor Ã©vben, hÃ³napban Ã©s napban": ["Exact age in years, months and days", "Genaues Alter in Jahren, Monaten und Tagen"],
-    "Az Ã©letkor kalkulÃ¡tor a megadott szÃ¼letÃ©si dÃ¡tum Ã©s a mai nap kÃ¶zÃ¶tt eltelt idÅ‘t szÃ¡molja ki. Az eredmÃ©ny teljes Ã©vekben, hÃ³napokban Ã©s napokban jelenik meg, emellett az Ã¶sszes eltelt napot is megmutatja.": [
-      "The age calculator measures the time between the entered date of birth and the selected date. It shows complete years, months and days, as well as the total number of elapsed days.",
-      "Der Altersrechner ermittelt die Zeit zwischen dem eingegebenen Geburtsdatum und dem gewÃ¤hlten Stichtag. Er zeigt volle Jahre, Monate und Tage sowie die Gesamtzahl der vergangenen Tage."
-    ],
-    "Ez pontosabb, mint egyszerÅ±en kivonni a szÃ¼letÃ©si Ã©vet az aktuÃ¡lis Ã©vbÅ‘l, mert figyelembe veszi, hogy az idei szÃ¼letÃ©snap mÃ¡r elmÃºlt-e.": [
-      "This is more accurate than simply subtracting the birth year from the current year because it checks whether the birthday has already occurred this year.",
-      "Das ist genauer, als einfach das Geburtsjahr vom aktuellen Jahr abzuziehen, denn es wird berÃ¼cksichtigt, ob der Geburtstag in diesem Jahr bereits war."
-    ],
-    "Hogyan mÅ±kÃ¶dik?": ["How does it work?", "Wie funktioniert es?"],
-    "A program elÅ‘szÃ¶r a teljes Ã©veket, majd a fennmaradÃ³ hÃ³napokat Ã©s napokat szÃ¡molja. Az Ã¶sszes nap a kÃ©t dÃ¡tum kÃ¶zÃ¶tti naptÃ¡ri kÃ¼lÃ¶nbsÃ©gbÅ‘l kÃ©szÃ¼l. SzÃ¶kÅ‘Ã©vek miatt az eltelt napok szÃ¡ma nem egyszerÅ±en Ã©letkor Ã— 365.": [
-      "The calculator first counts complete years, then the remaining months and days. Total days come from the calendar difference between the dates. Because of leap years, elapsed days are not simply age Ã— 365.",
-      "Der Rechner zÃ¤hlt zuerst die vollen Jahre und anschlieÃŸend die verbleibenden Monate und Tage. Die Gesamtzahl der Tage ergibt sich aus dem Kalenderabstand zwischen den Daten. Wegen der Schaltjahre entspricht die Anzahl nicht einfach Alter Ã— 365."
-    ],
-    "Ha valaki 2000. januÃ¡r 15-Ã©n szÃ¼letett, a pontos Ã©letkora mindig az aktuÃ¡lis dÃ¡tumtÃ³l fÃ¼gg. JanuÃ¡r 14-Ã©n mÃ©g eggyel kevesebb teljes Ã©vet tÃ¶ltÃ¶tt be, mint januÃ¡r 15-Ã©n.": [
-      "For someone born on 15 January 2000, exact age depends on the selected date. On 14 January, they have completed one fewer year than on 15 January.",
-      "Bei einer Geburt am 15. Januar 2000 hÃ¤ngt das genaue Alter vom gewÃ¤hlten Stichtag ab. Am 14. Januar ist ein weiteres Lebensjahr noch nicht vollendet, am 15. Januar schon."
-    ],
-    "Mire hasznÃ¡lhatÃ³?": ["What is it useful for?", "WofÃ¼r ist der Rechner geeignet?"],
-    "SzÃ¼letÃ©snapig hÃ¡tralÃ©vÅ‘ idÅ‘ ellenÅ‘rzÃ©sÃ©hez, Ã©letkori jogosultsÃ¡gok elÅ‘zetes Ã¡ttekintÃ©sÃ©hez vagy egyszerÅ± kÃ­vÃ¡ncsisÃ¡gbÃ³l. Hivatalos Ã¼gyben mindig az adott jogszabÃ¡ly vagy intÃ©zmÃ©ny Ã©letkorszÃ¡mÃ­tÃ¡si szabÃ¡lya az irÃ¡nyadÃ³.": [
-      "Use it to check the time until a birthday, get an initial view of age-based eligibility or satisfy your curiosity. For official matters, the applicable law or institution's age-counting rules always apply.",
-      "Der Rechner eignet sich, um die Zeit bis zum Geburtstag zu prÃ¼fen, altersabhÃ¤ngige Voraussetzungen grob einzuschÃ¤tzen oder aus Neugier. In amtlichen Angelegenheiten gelten stets die Altersberechnungsregeln des jeweiligen Gesetzes oder der Institution."
-    ],
-    "Gyakori hibÃ¡k": ["Common mistakes", "HÃ¤ufige Fehler"],
-    "JÃ¶vÅ‘beli dÃ¡tumot adnak meg.": ["Entering a future date.", "Ein zukÃ¼nftiges Datum eingeben."],
-    "ElÃ­rjÃ¡k a hÃ³napot vagy a napot.": ["Mistyping the month or day.", "Monat oder Tag falsch eingeben."],
-    "Az Ã¶sszes napot 365-tel osztva vÃ¡rnak pontos Ã©veket.": ["Expecting exact years by dividing total days by 365.", "Ein genaues Alter in Jahren erwarten, indem die Tage durch 365 geteilt werden."],
-    "Hivatalos korhatÃ¡rnÃ¡l figyelmen kÃ­vÃ¼l hagyjÃ¡k a pontos hatÃ¡rnapot.": ["Overlooking the exact cutoff date for an official age limit.", "Den genauen Stichtag einer amtlichen Altersgrenze Ã¼bersehen."],
-    "SzÃ¶kÅ‘napon szÃ¼letetteknÃ©l mÅ±kÃ¶dik?": ["Does it work for people born on leap day?", "Funktioniert der Rechner bei Geburt am Schalttag?"],
-    "Igen, a naptÃ¡ri dÃ¡tumkezelÃ©s figyelembe veszi a szÃ¶kÅ‘Ã©veket.": ["Yes. Calendar date handling accounts for leap years.", "Ja. Die Kalenderberechnung berÃ¼cksichtigt Schaltjahre."],
-    "MiÃ©rt nem egyforma minden Ã©v napjainak szÃ¡ma?": ["Why do years have different numbers of days?", "Warum haben Jahre unterschiedlich viele Tage?"],
-    "A szÃ¶kÅ‘Ã©vek 366 naposak.": ["Leap years have 366 days.", "Schaltjahre haben 366 Tage."],
-    "Hivatalos nyugdÃ­jkorhatÃ¡rhoz hasznÃ¡lhatÃ³?": ["Can I use it to check the official retirement age?", "Kann ich damit das amtliche Rentenalter prÃ¼fen?"],
-    "Csak tÃ¡jÃ©koztatÃ¡sra; hivatalos jogosultsÃ¡gnÃ¡l a vonatkozÃ³ szabÃ¡lyt kell ellenÅ‘rizni.": ["For guidance only; check the applicable rules for official eligibility.", "Nur zur Orientierung. FÃ¼r einen amtlichen Anspruch mÃ¼ssen die geltenden Regeln geprÃ¼ft werden."],
-    "Megmutatja a kÃ¶vetkezÅ‘ szÃ¼letÃ©snapot?": ["Does it show the next birthday?", "Zeigt der Rechner den nÃ¤chsten Geburtstag?"],
-    "Jelenleg a pontos Ã©letkort Ã©s az eltelt napokat mutatja.": ["It currently shows exact age and elapsed days.", "Derzeit zeigt er das genaue Alter und die vergangenen Tage an."],
-    "DÃ¡tumkÃ¼lÃ¶nbsÃ©g": ["Date difference", "Datumsdifferenz"],
-    "TerhessÃ©gi kalkulÃ¡tor": ["Pregnancy calculator", "Schwangerschaftsrechner"],
-    "Ã‰letkor â€“ melyik pontossÃ¡g kell?": ["Age â€“ how precise does it need to be?", "Alter â€“ welche Genauigkeit ist nÃ¶tig?"],
-    "MÃ¡s kÃ©rdÃ©s a â€hÃ¡ny Ã©ves vagy?â€ Ã©s a â€betÃ¶ltÃ¶tte-e mÃ¡r?â€": ["â€œHow old are you?â€ and â€œHave you reached that age yet?â€ are different questions.", "â€Wie alt bist du?â€œ und â€Ist das Alter schon erreicht?â€œ sind unterschiedliche Fragen."],
-    "HÃ©tkÃ¶znapi Ã©letkor": ["Age for everyday use", "Alter im Alltag"],
-    "ÃltalÃ¡ban a betÃ¶ltÃ¶tt teljes Ã©vek szÃ¡ma elÃ©g.": ["Usually, the number of completed years is enough.", "Meist reicht die Zahl der vollendeten Jahre."],
-    "Pontos idÅ‘tartam": ["Exact duration", "Genaue Zeitspanne"],
-    "Ã‰vekâ€“hÃ³napokâ€“napok bontÃ¡snÃ¡l a hÃ³napok eltÃ©rÅ‘ hossza miatt naptÃ¡ri szÃ¡mÃ­tÃ¡s kell.": ["A calendar-based calculation is needed for years, months and days because months have different lengths.", "FÃ¼r die Aufteilung in Jahre, Monate und Tage ist wegen der unterschiedlichen MonatslÃ¤ngen eine Kalenderberechnung nÃ¶tig."],
-    "Jogi vagy jogosultsÃ¡gi korhatÃ¡r": ["Legal or eligibility age limit", "Gesetzliche Altersgrenze oder Anspruchsvoraussetzung"],
-    "Itt a konkrÃ©t szabÃ¡ly dÃ¶nti el, melyik nap Ã©s milyen idÅ‘pont szÃ¡mÃ­t; a kalkulÃ¡tor Ã¶nmagÃ¡ban nem jogi Ã¡llÃ¡sfoglalÃ¡s.": [
-      "The specific rule determines which date and time count. The calculator alone is not a legal opinion.",
-      "Die konkrete Regel bestimmt, welcher Tag und Zeitpunkt maÃŸgeblich sind. Der Rechner ist selbst keine Rechtsauskunft."
-    ],
-    "FebruÃ¡r 29-i szÃ¼letÃ©snap:": ["Birthday on 29 February:", "Geburtstag am 29. Februar:"],
-    "a naptÃ¡ri Ã©letkor matematikÃ¡ja Ã©s egy adott jogszabÃ¡ly szerinti korhatÃ¡r-kezelÃ©s nem feltÃ©tlenÃ¼l ugyanaz a kÃ©rdÃ©s.": [
-      "the calendar arithmetic for age and the treatment of an age limit under a specific law are not necessarily the same question.",
-      "Die kalendarische Altersberechnung und die Behandlung einer Altersgrenze nach einem bestimmten Gesetz sind nicht unbedingt dieselbe Frage."
-    ],
-    "Mit jelent a pontos Ã©letkor ebben a kalkulÃ¡torban?": ["What does exact age mean in this calculator?", "Was bedeutet genaues Alter in diesem Rechner?"],
-    "A megadott szÃ¼letÃ©si dÃ¡tumtÃ³l a vÃ¡lasztott referencia-dÃ¡tumig teljes Ã©veket, majd teljes hÃ³napokat Ã©s maradÃ©k napokat szÃ¡mol. Emellett kÃ¼lÃ¶n mutatja az eltelt teljes napokat Ã©s heteket, valamint a kÃ¶vetkezÅ‘ szÃ¼letÃ©snap dÃ¡tumÃ¡t Ã©s a hÃ¡tralÃ©vÅ‘ napokat; a teljes hÃ³nap Ã©rtÃ©k csak kÃ¶zelÃ­tÃ©s.": [
-      "From the date of birth to the selected reference date, it counts complete years, then complete months and remaining days. It also shows elapsed days and weeks, the next birthday and days remaining; the total-month figure is an approximation.",
-      "Vom Geburtsdatum bis zum gewÃ¤hlten Stichtag zÃ¤hlt der Rechner volle Jahre, danach volle Monate und verbleibende Tage. ZusÃ¤tzlich zeigt er vergangene Tage und Wochen, den nÃ¤chsten Geburtstag und die verbleibenden Tage; die Gesamtmonate sind ein NÃ¤herungswert."
-    ],
-    "A szÃ¼letÃ©si dÃ¡tum nem lehet kÃ©sÅ‘bbi.": ["The date of birth cannot be in the future.", "Das Geburtsdatum darf nicht in der Zukunft liegen."]
-  });
-  const dateDifference = Object.freeze({
-    "DÃ¡tum kÃ¼lÃ¶nbsÃ©g kalkulÃ¡tor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
-    "Ã‰letkor kalkulÃ¡tor": ["Age calculator", "Altersrechner"],
-    "SzÃ¡mold ki kÃ©t dÃ¡tum kÃ¶zÃ¶tti napok szÃ¡mÃ¡t egyszerÅ±en.": ["Quickly calculate the number of days between two dates.", "Berechne schnell die Anzahl der Tage zwischen zwei Daten."],
-    "DÃ¡tumkÃ¼lÃ¶nbsÃ©g-, munkanap- Ã©s dÃ¡tummÅ±velet-kalkulÃ¡tor": ["Date difference, working-day and date arithmetic calculator", "Rechner fÃ¼r Datumsdifferenz, Arbeitstage und Datumsoperationen"],
-    "KÃ©t dÃ¡tum kÃ¶zÃ¶tt szÃ¡mol naptÃ¡ri napot, hÃ©tvÃ©gÃ©t Ã©s munkanapot, illetve napokat ad hozzÃ¡ vagy von ki.": [
-      "Calculate calendar days, weekends and working days between two dates, or add and subtract days.",
-      "Berechnet Kalendertage, Wochenenden und Arbeitstage zwischen zwei Daten sowie das Addieren und Subtrahieren von Tagen."
-    ],
-    "KezdÅ‘ dÃ¡tum": ["Start date", "Startdatum"],
-    "ZÃ¡rÃ³ dÃ¡tum": ["End date", "Enddatum"],
-    "HozzÃ¡adandÃ³/levonandÃ³ nap": ["Days to add/subtract", "Zu addierende/abzuziehende Tage"],
-    "DÃ¡tummÅ±velet tÃ­pusa": ["Date operation type", "Art der Datumsoperation"],
-    "NaptÃ¡ri nap": ["Calendar day", "Kalendertag"],
-    "Munkanap": ["Working day", "Arbeitstag"],
-    "SzÃ¡mÃ­tÃ¡s": ["Calculate", "Berechnen"],
-    "KÃ©t dÃ¡tum kÃ¶zÃ¶tt eltelt napok kiszÃ¡mÃ­tÃ¡sa": ["Calculate the days between two dates", "Tage zwischen zwei Daten berechnen"],
-    "KÃ¼lÃ¶nbsÃ©g": ["Difference", "Differenz"],
-    "Intervallumba esÅ‘ munkanap": ["Working days in range", "Arbeitstage im Zeitraum"],
-    "HÃ©tvÃ©gi nap": ["Weekend days", "Wochenendtage"],
-    "Fix Ã¼nnepnap hÃ©tkÃ¶znapon": ["Fixed public holidays on weekdays", "Feste Feiertage an Werktagen"],
-    "DÃ¡tummÅ±velet eredmÃ©nye": ["Date operation result", "Ergebnis der Datumsoperation"],
-    "A dÃ¡tumkÃ¼lÃ¶nbsÃ©g kalkulÃ¡tor kÃ©t kivÃ¡lasztott naptÃ¡ri nap tÃ¡volsÃ¡gÃ¡t adja meg napokban. Az opcionÃ¡lis napi Ã©rtÃ©kkel a napok szÃ¡ma megszorozhatÃ³, Ã­gy pÃ©ldÃ¡ul napidÃ­j, bÃ©rleti dÃ­j vagy kÃ©sedelmi tÃ©tel egyszerÅ± elÅ‘zetes becslÃ©se kÃ©szÃ­thetÅ‘.": [
-      "The date difference calculator gives the number of days between two selected calendar dates. An optional daily amount can be multiplied by the day count for a simple estimate of a per diem, rent or late charge.",
-      "Der Datumsdifferenz-Rechner gibt den Abstand zwischen zwei ausgewÃ¤hlten Kalenderdaten in Tagen an. Optional kann die Tagespauschale mit der Tageszahl multipliziert werden, etwa fÃ¼r eine einfache SchÃ¤tzung von Tagegeld, Miete oder VerzugsgebÃ¼hren."
-    ],
-    "A kalkulÃ¡tor a kÃ©t dÃ¡tum abszolÃºt kÃ¼lÃ¶nbsÃ©gÃ©t szÃ¡molja, ezÃ©rt a sorrend nem szÃ¡mÃ­t. A kezdÅ‘nap Ã©s zÃ¡rÃ³nap egyÃ¼ttes, â€mindkÃ©t nap beleszÃ¡mÃ­tâ€ tÃ­pusÃº elszÃ¡molÃ¡snÃ¡l a kapott Ã©rtÃ©khez adott esetben egy napot hozzÃ¡ kell adni.": [
-      "The calculator returns the absolute difference, so the order of the dates does not matter. If a calculation includes both the start and end date, you may need to add one day.",
-      "Der Rechner gibt den absoluten Abstand an; die Reihenfolge der Daten ist daher unerheblich. Wenn sowohl Start- als auch Enddatum mitzÃ¤hlen, muss gegebenenfalls ein Tag addiert werden."
-    ],
-    "A szÃ¡mÃ­tÃ¡s": ["The calculation", "Die Berechnung"],
-    "A program a dÃ¡tumok kÃ¶zÃ¶tti eltelt 24 Ã³rÃ¡s naptÃ¡ri egysÃ©geket adja meg. A mÃ¡sodik eredmÃ©ny:": [
-      "The calculator reports elapsed 24-hour calendar units between the dates. The second result is:",
-      "Der Rechner gibt die vergangenen 24-Stunden-Kalendertage zwischen den Daten an. Das zweite Ergebnis lautet:"
-    ],
-    "napkÃ¼lÃ¶nbsÃ©g Ã— napi Ã©rtÃ©k": ["day difference Ã— daily amount", "Tagesdifferenz Ã— Tageswert"],
-    "JÃºlius 1. Ã©s jÃºlius 11. kÃ¶zÃ¶tt 10 nap kÃ¼lÃ¶nbsÃ©g van. 8 000 Ft napi dÃ­j mellett a szorzott Ã©rtÃ©k 80 000 Ft.": [
-      "There are 10 days between 1 July and 11 July. At a daily rate of HUF 8,000, the multiplied amount is HUF 80,000.",
-      "Zwischen dem 1. und 11. Juli liegen 10 Tage. Bei einem Tagessatz von 8.000 HUF ergibt sich ein multiplizierter Betrag von 80.000 HUF."
-    ],
-    "Ãœzleti Ã©s jogi hatÃ¡ridÅ‘k": ["Business and legal deadlines", "GeschÃ¤ftliche und gesetzliche Fristen"],
-    "A naptÃ¡ri nap nem azonos a munkanappal. Ãœnnepnapok, hÃ©tvÃ©gÃ©k, teljesÃ­tÃ©si vagy kÃ©zbesÃ­tÃ©si szabÃ¡lyok miatt hivatalos hatÃ¡ridÅ‘nÃ©l mindig a vonatkozÃ³ jogszabÃ¡lyt vagy szerzÅ‘dÃ©st kell kÃ¶vetni.": [
-      "A calendar day is not the same as a working day. Public holidays, weekends and rules for performance or service can affect official deadlines, so follow the applicable law or contract.",
-      "Ein Kalendertag ist kein Arbeitstag. Feiertage, Wochenenden sowie Leistungs- oder Zustellungsregeln kÃ¶nnen amtliche Fristen beeinflussen. MaÃŸgeblich sind daher das geltende Gesetz oder der Vertrag."
-    ],
-    "NaptÃ¡ri nap helyett munkanapot vÃ¡rnak.": ["Expecting working days instead of calendar days.", "Arbeitstage statt Kalendertage erwarten."],
-    "MindkÃ©t szÃ©lsÅ‘ napot automatikusan beleszÃ¡mÃ­tjÃ¡k.": ["Automatically including both boundary dates.", "Beide Grenzdaten automatisch mitzÃ¤hlen."],
-    "A napi Ã©rtÃ©ket teljes Ã¶sszegkÃ©nt adjÃ¡k meg.": ["Entering a daily amount as the total amount.", "Einen Tageswert als Gesamtbetrag eingeben."],
-    "IdÅ‘pontokat, Ã³rÃ¡kat is pontosan szeretnÃ©nek szÃ¡molni, mikÃ¶zben a kalkulÃ¡tor napokkal dolgozik.": ["Expecting exact times or hours from a calculator that works in days.", "Genaue Uhrzeiten oder Stunden erwarten, obwohl der Rechner mit Tagen arbeitet."],
-    "A kezdÅ‘nap beleszÃ¡mÃ­t?": ["Is the start date included?", "Wird der Starttag mitgezÃ¤hlt?"],
-    "Az eredmÃ©ny a dÃ¡tumok kÃ¼lÃ¶nbsÃ©ge. Ha mindkÃ©t napot elszÃ¡molod, gyakran egyet hozzÃ¡ kell adni.": ["The result is the difference between the dates. If you count both dates, you often need to add one.", "Das Ergebnis ist der Abstand zwischen den Daten. Wenn beide Tage mitgezÃ¤hlt werden, muss oft ein Tag addiert werden."],
-    "Munkanapokat szÃ¡mol?": ["Does it count working days?", "ZÃ¤hlt der Rechner Arbeitstage?"],
-    "Nem, minden naptÃ¡ri napot figyelembe vesz.": ["No, it counts every calendar day.", "Nein, es werden alle Kalendertage berÃ¼cksichtigt."],
-    "Lehet a zÃ¡rÃ³ dÃ¡tum korÃ¡bbi?": ["Can the end date be earlier?", "Kann das Enddatum frÃ¼her liegen?"],
-    "Igen, a kalkulÃ¡tor az abszolÃºt kÃ¼lÃ¶nbsÃ©get mutatja.": ["Yes. The calculator shows the absolute difference.", "Ja. Der Rechner zeigt den absoluten Abstand an."],
-    "KÃ©sedelmi kamatot szÃ¡mol?": ["Does it calculate late interest?", "Berechnet der Rechner Verzugszinsen?"],
-    "Nem, csak egy napi Ã©rtÃ©kkel szoroz; kamatszÃ¡mÃ­tÃ¡shoz kÃ¼lÃ¶n kÃ©plet kell.": ["No. It only multiplies by a daily amount; interest requires a separate formula.", "Nein. Der Rechner multipliziert nur mit einem Tageswert; fÃ¼r Zinsen ist eine eigene Formel erforderlich."],
-    "FizetÃ©si hatÃ¡ridÅ‘": ["Payment deadline", "Zahlungsfrist"],
-    "IdÅ‘ Ã¡tvÃ¡ltÃ³": ["Time converter", "Zeitumrechner"],
-    "IdÅ‘ Ã¡tvÃ¡ltÃ³ kalkulÃ¡tor": ["Time converter", "Zeitumrechner"],
-    "DÃ¡tumtartomÃ¡ny â€“ hatÃ¡rnapok": ["Date range â€“ boundary dates", "Datumsbereich â€“ Grenzdaten"],
-    "Ugyanaz a kÃ©t dÃ¡tum tÃ¶bbfÃ©le â€napok szÃ¡maâ€ lehet": ["The same two dates can produce different day counts", "Dieselben zwei Daten kÃ¶nnen zu unterschiedlichen Tageszahlen fÃ¼hren"],
-    "KezdÅ‘nap": ["Start date", "Starttag"],
-    "ZÃ¡rÃ³nap": ["End date", "Endtag"],
-    "MindkÃ©t hatÃ¡rnap beleszÃ¡mÃ­t": ["Include both boundary dates", "Beide Grenzdaten mitzÃ¤hlen"],
-    "Adj meg kÃ©t dÃ¡tumot.": ["Enter two dates.", "Gib zwei Daten ein."],
-    "HatÃ¡ridÅ‘, szabadsÃ¡g, szÃ¡llÃ¡s vagy jogi idÅ‘szak esetÃ©n mindig ellenÅ‘rizd, hogy a szabÃ¡ly beleÃ©rti-e a kezdÅ‘- Ã©s zÃ¡rÃ³napot.": [
-      "For deadlines, leave, accommodation or legal periods, always check whether the rule includes the start and end dates.",
-      "PrÃ¼fe bei Fristen, Urlaub, Ãœbernachtungen oder gesetzlichen ZeitrÃ¤umen stets, ob Anfangs- und Enddatum mitzÃ¤hlen."
-    ],
-    "Mit szÃ¡mol a kÃ©t dÃ¡tum kÃ¶zÃ¶tt?": ["What does it count between the dates?", "Was wird zwischen den Daten gezÃ¤hlt?"],
-    "A kalkulÃ¡tor kÃ¼lÃ¶n mutatja a naptÃ¡ri napkÃ¼lÃ¶nbsÃ©get, a hÃ©tvÃ©gi napokat Ã©s a munkanapokat, tovÃ¡bbÃ¡ napokat tud hozzÃ¡adni vagy levonni egy dÃ¡tumbÃ³l. A munkanapos mÃ³d a beÃ©pÃ­tett fix magyar Ã¼nnepnapokat kezeli; az Ã©vente vÃ¡ltozÃ³ munkanap-Ã¡thelyezÃ©seket Ã©s minden speciÃ¡lis munkarendet kÃ¼lÃ¶n ellenÅ‘rizni kell.": [
-      "The calculator separately shows the calendar-day difference, weekend days and working days, and can add or subtract days from a date. Working-day mode includes the built-in fixed Hungarian public holidays; annual working-day swaps and special work schedules must be checked separately.",
-      "Der Rechner zeigt die Differenz in Kalendertagen, Wochenenden und Arbeitstagen getrennt an und kann Tage zu einem Datum addieren oder davon abziehen. Der Arbeitstagsmodus berÃ¼cksichtigt die fest eingebauten ungarischen Feiertage; jÃ¤hrliche Arbeitstagsverlegungen und besondere Arbeitszeitmodelle mÃ¼ssen gesondert geprÃ¼ft werden."
-    ],
-    "A beÃ­rt Ã©rtÃ©kek a bÃ¶ngÃ©szÅ‘dben kerÃ¼lnek feldolgozÃ¡sra; a kalkulÃ¡tor nem menti el Å‘ket sajÃ¡t szerverre.": [
-      "Your entries are processed in your browser; the calculator does not save them to its own server.",
-      "Deine Eingaben werden im Browser verarbeitet und nicht auf einem eigenen Server des Rechners gespeichert."
-    ],
-    "UtolsÃ³ mÃ³dszertani ellenÅ‘rzÃ©s:": ["Last methodology review:", "Letzte methodische PrÃ¼fung:"],
-    "A szÃ¼letÃ©si dÃ¡tum nem lehet kÃ©sÅ‘bbi.": ["The date of birth cannot be in the future.", "Das Geburtsdatum darf nicht in der Zukunft liegen."]
-  });
-  const workTime = Object.freeze({
-    "MunkaidÅ‘ kalkulÃ¡tor": ["Working hours calculator", "Arbeitszeitrechner"],
-    "SzÃ¡mold ki a heti Ã©s havi munkaÃ³rÃ¡t napi Ã³raszÃ¡m alapjÃ¡n.": ["Calculate your weekly and monthly working hours from your daily hours.", "Berechne deine wÃ¶chentliche und monatliche Arbeitszeit anhand der tÃ¤glichen Stunden."],
-    "MÅ±szak- Ã©s munkaidÅ‘-kalkulÃ¡tor": ["Shift and working hours calculator", "Schicht- und Arbeitszeitrechner"],
-    "Kezel Ã©jfÃ©len Ã¡tnyÃºlÃ³ mÅ±szakot, szÃ¼netet, heti ismÃ©tlÅ‘dÃ©st Ã©s havi becslÃ©st.": ["Handles overnight shifts, breaks, weekly schedules and monthly estimates.", "BerÃ¼cksichtigt Nachtschichten, Pausen, WochenplÃ¤ne und MonatsschÃ¤tzungen."],
-    "MÅ±szakkezdÃ©s": ["Shift start", "Schichtbeginn"], "MÅ±szak vÃ©ge": ["Shift end", "Schichtende"],
-    "LevonandÃ³ szÃ¼net (perc)": ["Break to deduct (minutes)", "Abzuziehende Pause (Minuten)"],
-    "Munkanap hetente": ["Working days per week", "Arbeitstage pro Woche"], "Havi szorzÃ³": ["Weeks per month", "Wochen pro Monat"],
-    "NettÃ³ mÅ±szakidÅ‘": ["Net shift duration", "Netto-Schichtdauer"],
-    "Ã‰jfÃ©len Ã¡tnyÃºlÃ³ mÅ±szak": ["Overnight shift", "Nachtschicht"],
-    "Heti munkaidÅ‘": ["Weekly working hours", "WÃ¶chentliche Arbeitszeit"], "Havi becslÃ©s": ["Monthly estimate", "MonatsschÃ¤tzung"],
-    "A szÃ¼net nem lehet hosszabb a mÅ±szaknÃ¡l.": ["The break cannot be longer than the shift.", "Die Pause darf nicht lÃ¤nger als die Schicht sein."],
-    "igen": ["yes", "ja"], "nem": ["no", "nein"],
-    "Heti Ã©s havi munkaÃ³ra becslÃ©se": ["Estimate weekly and monthly working hours", "WÃ¶chentliche und monatliche Arbeitszeit schÃ¤tzen"],
-    "A kalkulÃ¡tor a heti munkanapok Ã©s a napi Ã³raszÃ¡m alapjÃ¡n szÃ¡mol heti munkaidÅ‘t, majd a vÃ¡lasztott hetek szÃ¡mÃ¡val havi becslÃ©st kÃ©szÃ­t. Gyorsan Ã¶sszevethetÅ‘ vele pÃ©ldÃ¡ul a heti 5Ã—8 Ã³rÃ¡s, 4Ã—10 Ã³rÃ¡s vagy rÃ©szmunkaidÅ‘s beosztÃ¡s.": [
-      "The calculator derives weekly hours from working days per week and hours per day, then estimates monthly hours using the selected weeks-per-month factor. It can quickly compare schedules such as 5Ã—8 hours, 4Ã—10 hours or part-time work.",
-      "Der Rechner ermittelt die Wochenarbeitszeit aus Arbeitstagen pro Woche und Stunden pro Tag. Mit dem gewÃ¤hlten Wochenfaktor schÃ¤tzt er anschlieÃŸend die Monatsarbeitszeit. So lassen sich etwa 5Ã—8-Stunden-, 4Ã—10-Stunden- oder Teilzeitmodelle vergleichen."
-    ],
-    "A havi eredmÃ©ny becslÃ©s. A hÃ³napok munkanapszÃ¡ma eltÃ©r, Ã©s a szabadsÃ¡g, munkaszÃ¼neti nap, betegÃ¡llomÃ¡ny, tÃºlÃ³ra, munkaidÅ‘keret vagy egyenlÅ‘tlen beosztÃ¡s miatt a tÃ©nyleges elszÃ¡molt idÅ‘ mÃ¡s lehet.": [
-      "The monthly result is an estimate. The number of working days varies by month, and leave, public holidays, sickness, overtime, working-time accounts or irregular schedules can change the actual hours recorded.",
-      "Das Monatsergebnis ist eine SchÃ¤tzung. Die Zahl der Arbeitstage variiert je nach Monat. Urlaub, Feiertage, Krankheit, Ãœberstunden, Arbeitszeitkonten oder unregelmÃ¤ÃŸige PlÃ¤ne kÃ¶nnen die tatsÃ¤chlich erfasste Zeit verÃ¤ndern."
-    ],
-    "A kÃ©plet Ã©s a 4,33-as havi Ã¡tlag": ["The formula and the 4.33-week monthly average", "Formel und Monatsdurchschnitt von 4,33 Wochen"],
-    "Heti munkaÃ³ra = heti munkanapok Ã— napi munkaÃ³ra.": ["Weekly hours = working days per week Ã— hours per day.", "Wochenstunden = Arbeitstage pro Woche Ã— Stunden pro Tag."],
-    "A havi becslÃ©s a heti Ã©rtÃ©k Ã©s a megadott heti szorzÃ³ szorzata. Az Ã©vi 52 hÃ©t tizenkÃ©t hÃ³napra osztva kÃ¶rÃ¼lbelÃ¼l 4,33 hetet ad havonta, ezÃ©rt ezt gyakran hasznÃ¡ljÃ¡k Ã¡tlagos Ã¶sszehasonlÃ­tÃ¡sra.": [
-      "The monthly estimate is the weekly figure multiplied by the selected factor. Dividing 52 weeks by 12 months gives about 4.33 weeks per month, a common basis for average comparisons.",
-      "Die MonatsschÃ¤tzung ergibt sich aus dem Wochenwert multipliziert mit dem gewÃ¤hlten Faktor. 52 Wochen geteilt durch 12 Monate ergeben etwa 4,33 Wochen pro Monat; dieser Durchschnitt wird hÃ¤ufig fÃ¼r Vergleiche genutzt."
-    ],
-    "Heti 5 nap Ã— napi 8 Ã³ra = 40 Ã³ra hetente, ami 4,33-as szorzÃ³val kÃ¶rÃ¼lbelÃ¼l 173,2 Ã³ra havonta. Heti 4 nap Ã— napi 6 Ã³ra = 24 Ã³ra hetente, ami ugyanilyen Ã¡tlaggal kÃ¶rÃ¼lbelÃ¼l 103,9 Ã³ra.": [
-      "Five days Ã— 8 hours per day = 40 hours per week, or about 173.2 hours per month using a 4.33 factor. Four days Ã— 6 hours per day = 24 hours per week, or about 103.9 hours per month using the same average.",
-      "FÃ¼nf Tage Ã— 8 Stunden pro Tag ergeben 40 Wochenstunden und bei einem Faktor von 4,33 etwa 173,2 Stunden im Monat. Vier Tage Ã— 6 Stunden ergeben 24 Wochenstunden und mit demselben Durchschnitt etwa 103,9 Monatsstunden."
-    ],
-    "MunkaidÅ‘, jelenlÃ©ti idÅ‘ Ã©s fizetett idÅ‘": ["Working time, presence time and paid time", "Arbeitszeit, Anwesenheitszeit und bezahlte Zeit"],
-    "A hÃ¡rom fogalom nem mindig ugyanaz. A munkakÃ¶zi szÃ¼net egyes helyzetekben nem rÃ©sze a munkaidÅ‘nek, mikÃ¶zben a munkahelyen tÃ¶ltÃ¶tt teljes jelenlÃ©ti idÅ‘ hosszabb lehet. BÃ©rszÃ¡mfejtÃ©snÃ©l ezÃ©rt mindig azt az Ã³raszÃ¡mot hasznÃ¡ld, amelyet az adott szÃ¡mÃ­tÃ¡s valÃ³ban igÃ©nyel.": [
-      "These three concepts are not always the same. In some cases, breaks are excluded from working time, while total time at the workplace can be longer. For payroll, use the hours required by the specific calculation.",
-      "Diese drei Begriffe bedeuten nicht immer dasselbe. Pausen zÃ¤hlen je nach Situation nicht zur Arbeitszeit, wÃ¤hrend die gesamte Anwesenheit am Arbeitsplatz lÃ¤nger sein kann. Verwende fÃ¼r die Lohnabrechnung die Stunden, die fÃ¼r die jeweilige Berechnung maÃŸgeblich sind."
-    ],
-    "Mikor hasznos a kalkulÃ¡tor?": ["When is this calculator useful?", "Wann ist dieser Rechner hilfreich?"],
-    "teljes Ã©s rÃ©szmunkaidÅ‘s ajÃ¡nlatok Ã¶sszehasonlÃ­tÃ¡sÃ¡nÃ¡l;": ["comparing full-time and part-time offers;", "beim Vergleich von Vollzeit- und Teilzeitangeboten;"],
-    "Ã³rabÃ©r vagy havi bÃ©r gyors visszaellenÅ‘rzÃ©sÃ©nÃ©l;": ["quickly checking an hourly or monthly wage;", "beim schnellen PrÃ¼fen eines Stunden- oder Monatslohns;"],
-    "eltÃ©rÅ‘ heti munkarendek tervezÃ©sÃ©nÃ©l;": ["planning different weekly schedules;", "bei der Planung unterschiedlicher Wochenarbeitszeiten;"],
-    "munkaidÅ‘keret egyszerÅ± Ã¡tlagos szemlÃ©ltetÃ©sÃ©nÃ©l;": ["illustrating an average working-time account;", "bei einer vereinfachten Durchschnittsbetrachtung eines Arbeitszeitkontos;"],
-    "munkaidÅ‘keret egyszerÅ± Ã¡tlagos szemlÃ©ltetÃ©sÃ©nÃ©l.": ["illustrating an average working-time account.", "bei einer vereinfachten Durchschnittsbetrachtung eines Arbeitszeitkontos."],
-    "Mikor nem elÃ©g ez az egyszerÅ± szÃ¡mÃ­tÃ¡s?": ["When is this simple calculation not enough?", "Wann reicht diese einfache Berechnung nicht aus?"],
-    "MunkaidÅ‘keret, tÃ¶bbmÅ±szakos vagy megszakÃ­tÃ¡s nÃ©lkÃ¼li beosztÃ¡s, kÃ©szenlÃ©t, tÃºlÃ³ra, munkaszÃ¼neti napi munkavÃ©gzÃ©s Ã©s pÃ³tlÃ©kok esetÃ©n a tÃ©nyleges elszÃ¡molÃ¡s tÃ¶bb szabÃ¡lytÃ³l fÃ¼gg. Ilyenkor a kalkulÃ¡tor tervezÃ©si segÃ©dlet, nem bÃ©rszÃ¡mfejtÃ©si igazolÃ¡s.": [
-      "Actual accounting can depend on many rules for working-time accounts, rotating or continuous shifts, on-call duty, overtime, work on public holidays and premiums. In these cases, the calculator is a planning aid, not a payroll record.",
-      "Bei Arbeitszeitkonten, Schicht- oder ununterbrochenem Betrieb, Bereitschaft, Ãœberstunden, Feiertagsarbeit und ZuschlÃ¤gen hÃ¤ngt die Abrechnung von mehreren Regeln ab. Der Rechner dient dann der Planung und ist kein Lohnnachweis."
-    ],
-    "A havi 4 hetet minden hÃ³napra pontos Ã©rtÃ©knek tekintik.": ["Treating four weeks as an exact month.", "Vier Wochen als exakten Monatswert ansehen."],
-    "A fizetetlen szÃ¼netet automatikusan munkaidÅ‘kÃ©nt adjÃ¡k meg.": ["Automatically counting an unpaid break as working time.", "Eine unbezahlte Pause automatisch als Arbeitszeit ansetzen."],
-    "A naptÃ¡ri napokat munkanapokkal keverik.": ["Confusing calendar days with working days.", "Kalendertage mit Arbeitstagen verwechseln."],
-    "A tÃºlÃ³rÃ¡t Ã©s az alapÃ³rÃ¡t egyetlen Ã©rtÃ©kben kezelik.": ["Combining overtime and regular hours into one figure.", "Ãœberstunden und regulÃ¤re Stunden zu einem Wert zusammenfassen."],
-    "Ãtlagos havi Ã³rÃ¡t hasonlÃ­tanak egy konkrÃ©t hÃ³nap tÃ©nyleges Ã³raszÃ¡mÃ¡hoz.": ["Comparing average monthly hours with the actual hours in a specific month.", "Durchschnittliche Monatsstunden mit den tatsÃ¤chlichen Stunden eines bestimmten Monats vergleichen."],
-    "MiÃ©rt 4,33 hÃ©t az Ã¡tlagos hÃ³nap?": ["Why is an average month 4.33 weeks?", "Warum hat ein Durchschnittsmonat 4,33 Wochen?"],
-    "Az Ã©v 52 hetÃ©t tizenkÃ©t hÃ³napra osztva kÃ¶rÃ¼lbelÃ¼l 4,33 adÃ³dik. Ez Ã©ves Ã¡tlag, nem egy adott hÃ³nap pontos hossza.": ["Dividing 52 weeks in a year by 12 months gives about 4.33. This is an annual average, not the exact length of a specific month.", "52 Wochen pro Jahr geteilt durch 12 Monate ergeben etwa 4,33. Das ist ein Jahresdurchschnitt, nicht die exakte LÃ¤nge eines bestimmten Monats."],
-    "RÃ©szmunkaidÅ‘nÃ©l is hasznÃ¡lhatÃ³?": ["Can I use it for part-time work?", "Kann ich ihn fÃ¼r Teilzeitarbeit verwenden?"],
-    "Igen. Add meg a tÃ©nyleges heti munkanapokat Ã©s a napi Ã³raszÃ¡mot.": ["Yes. Enter your actual working days per week and hours per day.", "Ja. Gib deine tatsÃ¤chlichen Arbeitstage pro Woche und Stunden pro Tag ein."],
-    "MÅ±szakos munkarendnÃ©l pontos?": ["Is it accurate for shift work?", "Ist er fÃ¼r Schichtarbeit genau?"],
-    "Ãtlagos becslÃ©sre hasznÃ¡lhatÃ³, de konkrÃ©t elszÃ¡molÃ¡shoz a tÃ©nyleges mÅ±szakokat Ã©s tÃ¡vollÃ©teket kell Ã¶sszesÃ­teni.": ["It can provide an average estimate, but actual shifts and absences must be totalled for a specific payroll calculation.", "Er eignet sich fÃ¼r eine DurchschnittsschÃ¤tzung. FÃ¼r eine konkrete Abrechnung mÃ¼ssen tatsÃ¤chliche Schichten und Abwesenheiten zusammengerechnet werden."],
-    "Hogyan kezeli a mÅ±szakot Ã©s az Ã©jfÃ©lt?": ["How does it handle shifts and midnight?", "Wie behandelt der Rechner Schichten und Mitternacht?"],
-    "A kezdÃ©s Ã©s befejezÃ©s kÃ¼lÃ¶nbsÃ©gÃ©bÅ‘l indul ki, az Ã©jfÃ©len Ã¡tnyÃºlÃ³ mÅ±szakot automatikusan a kÃ¶vetkezÅ‘ napra vezeti Ã¡t, majd levonja a megadott szÃ¼netet. A heti Ã©s havi Ã©rtÃ©k a megadott munkanapszÃ¡mbÃ³l Ã©s havi szorzÃ³bÃ³l kÃ©szÃ¼lÅ‘ becslÃ©s; nem munkaÃ¼gyi nyilvÃ¡ntartÃ¡s.": [
-      "It calculates the time between start and end, moves an overnight shift into the following day, then deducts the entered break. Weekly and monthly figures are estimates based on the entered working days and monthly factor; this is not an employment record.",
-      "Der Rechner ermittelt die Zeit zwischen Beginn und Ende, verschiebt eine Nachtschicht automatisch auf den Folgetag und zieht dann die angegebene Pause ab. Wochen- und Monatswerte sind SchÃ¤tzungen anhand der Arbeitstage und des Monatsfaktors; sie sind kein Arbeitszeitnachweis."
-    ],
-    "A szÃ¼netet levonja?": ["Does it deduct breaks?", "Zieht der Rechner Pausen ab?"],
-    "Nem automatikusan. A napi Ã³rÃ¡hoz azt az idÅ‘t add meg, amelyet a szÃ¡mÃ­tÃ¡sban munkaidÅ‘kÃ©nt szeretnÃ©l kezelni.": ["Not automatically. Enter the time you want treated as working time in the daily-hours field.", "Nicht automatisch. Gib bei den Tagesstunden die Zeit ein, die in der Berechnung als Arbeitszeit gelten soll."],
-    "Ã“rabÃ©rt is szÃ¡mol?": ["Does it calculate an hourly wage too?", "Berechnet er auch einen Stundenlohn?"],
-    "Nem ezen az oldalon. Ehhez hasznÃ¡ld az Ã³rabÃ©r kalkulÃ¡tort.": ["Not on this page. Use the hourly wage calculator for that.", "Nicht auf dieser Seite. Verwende dafÃ¼r den Stundenlohnrechner."],
-    "Ã“rabÃ©r kalkulÃ¡tor": ["Hourly wage calculator", "Stundenlohnrechner"],
-    "NettÃ³â€“bruttÃ³": ["Netâ€“gross salary", "Nettoâ€“Brutto"],
-    "DÃ¡tumkÃ¼lÃ¶nbsÃ©g": ["Date difference", "Datumsdifferenz"],
-    "JelenlÃ©ti idÅ‘ vs. fizetett idÅ‘": ["Presence time vs. paid time", "Anwesenheitszeit vs. bezahlte Zeit"],
-    "A mÅ±szak hossza nem mindig a fizetett Ã³raszÃ¡m": ["Shift length is not always the number of paid hours", "Die Schichtdauer entspricht nicht immer den bezahlten Stunden"],
-    "KezdÃ©s": ["Start", "Beginn"], "BefejezÃ©s": ["End", "Ende"],
-    "Nem fizetett szÃ¼net (perc)": ["Unpaid break (minutes)", "Unbezahlte Pause (Minuten)"],
-    "JelenlÃ©ti idÅ‘": ["Presence time", "Anwesenheitszeit"], "SzÃ¡molt fizetett idÅ‘": ["Calculated paid time", "Berechnete bezahlte Zeit"],
-    "Ã‰jfÃ©len Ã¡tnyÃºlÃ³ mÅ±szaknÃ¡l a rendszer kÃ¶vetkezÅ‘ napi befejezÃ©st feltÃ©telez. MunkaÃ¼gyi elszÃ¡molÃ¡snÃ¡l a szerzÅ‘dÃ©s, kollektÃ­v szabÃ¡ly Ã©s jogszabÃ¡ly az irÃ¡nyadÃ³.": [
-      "For an overnight shift, the calculator assumes the end time falls on the next day. Contracts, collective rules and legislation govern employment accounting.",
-      "Bei einer Nachtschicht geht der Rechner davon aus, dass die Endzeit am Folgetag liegt. FÃ¼r die arbeitsrechtliche Abrechnung gelten Vertrag, Tarifregeln und Gesetz."
-    ]
-  });
-  const workdays = Object.freeze({
-    "Munkanap kalkulÃ¡tor": ["Working days calculator", "Arbeitstage-Rechner"],
-    "SzÃ¡mold ki kÃ©t dÃ¡tum kÃ¶zÃ¶tt a hÃ©tfÅ‘tÅ‘l pÃ©ntekig esÅ‘ napokat, Ã©s adj meg kÃ¼lÃ¶n kihagyandÃ³ dÃ¡tumokat is.": ["Count weekdays between two dates and optionally enter dates to exclude.", "ZÃ¤hle die Wochentage zwischen zwei Daten und gib bei Bedarf auszuschlieÃŸende Tage an."],
-    "KezdÅ‘ dÃ¡tum": ["Start date", "Startdatum"], "ZÃ¡rÃ³ dÃ¡tum": ["End date", "Enddatum"],
-    "KihagyandÃ³ dÃ¡tumok (opcionÃ¡lis)": ["Dates to exclude (optional)", "AuszuschlieÃŸende Daten (optional)"],
-    "PontosvesszÅ‘vel, vesszÅ‘vel vagy sortÃ¶rÃ©ssel vÃ¡laszthatod el. A kalkulÃ¡tor nem tÃ¶lt be automatikus Ã¼nnepnaplistÃ¡t.": ["Separate dates with semicolons, commas or line breaks. The calculator does not load a public-holiday list automatically.", "Trenne die Daten mit Semikolon, Komma oder Zeilenumbruch. Der Rechner lÃ¤dt keine Feiertagsliste automatisch."],
-    "NaptÃ¡ri napok": ["Calendar days", "Kalendertage"], "NaptÃ¡ri napok:": ["Calendar days:", "Kalendertage:"],
-    "HÃ©tkÃ¶znapok": ["Weekdays", "Wochentage"], "HÃ©tkÃ¶znapok:": ["Weekdays:", "Wochentage:"],
-    "Kihagyott hÃ©tkÃ¶znapok": ["Excluded weekdays", "Ausgeschlossene Wochentage"], "Kihagyott hÃ©tkÃ¶znapok:": ["Excluded weekdays:", "Ausgeschlossene Wochentage:"],
-    "SzÃ¡mÃ­tott munkanapok": ["Calculated working days", "Berechnete Arbeitstage"], "SzÃ¡mÃ­tott munkanapok:": ["Calculated working days:", "Berechnete Arbeitstage:"],
-    "Munkanap": ["Working day", "Arbeitstag"],
-    "A zÃ¡rÃ³ dÃ¡tum nem lehet korÃ¡bbi a kezdÅ‘ dÃ¡tumnÃ¡l.": ["The end date cannot be earlier than the start date.", "Das Enddatum darf nicht vor dem Startdatum liegen."],
-    "datum hozzaadas kivonas": ["Date addition/subtraction", "Datum addieren/subtrahieren"],
-    "Mit szÃ¡mol a munkanap kalkulÃ¡tor?": ["What does the working days calculator count?", "Was zÃ¤hlt der Arbeitstage-Rechner?"],
-    "A kalkulÃ¡tor a kezdÅ‘ Ã©s zÃ¡rÃ³ dÃ¡tumot is beleszÃ¡mÃ­tja, majd vÃ©giglÃ©pked az idÅ‘szak naptÃ¡ri napjain. A szombatot Ã©s vasÃ¡rnapot automatikusan hÃ©tvÃ©gÃ©nek tekinti, a hÃ©tfÅ‘tÅ‘l pÃ©ntekig tartÃ³ napokat pedig hÃ©tkÃ¶znapkÃ©nt szÃ¡molja.": [
-      "The calculator includes both the start and end dates and checks each calendar day in the range. Saturdays and Sundays count as weekends; Monday through Friday count as weekdays.",
-      "Der Rechner zÃ¤hlt Start- und Enddatum mit und prÃ¼ft jeden Kalendertag im Zeitraum. Samstag und Sonntag gelten als Wochenende, Montag bis Freitag als Wochentage."
-    ],
-    "Ha van olyan hÃ©tkÃ¶znap, amelyet nem szeretnÃ©l munkanapnak szÃ¡mÃ­tani, a kihagyandÃ³ dÃ¡tumok mezÅ‘ben kÃ¼lÃ¶n megadhatod. Ez lehet pÃ©ldÃ¡ul Ã¼nnepnap, cÃ©ges szÃ¼nnap vagy bÃ¡rmilyen sajÃ¡t kivÃ©tel.": [
-      "If you do not want a weekday counted as a working day, enter it in the dates-to-exclude field. This could be a public holiday, company day off or any other exception.",
-      "Wenn ein Wochentag nicht als Arbeitstag zÃ¤hlen soll, kannst du ihn im Feld fÃ¼r auszuschlieÃŸende Daten eintragen, etwa einen Feiertag, einen betrieblichen freien Tag oder eine andere Ausnahme."
-    ],
-    "2026. augusztus 24. Ã©s 28. kÃ¶zÃ¶tt Ã¶t naptÃ¡ri nap van, Ã©s mind az Ã¶t hÃ©tfÅ‘tÅ‘l pÃ©ntekig esik. KÃ¼lÃ¶n kizÃ¡rÃ¡s nÃ©lkÃ¼l ezÃ©rt az eredmÃ©ny 5 munkanap.": [
-      "There are five calendar days from 24 to 28 August 2026, and all five fall Monday through Friday. With no exclusions, the result is five working days.",
-      "Vom 24. bis 28. August 2026 gibt es fÃ¼nf Kalendertage, die alle auf Montag bis Freitag fallen. Ohne AusschlÃ¼sse betrÃ¤gt das Ergebnis daher fÃ¼nf Arbeitstage."
-    ],
-    "MiÃ©rt nincs automatikus magyar Ã¼nnepnaplista?": ["Why is there no automatic Hungarian public-holiday list?", "Warum gibt es keine automatische ungarische Feiertagsliste?"],
-    "Az Ã¼nnepnapok, Ã¡thelyezett munkanapok Ã©s egyedi munkarendek Ã©vrÅ‘l Ã©vre vÃ¡ltozhatnak. Az eszkÃ¶z ezÃ©rt tudatosan Ã¡ltalÃ¡nos naptÃ¡ri szÃ¡mÃ­tÃ¡st vÃ©gez, Ã©s a speciÃ¡lis napokat rÃ¡d bÃ­zza. Ãgy rÃ©gi vagy jÃ¶vÅ‘beli dÃ¡tumtartomÃ¡nyokra is hasznÃ¡lhatÃ³ anÃ©lkÃ¼l, hogy elavult naptÃ¡radatokra tÃ¡maszkodna.": [
-      "Public holidays, shifted working days and special schedules can change from year to year. The tool therefore uses a general calendar calculation and lets you specify special days, so it can handle past or future ranges without relying on outdated calendar data.",
-      "Feiertage, verlegte Arbeitstage und besondere Arbeitszeiten kÃ¶nnen sich jÃ¤hrlich Ã¤ndern. Das Werkzeug berechnet deshalb allgemein nach Kalendertagen und Ã¼berlÃ¤sst dir die Sondertage. So lassen sich auch vergangene oder zukÃ¼nftige ZeitrÃ¤ume ohne veraltete Kalenderdaten berechnen."
-    ],
-    "A kezdÅ‘ Ã©s zÃ¡rÃ³ nap beleszÃ¡mÃ­t?": ["Are the start and end dates included?", "ZÃ¤hlen Start- und Enddatum mit?"],
-    "Igen. Ha hÃ©tkÃ¶znapra esnek Ã©s nincsenek kizÃ¡rva, mindkettÅ‘t beleszÃ¡mÃ­tja.": ["Yes. Both are included if they fall on a weekday and are not excluded.", "Ja. Beide zÃ¤hlen mit, wenn sie auf einen Wochentag fallen und nicht ausgeschlossen sind."],
-    "Az Ã¼nnepnapokat ismeri?": ["Does it know public holidays?", "Kennt der Rechner Feiertage?"],
-    "Nem automatikusan. Az Ã¼nnepnapokat vagy mÃ¡s szÃ¼nnapokat a kihagyandÃ³ dÃ¡tumok mezÅ‘ben adhatod meg.": ["Not automatically. Enter public holidays or other days off in the dates-to-exclude field.", "Nicht automatisch. Trage Feiertage oder andere freie Tage im Feld fÃ¼r auszuschlieÃŸende Daten ein."],
-    "Mi tÃ¶rtÃ©nik, ha hÃ©tvÃ©gi dÃ¡tumot adok meg kizÃ¡rÃ¡skÃ©nt?": ["What if I enter a weekend date as an exclusion?", "Was passiert, wenn ich ein Wochenenddatum ausschlieÃŸe?"],
-    "Nem csÃ¶kkenti kÃ©tszer az eredmÃ©nyt: a hÃ©tvÃ©ge eleve nem szÃ¡mÃ­t hÃ©tkÃ¶znapnak.": ["It is not subtracted twice: weekend dates are not counted as weekdays in the first place.", "Das Ergebnis wird nicht doppelt gekÃ¼rzt: Wochenendtage zÃ¤hlen von vornherein nicht als Wochentage."],
-    "datum kulonbseg": ["Date difference", "Datumsdifferenz"],
-    "fizetesi hatarido": ["Payment deadline", "Zahlungsfrist"],
-    "ÃltalÃ¡nos naptÃ¡ri segÃ©deszkÃ¶z. Nem alkalmaz automatikusan magyar munkaszÃ¼neti napokat, Ã¡thelyezett munkanapokat vagy munkajogi szabÃ¡lyokat.": ["A general calendar aid. It does not automatically apply Hungarian public holidays, shifted working days or employment rules.", "Ein allgemeines Kalenderwerkzeug. Es berÃ¼cksichtigt ungarische Feiertage, verlegte Arbeitstage oder arbeitsrechtliche Regeln nicht automatisch."]
-  });
-  const overtime = Object.freeze({
-    "TÃºlÃ³ra dÃ­j": ["Overtime pay", "ÃœberstundenvergÃ¼tung"],
-    "TÃºlÃ³ra dÃ­j kalkulÃ¡tor": ["Overtime pay calculator", "Ãœberstundenrechner"],
-    "TÃºlÃ³ra Ã³radÃ­j, teljes tÃºlÃ³radÃ­j Ã©s a normÃ¡l Ã³rabÃ©r feletti tÃ¶bblet kiszÃ¡mÃ­tÃ¡sa sajÃ¡t szorzÃ³val.": ["Calculate the overtime hourly rate, total overtime pay and premium over regular pay using your own multiplier.", "Berechne mit einem eigenen Faktor den Ãœberstunden-Stundenlohn, die GesamtvergÃ¼tung und den Zuschlag gegenÃ¼ber dem normalen Stundenlohn."],
-    "Alap Ã³rabÃ©r (Ft)": ["Regular hourly wage (HUF)", "RegulÃ¤rer Stundenlohn (HUF)"], "TÃºlÃ³ra (Ã³ra)": ["Overtime hours", "Ãœberstunden"],
-    "ElszÃ¡molÃ¡si szorzÃ³": ["Pay multiplier", "Abrechnungsfaktor"],
-    "Alap Ã³rabÃ©r: adj meg Ã©rvÃ©nyes szÃ¡mot.": ["Regular hourly wage: enter a valid number.", "RegulÃ¤rer Stundenlohn: Gib eine gÃ¼ltige Zahl ein."],
-    "Alap Ã³rabÃ©r: az Ã©rtÃ©k legyen nagyobb nullÃ¡nÃ¡l.": ["Regular hourly wage: the value must be greater than zero.", "RegulÃ¤rer Stundenlohn: Der Wert muss grÃ¶ÃŸer als null sein."],
-    "TÃºlÃ³ra: adj meg Ã©rvÃ©nyes szÃ¡mot.": ["Overtime hours: enter a valid number.", "Ãœberstunden: Gib eine gÃ¼ltige Zahl ein."],
-    "TÃºlÃ³ra: az Ã©rtÃ©k nem lehet negatÃ­v.": ["Overtime hours cannot be negative.", "Die Ãœberstunden dÃ¼rfen nicht negativ sein."],
-    "ElszÃ¡molÃ¡si szorzÃ³: adj meg Ã©rvÃ©nyes szÃ¡mot.": ["Pay multiplier: enter a valid number.", "Abrechnungsfaktor: Gib eine gÃ¼ltige Zahl ein."],
-    "ElszÃ¡molÃ¡si szorzÃ³: az Ã©rtÃ©k legyen nagyobb nullÃ¡nÃ¡l.": ["The pay multiplier must be greater than zero.", "Der Abrechnungsfaktor muss grÃ¶ÃŸer als null sein."],
-    "PÃ©ldÃ¡ul 1,5 = az alap Ã³rabÃ©r 150%-a.": ["For example, 1.5 means 150% of the regular hourly wage.", "Zum Beispiel bedeutet 1,5: 150 % des regulÃ¤ren Stundenlohns."],
-    "TÃºlÃ³ra Ã³radÃ­ja": ["Overtime hourly rate", "Stundenlohn fÃ¼r Ãœberstunden"], "TÃºlÃ³ra Ã³radÃ­ja:": ["Overtime hourly rate:", "Stundenlohn fÃ¼r Ãœberstunden:"],
-    "Teljes tÃºlÃ³radÃ­j": ["Total overtime pay", "GesamtvergÃ¼tung fÃ¼r Ãœberstunden"], "Teljes tÃºlÃ³radÃ­j:": ["Total overtime pay:", "GesamtvergÃ¼tung fÃ¼r Ãœberstunden:"],
-    "NormÃ¡l Ã³rabÃ©r feletti rÃ©sz": ["Premium over regular pay", "Zuschlag gegenÃ¼ber dem regulÃ¤ren Stundenlohn"], "NormÃ¡l Ã³rabÃ©r feletti rÃ©sz:": ["Premium over regular pay:", "Zuschlag gegenÃ¼ber dem regulÃ¤ren Stundenlohn:"],
-    "Hogyan mÅ±kÃ¶dik a tÃºlÃ³ra dÃ­j kalkulÃ¡tor?": ["How does the overtime pay calculator work?", "Wie funktioniert der Ãœberstundenrechner?"],
-    "Az eszkÃ¶z nem prÃ³bÃ¡lja kitalÃ¡lni, hogy egy adott munkaviszonyban milyen pÃ³tlÃ©k vagy elszÃ¡molÃ¡si szabÃ¡ly jÃ¡r. Ehelyett te adod meg az alap Ã³rabÃ©rt, a tÃºlÃ³rÃ¡k szÃ¡mÃ¡t Ã©s azt a szorzÃ³t, amellyel az Ã³rabÃ©rt szÃ¡molni szeretnÃ©d.": [
-      "The tool does not infer which premium or pay rule applies to a particular employment relationship. You enter the regular hourly wage, overtime hours and the multiplier to use.",
-      "Das Werkzeug leitet nicht ab, welcher Zuschlag oder welche Abrechnungsregel fÃ¼r ein bestimmtes ArbeitsverhÃ¤ltnis gilt. Du gibst den regulÃ¤ren Stundenlohn, die Ãœberstunden und den gewÃ¼nschten Faktor ein."
-    ],
-    "A teljes tÃºlÃ³radÃ­j kÃ©plete egyszerÅ±: alap Ã³rabÃ©r Ã— tÃºlÃ³ra Ã³rÃ¡k Ã— szorzÃ³. KÃ¼lÃ¶n megmutatjuk azt is, hogy ebbÅ‘l mennyi a normÃ¡l Ã³rabÃ©rhez kÃ©pest jelentkezÅ‘ tÃ¶bblet.": [
-      "The total overtime pay is calculated as regular hourly wage Ã— overtime hours Ã— multiplier. The calculator also shows the premium over the regular hourly wage.",
-      "Die GesamtvergÃ¼tung fÃ¼r Ãœberstunden berechnet sich aus regulÃ¤rem Stundenlohn Ã— Ãœberstunden Ã— Faktor. ZusÃ¤tzlich zeigt der Rechner den Zuschlag gegenÃ¼ber dem regulÃ¤ren Stundenlohn."
-    ],
-    "3 000 Ft-os Ã³rabÃ©r, 8 tÃºlÃ³ra Ã©s 1,5-Ã¶s szorzÃ³ esetÃ©n a tÃºlÃ³ra Ã³radÃ­ja 4 500 Ft, a teljes Ã¶sszeg 36 000 Ft. A normÃ¡l 24 000 Ft-os nyolcÃ³rÃ¡s dÃ­jhoz kÃ©pest a tÃ¶bblet 12 000 Ft.": [
-      "With a HUF 3,000 hourly wage, 8 overtime hours and a 1.5 multiplier, the overtime rate is HUF 4,500 and total pay is HUF 36,000. The premium over the regular HUF 24,000 for eight hours is HUF 12,000.",
-      "Bei einem Stundenlohn von 3.000 HUF, 8 Ãœberstunden und einem Faktor von 1,5 betrÃ¤gt der Ãœberstundenlohn 4.500 HUF und die GesamtvergÃ¼tung 36.000 HUF. Der Zuschlag gegenÃ¼ber den regulÃ¤ren 24.000 HUF fÃ¼r acht Stunden betrÃ¤gt 12.000 HUF."
-    ],
-    "MiÃ©rt kell sajÃ¡t szorzÃ³t megadni?": ["Why do I need to enter my own multiplier?", "Warum muss ich einen eigenen Faktor angeben?"],
-    "A pÃ³tlÃ©kok Ã©s elszÃ¡molÃ¡sok fÃ¼gghetnek a munkaszerzÅ‘dÃ©stÅ‘l, kollektÃ­v szerzÅ‘dÃ©stÅ‘l, a munkarendtÅ‘l, a tÃºlÃ³ra idÅ‘pontjÃ¡tÃ³l Ã©s az aktuÃ¡lis szabÃ¡lyoktÃ³l. A szabadon megadhatÃ³ szorzÃ³ ezÃ©rt Ã¡tlÃ¡thatÃ³bb, mint egy olyan automatikus jogi feltÃ©telezÃ©s, amely kÃ¶nnyen fÃ©lrevezetÅ‘ lehet.": [
-      "Premiums and pay calculations can depend on the employment contract, collective agreement, schedule, timing of overtime and current rules. An adjustable multiplier is more transparent than an automatic legal assumption that could mislead.",
-      "ZuschlÃ¤ge und Abrechnungen kÃ¶nnen vom Arbeitsvertrag, Tarifvertrag, Arbeitszeitmodell, Zeitpunkt der Ãœberstunden und den geltenden Regeln abhÃ¤ngen. Ein frei wÃ¤hlbarer Faktor ist transparenter als eine automatische rechtliche Annahme, die irrefÃ¼hren kÃ¶nnte."
-    ],
-    "Mit jelent az 1,5-Ã¶s szorzÃ³?": ["What does a 1.5 multiplier mean?", "Was bedeutet ein Faktor von 1,5?"],
-    "Azt, hogy az adott tÃºlÃ³ra Ã³radÃ­jÃ¡t az alap Ã³rabÃ©r 150%-Ã¡val szÃ¡molod.": ["It means you calculate the overtime hourly rate at 150% of the regular wage.", "Damit berechnest du den Stundenlohn fÃ¼r Ãœberstunden mit 150 % des regulÃ¤ren Lohns."],
-    "BruttÃ³ vagy nettÃ³ Ã³rabÃ©rt adjak meg?": ["Should I enter a gross or net hourly wage?", "Soll ich einen Brutto- oder Nettostundenlohn eingeben?"],
-    "BÃ¡rmelyikkel szÃ¡molhatsz, de az eredmÃ©ny ugyanazon az alapon lesz. BruttÃ³ bemenetbÅ‘l bruttÃ³ Ã¶sszeg, nettÃ³bÃ³l nettÃ³ Ã¶sszeg adÃ³dik.": ["Either works, but the result uses the same basis: gross input gives a gross result, and net input gives a net result.", "Beides ist mÃ¶glich; das Ergebnis bleibt auf derselben Grundlage: Aus einem Bruttowert wird ein Brutto-, aus einem Nettowert ein Nettobetrag."],
-    "Megmondja, milyen pÃ³tlÃ©k jÃ¡r nekem?": ["Does it tell me which premium I am entitled to?", "Sagt der Rechner, welcher Zuschlag mir zusteht?"],
-    "Nem. A kalkulÃ¡tor a megadott szorzÃ³val szÃ¡mol; a rÃ¡d vonatkozÃ³ elszÃ¡molÃ¡si szabÃ¡lyt kÃ¼lÃ¶n kell ellenÅ‘rizned.": ["No. It uses the multiplier you enter; check the pay rules that apply to you separately.", "Nein. Er rechnet mit dem eingegebenen Faktor. PrÃ¼fe die fÃ¼r dich geltenden Abrechnungsregeln gesondert."],
-    "ÃltalÃ¡nos bÃ©rszÃ¡mÃ­tÃ¡s sajÃ¡t szorzÃ³val. Nem Ã¡llapÃ­t meg munkajogi jogosultsÃ¡got, pÃ³tlÃ©kot vagy kÃ¶telezÅ‘ elszÃ¡molÃ¡si mÃ³dot.": ["A general pay calculation using your own multiplier. It does not determine employment-law entitlements, premiums or mandatory pay rules.", "Eine allgemeine Lohnberechnung mit eigenem Faktor. Sie bestimmt keine arbeitsrechtlichen AnsprÃ¼che, ZuschlÃ¤ge oder verbindlichen Abrechnungsregeln."],
-    "oraber": ["Hourly wage", "Stundenlohn"], "munkaido": ["Working hours", "Arbeitszeit"], "netto brutto": ["Netâ€“gross salary", "Nettoâ€“Brutto"]
-  });
-  const hourlyWage = Object.freeze({
-    "Ã“rabÃ©r kalkulÃ¡tor": ["Hourly wage calculator", "Stundenlohnrechner"],
-    "MunkaidÅ‘ kalkulÃ¡tor": ["Working hours calculator", "Arbeitszeitrechner"],
-    "NettÃ³â€“bruttÃ³": ["Netâ€“gross salary", "Nettoâ€“Brutto"],
-    "SzÃ¡mold ki az Ã³rabÃ©red havi bÃ©r Ã©s munkaÃ³ra alapjÃ¡n.": ["Calculate your hourly wage from monthly pay and working hours.", "Berechne deinen Stundenlohn anhand von Monatsgehalt und Arbeitsstunden."],
-    "Ã“rabÃ©r-, tÃºlÃ³ra- Ã©s pÃ³tlÃ©kkalkulÃ¡tor": ["Hourly wage, overtime and premium calculator", "Rechner fÃ¼r Stundenlohn, Ãœberstunden und ZuschlÃ¤ge"],
-    "NettÃ³ vagy bruttÃ³ havi bÃ©rbÅ‘l becsÃ¼l alapÃ³rabÃ©rt, tÃºlÃ³rÃ¡t, pÃ³tlÃ©kot Ã©s fizetett tÃ¡vollÃ©ti idÅ‘t.": ["Estimate the regular hourly wage, overtime, premiums and paid leave from gross or net monthly pay.", "SchÃ¤tze regulÃ¤ren Stundenlohn, Ãœberstunden, ZuschlÃ¤ge und bezahlte Abwesenheit aus einem Brutto- oder Netto-Monatsgehalt."],
-    "Megadott bÃ©r tÃ­pusa": ["Pay basis", "Gehaltsart"], "BruttÃ³": ["Gross", "Brutto"], "NettÃ³": ["Net", "Netto"],
-    "Havi alapbÃ©r (Ft)": ["Base monthly pay (HUF)", "Monatliches Grundgehalt (HUF)"], "Havi alapÃ³rÃ¡k": ["Regular hours per month", "RegulÃ¤re Stunden pro Monat"],
-    "TÃºlÃ³ra (Ã³ra)": ["Overtime hours", "Ãœberstunden"], "TÃºlÃ³ra szorzÃ³": ["Overtime multiplier", "Ãœberstundenfaktor"],
-    "PÃ³tlÃ©kos Ã³rÃ¡k": ["Premium hours", "Zuschlagsstunden"], "PÃ³tlÃ©k (%)": ["Premium (%)", "Zuschlag (%)"],
-    "Fizetett szabadsÃ¡g/tÃ¡vollÃ©t (Ã³ra)": ["Paid leave/absence (hours)", "Bezahlter Urlaub/Abwesenheit (Stunden)"],
-    "BruttÃ³ alapÃ³rabÃ©r": ["Gross regular hourly wage", "Brutto-Grundstundenlohn"],
-    "NettÃ³ alapÃ³rabÃ©r": ["Net regular hourly wage", "Netto-Grundstundenlohn"],
-    "TÃºlÃ³ra dÃ­ja": ["Overtime pay", "ÃœberstundenvergÃ¼tung"], "PÃ³tlÃ©k": ["Premium", "Zuschlag"],
-    "Fizetett tÃ¡vollÃ©t Ã©rtÃ©ke": ["Value of paid absence", "Wert bezahlter Abwesenheit"],
-    "BecsÃ¼lt teljes Ã¶sszeg": ["Estimated total", "GeschÃ¤tzter Gesamtbetrag"],
-    "Havi fizetÃ©s Ã¡tszÃ¡mÃ­tÃ¡sa Ã³radÃ­jra": ["Convert monthly pay to an hourly rate", "Monatsgehalt in Stundenlohn umrechnen"],
-    "A kalkulÃ¡tor a megadott havi bÃ©rt elosztja a havi munkaÃ³rÃ¡k szÃ¡mÃ¡val, Ã­gy egy egyszerÅ±, Ã¶sszehasonlÃ­thatÃ³ Ã³radÃ­jat ad. Ez kÃ¼lÃ¶nÃ¶sen hasznos eltÃ©rÅ‘ Ã³raszÃ¡mÃº Ã¡llÃ¡sajÃ¡nlatok, rÃ©szmunkaidÅ‘ vagy vÃ¡ltozÃ³ havi munkaidÅ‘ Ã¶sszevetÃ©sÃ©nÃ©l.": [
-      "The calculator divides the entered monthly pay by monthly working hours to produce a simple, comparable hourly rate. This is useful for comparing job offers with different hours, part-time work or varying monthly schedules.",
-      "Der Rechner teilt das eingegebene Monatsgehalt durch die monatlichen Arbeitsstunden und ermittelt so einen einfachen, vergleichbaren Stundenlohn. Das hilft beim Vergleich von Stellenangeboten mit unterschiedlichen Stunden, Teilzeit oder wechselnder Monatsarbeitszeit."
-    ],
-    "A kalkulÃ¡tor nem dÃ¶nti el, hogy a megadott Ã¶sszeg bruttÃ³ vagy nettÃ³. Ha bruttÃ³ havi bÃ©rt adsz meg, bruttÃ³ Ã³radÃ­jat kapsz; nettÃ³ bÃ©rbÅ‘l nettÃ³ Ã³radÃ­j kÃ©szÃ¼l.": [
-      "The calculator does not determine whether your amount is gross or net. Gross monthly pay produces a gross hourly rate; net pay produces a net hourly rate.",
-      "Der Rechner entscheidet nicht, ob der eingegebene Betrag brutto oder netto ist. Aus einem Brutto-Monatsgehalt wird ein Brutto-, aus einem Nettogehalt ein Netto-Stundenlohn."
-    ],
-    "A kÃ©plet": ["The formula", "Die Formel"], "Ã“rabÃ©r = havi bÃ©r / havi munkaÃ³ra.": ["Hourly wage = monthly pay / monthly working hours.", "Stundenlohn = Monatsgehalt / monatliche Arbeitsstunden."],
-    "A nyolcÃ³rÃ¡s munkanap egyszerÅ± Ã©rtÃ©ke az Ã³rabÃ©r nyolcszorosa. Ez nem automatikusan azonos a munkajogi napi bÃ©rrel vagy a bÃ©rszÃ¡mfejtÃ©s minden esetben hasznÃ¡lt alapjÃ¡val.": [
-      "The simple value of an eight-hour workday is eight times the hourly wage. This is not automatically the same as a legal daily wage or the basis used in every payroll calculation.",
-      "Der einfache Wert eines Achtstundentags entspricht dem Achtfachen des Stundenlohns. Das ist nicht automatisch mit einem gesetzlichen Tageslohn oder der Grundlage jeder Lohnabrechnung gleichzusetzen."
-    ],
-    "600 000 Ft havi bÃ©r Ã©s 174 Ã³ra mellett az egyszerÅ± Ã³radÃ­j kÃ¶rÃ¼lbelÃ¼l 3 448 Ft. Ugyanez 160 Ã³rÃ¡val 3 750 Ft/Ã³ra, ezÃ©rt ugyanaz a havi Ã¶sszeg eltÃ©rÅ‘ munkaidÅ‘ mellett mÃ¡s Ã³radÃ­jat jelent.": [
-      "With monthly pay of HUF 600,000 and 174 hours, the simple hourly rate is about HUF 3,448. At 160 hours, the same pay gives HUF 3,750 per hour, so the same monthly amount means a different hourly rate when working hours change.",
-      "Bei einem Monatsgehalt von 600.000 HUF und 174 Stunden betrÃ¤gt der einfache Stundenlohn etwa 3.448 HUF. Bei 160 Stunden ergeben sich 3.750 HUF pro Stunde. Derselbe Monatsbetrag fÃ¼hrt bei anderer Arbeitszeit also zu einem anderen Stundenlohn."
-    ],
-    "MiÃ©rt fontos az Ã³raszÃ¡m?": ["Why do working hours matter?", "Warum sind die Arbeitsstunden wichtig?"],
-    "KÃ©t azonos havi fizetÃ©sÅ± Ã¡llÃ¡s nem feltÃ©tlenÃ¼l azonos Ã©rtÃ©kÅ±, ha az egyikhez rendszeresen tÃ¶bb munkaÃ³ra tartozik. Az Ã³radÃ­j ezÃ©rt jÃ³ Ã¶sszehasonlÃ­tÃ³ mutatÃ³, de a mÅ±szakpÃ³tlÃ©k, tÃºlÃ³ra, bÃ³nusz, cafeteria, utazÃ¡si idÅ‘ Ã©s egyÃ©b juttatÃ¡sok kÃ¼lÃ¶n is szÃ¡mÃ­tanak.": [
-      "Two jobs with the same monthly pay are not necessarily equal in value if one regularly requires more hours. The hourly rate is a useful comparison, but shift premiums, overtime, bonuses, benefits, travel time and other compensation also matter.",
-      "Zwei Stellen mit gleichem Monatsgehalt sind nicht unbedingt gleichwertig, wenn eine regelmÃ¤ÃŸig mehr Arbeitsstunden erfordert. Der Stundenlohn ist ein hilfreicher Vergleichswert; SchichtzuschlÃ¤ge, Ãœberstunden, Boni, Zusatzleistungen, Wegezeit und weitere Vorteile zÃ¤hlen ebenfalls."
-    ],
-    "BruttÃ³ Ã©s nettÃ³ Ã³rabÃ©r": ["Gross and net hourly wages", "Brutto- und Netto-Stundenlohn"],
-    "A bruttÃ³ Ã³rabÃ©r a levonÃ¡sok elÅ‘tti, a nettÃ³ Ã³rabÃ©r a kÃ©zhez kapott Ã¶sszegbÅ‘l szÃ¡mÃ­tott egyszerÅ± arÃ¡ny. Ha kÃ©t ajÃ¡nlatot hasonlÃ­tasz Ã¶ssze, mindig azonos alapon szÃ¡molj. NettÃ³ Ã¶sszegek esetÃ©n az adÃ³kedvezmÃ©nyek miatt kÃ©t ember eredmÃ©nye eltÃ©rhet mÃ©g azonos bruttÃ³ bÃ©r mellett is.": [
-      "Gross hourly wage is a simple ratio based on pay before deductions; net hourly wage uses take-home pay. Use the same basis when comparing offers. Tax credits can make net results differ between people even with the same gross pay.",
-      "Der Brutto-Stundenlohn basiert auf dem Gehalt vor AbzÃ¼gen, der Netto-Stundenlohn auf dem Auszahlungsbetrag. Vergleiche Angebote immer auf derselben Grundlage. Wegen SteuervergÃ¼nstigungen kÃ¶nnen Nettoergebnisse trotz gleichen Bruttogehalts unterschiedlich sein."
-    ],
-    "Alkalmazotti Ã©s vÃ¡llalkozÃ³i Ã³radÃ­j nem ugyanaz": ["Employee and contractor hourly rates are not the same", "Stundenlohn als Angestellter und als SelbststÃ¤ndiger sind nicht dasselbe"],
-    "VÃ¡llalkozÃ³kÃ©nt az Ã³radÃ­jnak fedeznie kellhet a nem szÃ¡mlÃ¡zhatÃ³ idÅ‘t, adÃ³kat, adminisztrÃ¡ciÃ³t, eszkÃ¶zÃ¶ket, szabadsÃ¡got Ã©s Ã¼zleti kockÃ¡zatot is. Emiatt egy alkalmazotti Ã³radÃ­j egyszerÅ± Ã¡tvÃ©tele vÃ¡llalkozÃ³i dÃ­jnak fÃ©lrevezetÅ‘ lehet.": [
-      "For a contractor, the rate may also need to cover non-billable time, taxes, administration, equipment, leave and business risk. Simply reusing an employee hourly wage as a contractor rate can therefore be misleading.",
-      "Als SelbststÃ¤ndiger muss der Stundensatz mÃ¶glicherweise auch nicht abrechenbare Zeit, Steuern, Verwaltung, AusrÃ¼stung, Urlaub und GeschÃ¤ftsrisiken abdecken. Einen Angestellten-Stundenlohn einfach als Honorarsatz zu Ã¼bernehmen, kann daher irrefÃ¼hrend sein."
-    ],
-    "BruttÃ³ havi bÃ©rt nettÃ³ Ã³radÃ­jkÃ©nt Ã©rtelmeznek.": ["Treating gross monthly pay as a net hourly rate.", "Brutto-Monatsgehalt als Netto-Stundenlohn verstehen."],
-    "Ãtlagos 174 Ã³rÃ¡t hasznÃ¡lnak egy konkrÃ©t, ettÅ‘l jelentÅ‘sen eltÃ©rÅ‘ hÃ³naphoz.": ["Using an average of 174 hours for a specific month that differs substantially.", "Den Durchschnitt von 174 Stunden fÃ¼r einen konkreten Monat verwenden, der deutlich davon abweicht."],
-    "A tÃºlÃ³rÃ¡t vagy pÃ³tlÃ©kot kÃ©tszer szÃ¡moljÃ¡k bele.": ["Counting overtime or a premium twice.", "Ãœberstunden oder ZuschlÃ¤ge doppelt einrechnen."],
-    "A teljes munkahelyen tÃ¶ltÃ¶tt idÅ‘t automatikusan fizetett munkaÃ³rÃ¡nak tekintik.": ["Automatically treating all time at work as paid hours.", "Die gesamte Anwesenheitszeit automatisch als bezahlte Arbeitszeit ansehen."],
-    "Egyszeri bÃ³nuszt Ã¡llandÃ³ havi bÃ©rkÃ©nt szÃ¡molnak.": ["Treating a one-off bonus as regular monthly pay.", "Einen einmaligen Bonus als festes Monatsgehalt ansetzen."],
-    "MiÃ©rt nem egyezik a bÃ©rpapÃ­rral?": ["Why does it differ from my payslip?", "Warum weicht das Ergebnis von meiner Gehaltsabrechnung ab?"],
-    "A bÃ©rpapÃ­r pÃ³tlÃ©kokat, tÃ¡vollÃ©teket, adÃ³kat, kedvezmÃ©nyeket Ã©s egyÃ©b tÃ©teleket is tartalmazhat.": ["A payslip can include premiums, absences, taxes, credits and other items.", "Eine Gehaltsabrechnung kann ZuschlÃ¤ge, Abwesenheiten, Steuern, VergÃ¼nstigungen und weitere Posten enthalten."],
-    "RÃ©szmunkaidÅ‘nÃ©l hasznÃ¡lhatÃ³?": ["Can I use it for part-time work?", "Kann ich den Rechner fÃ¼r Teilzeitarbeit nutzen?"],
-    "Igen. A tÃ©nyleges havi bÃ©rt Ã©s a hozzÃ¡ tartozÃ³ tÃ©nyleges vagy tervezett munkaÃ³rÃ¡t add meg.": ["Yes. Enter the actual monthly pay and the corresponding actual or planned hours.", "Ja. Gib das tatsÃ¤chliche Monatsgehalt und die dazugehÃ¶rigen tatsÃ¤chlichen oder geplanten Arbeitsstunden ein."],
-    "TÃºlÃ³radÃ­jat szÃ¡mol?": ["Does it calculate overtime pay?", "Berechnet der Rechner ÃœberstundenvergÃ¼tung?"],
-    "Nem. Az alapÃ³radÃ­jat mutatja, a tÃºlÃ³ra Ã©s pÃ³tlÃ©k kÃ¼lÃ¶n szÃ¡mÃ­tÃ¡s.": ["No. It shows the base hourly rate; overtime and premiums are calculated separately.", "Nein. Er zeigt den Grundstundenlohn; Ãœberstunden und ZuschlÃ¤ge werden getrennt berechnet."],
-    "Melyik havi Ã³raszÃ¡mot hasznÃ¡ljam?": ["Which monthly hours should I use?", "Welche monatliche Stundenzahl soll ich verwenden?"],
-    "Ã–sszehasonlÃ­tÃ¡shoz hasznÃ¡lhatsz Ã¡tlagot, konkrÃ©t hÃ³naphoz viszont a tÃ©nyleges elszÃ¡molt Ã³raszÃ¡m a jobb alap.": ["An average works for comparisons, but for a specific month use the actual recorded hours.", "FÃ¼r Vergleiche kannst du einen Durchschnitt verwenden. FÃ¼r einen bestimmten Monat sind die tatsÃ¤chlich erfassten Stunden die bessere Grundlage."],
-    "ÃllÃ¡sajÃ¡nlatok Ã¶sszevetÃ©sÃ©re elÃ©g az Ã³rabÃ©r?": ["Is the hourly rate enough to compare job offers?", "Reicht der Stundenlohn zum Vergleich von Stellenangeboten?"],
-    "Nem Ã¶nmagÃ¡ban. Ã‰rdemes figyelembe venni a munkaidÅ‘t, pÃ³tlÃ©kokat, juttatÃ¡sokat, utazÃ¡st, szabadsÃ¡got Ã©s a munkarend kiszÃ¡mÃ­thatÃ³sÃ¡gÃ¡t is.": ["Not by itself. Also consider working hours, premiums, benefits, commuting, leave and schedule predictability.", "Nicht allein. BerÃ¼cksichtige auch Arbeitszeit, ZuschlÃ¤ge, Zusatzleistungen, Arbeitsweg, Urlaub und Planbarkeit des Arbeitszeitmodells."],
-    "EffektÃ­v Ã³rabÃ©r": ["Effective hourly wage", "Effektiver Stundenlohn"],
-    "A fizetett Ã³rabÃ©r Ã©s az idÅ‘dre vetÃ­tett Ã³rabÃ©r eltÃ©rhet": ["Hourly pay and pay per hour of your total time can differ", "Stundenlohn und VergÃ¼tung je Stunde deines gesamten Zeitaufwands kÃ¶nnen abweichen"],
-    "Havi nettÃ³ vagy bruttÃ³ bÃ©r (Ft)": ["Monthly net or gross pay (HUF)", "Monatliches Netto- oder Bruttogehalt (HUF)"],
-    "Fizetett havi Ã³rÃ¡k": ["Paid hours per month", "Bezahlte Stunden pro Monat"],
-    "TÃ©nyleges jelenlÃ©ti/utazÃ¡ssal egyÃ¼tt vÃ¡llalt Ã³rÃ¡k": ["Actual hours committed, including presence and travel", "TatsÃ¤chlich gebundene Stunden einschlieÃŸlich Anwesenheit und Arbeitsweg"],
-    "Fizetett Ã³rÃ¡ra vetÃ­tve": ["Per paid hour", "Je bezahlter Stunde"],
-    "Teljes idÅ‘rÃ¡fordÃ­tÃ¡sra vetÃ­tve": ["Per hour of total time", "Je Stunde des gesamten Zeitaufwands"], "KÃ¼lÃ¶nbsÃ©g": ["Difference", "Differenz"],
-    "A â€teljes idÅ‘rÃ¡fordÃ­tÃ¡sâ€ nem munkajogi bÃ©rfogalom; szemÃ©lyes Ã¶sszehasonlÃ­tÃ¡shoz hasznÃ¡lhatÃ³, pÃ©ldÃ¡ul kÃ©t Ã¡llÃ¡sajÃ¡nlat kÃ¶zÃ¶tt.": [
-      "â€œTotal time committedâ€ is not an employment-law pay concept; it can be useful for personal comparisons, such as between two job offers.",
-      "â€Gesamter Zeitaufwandâ€œ ist kein arbeitsrechtlicher Lohnbegriff. Er kann fÃ¼r persÃ¶nliche Vergleiche nÃ¼tzlich sein, etwa zwischen zwei Stellenangeboten."
-    ],
-    "MibÅ‘l Ã¡ll Ã¶ssze az Ã³rabÃ©r-becslÃ©s?": ["How is the hourly wage estimate calculated?", "Wie setzt sich die StundenlohnschÃ¤tzung zusammen?"],
-    "A megadott havi bÃ©rt a havi alapÃ³rÃ¡k szÃ¡mÃ¡val osztja, majd a kÃ¼lÃ¶n megadott tÃºlÃ³ra-szorzÃ³t, pÃ³tlÃ©kszÃ¡zalÃ©kot Ã©s Ã³raszÃ¡mokat alkalmazza. A nettÃ³ mÃ³d a mÃ¡r megadott nettÃ³ Ã¶sszegbÅ‘l szÃ¡mol; nem vÃ©gzi el helyetted az adÃ³- Ã©s jÃ¡rulÃ©kszÃ¡mÃ­tÃ¡st, ezÃ©rt bÃ©rszÃ¡mfejtÃ©sre nem hasznÃ¡lhatÃ³.": [
-      "It divides monthly pay by regular monthly hours, then applies the entered overtime multiplier, premium percentage and hours. Net mode uses the net amount you provide; it does not calculate taxes or contributions and is not a payroll tool.",
-      "Der Rechner teilt das Monatsgehalt durch die monatlichen Grundstunden und berÃ¼cksichtigt anschlieÃŸend den eingegebenen Ãœberstundenfaktor, Zuschlagsprozentsatz und die jeweiligen Stunden. Im Nettomodus wird der eingegebene Nettobetrag verwendet; Steuern und BeitrÃ¤ge werden nicht berechnet, daher eignet sich das Ergebnis nicht fÃ¼r die Lohnabrechnung."
-    ]
-  });
-  const utilitySplit = Object.freeze({
-    "Rezsi megosztÃ¡s kalkulÃ¡tor": ["Shared household costs calculator", "Rechner zur Aufteilung gemeinsamer Haushaltskosten"],
-    "Oszd szÃ©t a kÃ¶zÃ¶s kÃ¶ltsÃ©geket lakÃ³tÃ¡rsak vagy csalÃ¡dtagok kÃ¶zÃ¶tt.": ["Split shared expenses among housemates or family members.", "Teile gemeinsame Kosten unter Mitbewohnern oder Familienmitgliedern auf."],
-    "Rezsi- Ã©s kÃ¶zÃ¶skÃ¶ltsÃ©g-megosztÃ³": ["Utilities and shared costs splitter", "Rechner zur Aufteilung von Nebenkosten und Gemeinschaftskosten"],
-    "EgyenlÅ‘, naparÃ¡nyos, szobamÃ©ret- vagy fogyasztÃ¡sarÃ¡nyos elszÃ¡molÃ¡s hÃ¡rom szemÃ©lyre.": ["Split costs among three people equally or by days, room size or consumption.", "Teile Kosten fÃ¼r drei Personen zu gleichen Teilen oder nach Tagen, ZimmergrÃ¶ÃŸe oder Verbrauch auf."],
-    "MegosztandÃ³ Ã¶sszeg (Ft)": ["Amount to split (HUF)", "Aufzuteilender Betrag (HUF)"], "MegosztÃ¡s mÃ³dja": ["Allocation method", "Aufteilungsmethode"],
-    "EgyenlÅ‘": ["Equal", "Gleich"], "Bent tÃ¶ltÃ¶tt napok": ["Days lived in", "Anzahl der Aufenthaltstage"],
-    "SzobamÃ©ret": ["Room size", "ZimmergrÃ¶ÃŸe"], "MÃ©rt fogyasztÃ¡s": ["Measured consumption", "Gemessener Verbrauch"],
-    "A szemÃ©ly lakÃ³napjai": ["Person A days at home", "Aufenthaltstage Person A"],
-    "B szemÃ©ly lakÃ³napjai": ["Person B days at home", "Aufenthaltstage Person B"],
-    "C szemÃ©ly lakÃ³napjai": ["Person C days at home", "Aufenthaltstage Person C"],
-    "LakÃ³nap-alapÃº kÃ¶ltsÃ©gmegosztÃ¡s": ["Cost sharing based on days lived in", "Kostenaufteilung nach Aufenthaltstagen"],
-    "Ha valaki csak a hÃ³nap felÃ©ben lakott ott, az egyenlÅ‘ harmadolÃ¡s torzÃ­that": ["If someone lived there for only half the month, an equal three-way split can be misleading", "Wenn jemand nur den halben Monat dort gewohnt hat, kann eine gleichmÃ¤ÃŸige Drittelung verzerren"],
-    "MegosztandÃ³ kÃ¶ltsÃ©g (Ft)": ["Cost to split (HUF)", "Aufzuteilende Kosten (HUF)"],
-    "Ez csak egy lehetsÃ©ges igazsÃ¡gossÃ¡gi szabÃ¡ly. FogyasztÃ¡smÃ©rÅ‘, szobamÃ©ret vagy fix alapdÃ­j esetÃ©n mÃ¡s megosztÃ¡s lehet indokolt.": ["This is only one possible fairness rule. A different split may make sense when there are meters, different room sizes or a fixed base fee.", "Das ist nur eine mÃ¶gliche Fairnessregel. Bei ZÃ¤hlern, unterschiedlichen ZimmergrÃ¶ÃŸen oder festen GrundgebÃ¼hren kann eine andere Aufteilung sinnvoll sein."],
-    "1. szemÃ©ly sÃºlya/adata": ["Person 1 weight/value", "Gewicht/Wert fÃ¼r Person 1"],
-    "2. szemÃ©ly sÃºlya/adata": ["Person 2 weight/value", "Gewicht/Wert fÃ¼r Person 2"],
-    "3. szemÃ©ly sÃºlya/adata": ["Person 3 weight/value", "Gewicht/Wert fÃ¼r Person 3"],
-    "1. szemÃ©ly rÃ©sze": ["Person 1 share", "Anteil Person 1"], "2. szemÃ©ly rÃ©sze": ["Person 2 share", "Anteil Person 2"], "3. szemÃ©ly rÃ©sze": ["Person 3 share", "Anteil Person 3"],
-    "A rÃ©sze": ["Person A share", "Anteil Person A"], "B rÃ©sze": ["Person B share", "Anteil Person B"], "C rÃ©sze": ["Person C share", "Anteil Person C"],
-    "EllenÅ‘rzÅ‘ Ã¶sszeg": ["Check total", "Kontrollsumme"],
-    "A megosztÃ¡si sÃºlyok Ã¶sszege legyen pozitÃ­v.": ["The sum of allocation weights must be positive.", "Die Summe der Aufteilungsgewichte muss positiv sein."],
-    "KÃ¶zÃ¶s hÃ¡ztartÃ¡si kÃ¶ltsÃ©gek egyszerÅ± elosztÃ¡sa": ["A simple way to split shared household costs", "Gemeinsame Haushaltskosten einfach aufteilen"],
-    "A rezsimegosztÃ¡s kalkulÃ¡tor a kÃ¶zÃ¶sen fizetendÅ‘ teljes kÃ¶ltsÃ©get egyenlÅ‘ rÃ©szekre osztja, majd a sajÃ¡t rÃ©szedhez hozzÃ¡ tud adni egy csak rÃ¡d vonatkozÃ³ extra tÃ©telt. AlbÃ©rletben, kÃ¶zÃ¶s nyaralÃ¡son vagy tÃ¶bbgenerÃ¡ciÃ³s hÃ¡ztartÃ¡sban gyors kiindulÃ³pontot adhat az elszÃ¡molÃ¡shoz.": [
-      "The shared-cost calculator divides the total bill equally, then lets you add an extra item that applies only to you. It can provide a quick starting point for settling expenses in a shared rental, group holiday or multigenerational household.",
-      "Der Rechner teilt die gemeinsamen Gesamtkosten gleichmÃ¤ÃŸig auf und ermÃ¶glicht anschlieÃŸend einen zusÃ¤tzlichen Posten, der nur dich betrifft. Das bietet einen schnellen Ausgangspunkt fÃ¼r die Abrechnung in einer Wohngemeinschaft, im gemeinsamen Urlaub oder im Mehrgenerationenhaushalt."
-    ],
-    "Az egyenlÅ‘ fejenkÃ©nti elosztÃ¡s nem minden helyzetben igazsÃ¡gos. EltÃ©rÅ‘ szobamÃ©ret, kÃ¼lÃ¶n mÃ©rÅ‘Ã³ra, kÃ¼lÃ¶nbÃ¶zÅ‘ bekÃ¶ltÃ¶zÃ©si idÅ‘, otthoni munkavÃ©gzÃ©s vagy egyedi fogyasztÃ¡s esetÃ©n mÃ¡s mÃ³dszer lehet cÃ©lszerÅ±.": [
-      "An equal split is not fair in every situation. Different room sizes, separate meters, different move-in dates, working from home or individual consumption may call for another method.",
-      "Eine gleichmÃ¤ÃŸige Aufteilung ist nicht in jeder Situation gerecht. Unterschiedliche ZimmergrÃ¶ÃŸen, separate ZÃ¤hler, verschiedene Einzugsdaten, Homeoffice oder individueller Verbrauch kÃ¶nnen eine andere Methode erfordern."
-    ],
-    "A szÃ¡mÃ­tÃ¡s menete": ["How the calculation works", "So funktioniert die Berechnung"],
-    "Az alap rÃ©sz kÃ©plete:": ["The base share is calculated as:", "Der Grundanteil berechnet sich wie folgt:"],
-    "teljes kÃ¶zÃ¶s kÃ¶ltsÃ©g / rÃ©sztvevÅ‘k szÃ¡ma": ["total shared costs / number of participants", "gesamte Gemeinschaftskosten / Anzahl der Beteiligten"],
-    ". A sajÃ¡t fizetendÅ‘ Ã¶sszeg ehhez hozzÃ¡adja a â€sajÃ¡t extra kÃ¶ltsÃ©gâ€ mezÅ‘ Ã©rtÃ©kÃ©t. Az extra tÃ©tel nem oszlik meg a tÃ¶bbiek kÃ¶zÃ¶tt.": [". Your amount due adds the value in the â€œpersonal extra costâ€ field. The extra is not shared with the others.", ". Dein Zahlbetrag erhÃ¶ht sich um den Wert im Feld â€eigene Zusatzkostenâ€œ. Dieser Posten wird nicht auf die anderen verteilt."],
-    "PÃ©lda hÃ¡rom lakÃ³tÃ¡rssal": ["Example with three housemates", "Beispiel mit drei Mitbewohnern"],
-    "Ha a kÃ¶zÃ¶s villany-, vÃ­z- Ã©s internetkÃ¶ltsÃ©g Ã¶sszesen 72 000 Ft, hÃ¡rom embernÃ©l az alap rÃ©sz 24 000 Ft fejenkÃ©nt. Ha az egyik lakÃ³hoz tartozik mÃ©g 3 500 Ft kÃ¼lÃ¶n televÃ­ziÃ³s csomag, az Å‘ fizetendÅ‘ Ã¶sszege 27 500 Ft.": [
-      "If shared electricity, water and internet cost HUF 72,000 in total, the base share for three people is HUF 24,000 each. If one housemate also has a separate HUF 3,500 TV package, their amount due is HUF 27,500.",
-      "Betragen gemeinsame Strom-, Wasser- und Internetkosten insgesamt 72.000 HUF, entfallen bei drei Personen 24.000 HUF auf jede Person. Hat eine Person zusÃ¤tzlich ein eigenes TV-Paket fÃ¼r 3.500 HUF, zahlt sie 27.500 HUF."
-    ],
-    "MÃ¡s elosztÃ¡si mÃ³dszerek": ["Other allocation methods", "Andere Aufteilungsmethoden"],
-    "A kalkulÃ¡tor az egyszerÅ± fejenkÃ©nti mÃ³dszert hasznÃ¡lja. FogyasztÃ¡sarÃ¡nyos elszÃ¡molÃ¡shoz almÃ©rÅ‘, naparÃ¡nyos elszÃ¡molÃ¡shoz az adott idÅ‘szakban lakott napok szÃ¡ma, jÃ¶vedelemarÃ¡nyos megosztÃ¡shoz pedig elÅ‘re rÃ¶gzÃ­tett szÃ¡zalÃ©kok szÃ¼ksÃ©gesek. Ezeket kÃ¶zÃ¶sen Ã©s Ã¡tlÃ¡thatÃ³an Ã©rdemes meghatÃ¡rozni.": [
-      "The calculator uses a simple per-person split. Consumption-based allocation needs sub-meters, day-based allocation needs the number of days lived there, and income-based allocation needs agreed percentages. Decide on these openly together.",
-      "Der Rechner teilt einfach nach Personen auf. FÃ¼r eine verbrauchsabhÃ¤ngige Aufteilung braucht es ZwischenzÃ¤hler, fÃ¼r eine tageweise Aufteilung die Aufenthaltstage und fÃ¼r eine einkommensabhÃ¤ngige Aufteilung vorher vereinbarte ProzentsÃ¤tze. Legt diese transparent gemeinsam fest."
-    ],
-    "Milyen elv alapjÃ¡n osztja szÃ©t a kÃ¶zÃ¶s kÃ¶ltsÃ©get?": ["How does it allocate shared costs?", "Nach welchem Prinzip teilt der Rechner gemeinsame Kosten auf?"],
-    "EgyenlÅ‘ megosztÃ¡snÃ¡l minden rÃ©sztvevÅ‘ azonos sÃºlyt kap; nap-, alapterÃ¼let- vagy fogyasztÃ¡sarÃ¡nyos mÃ³dban a hÃ¡rom megadott Ã©rtÃ©k arÃ¡nya dÃ¶nti el a rÃ©szesedÃ©st. A kalkulÃ¡tor a teljes Ã¶sszeget ezekkel a sÃºlyokkal osztja fel, Ã©s ellenÅ‘rzÅ‘ Ã¶sszeggel segÃ­t kiszÃºrni az eltÃ©rÃ©st.": [
-      "With an equal split, everyone gets the same weight. In day-, floor-area- or consumption-based modes, each person's share follows the ratio of the three entered values. The calculator divides the total using those weights and shows a check total to help spot discrepancies.",
-      "Bei gleicher Aufteilung erhÃ¤lt jede Person dasselbe Gewicht. In der tage-, flÃ¤chen- oder verbrauchsabhÃ¤ngigen Variante richtet sich der Anteil nach dem VerhÃ¤ltnis der drei eingegebenen Werte. Der Rechner teilt den Gesamtbetrag anhand dieser Gewichte auf und zeigt eine Kontrollsumme."
-    ],
-    "Olyan szemÃ©lyt is beleszÃ¡mÃ­tanak, aki az adott idÅ‘szakban nem lakott ott.": ["Including someone who did not live there during the period.", "Eine Person einbeziehen, die im betreffenden Zeitraum nicht dort gewohnt hat."],
-    "A sajÃ¡t extra kÃ¶ltsÃ©get vÃ©letlenÃ¼l a teljes kÃ¶zÃ¶s Ã¶sszegbe Ã©s kÃ¼lÃ¶n is beÃ­rjÃ¡k.": ["Accidentally including a personal extra in both the shared total and separately.", "Eigene Zusatzkosten versehentlich in die Gemeinschaftssumme und nochmals separat eintragen."],
-    "A jÃ³vÃ¡Ã­rÃ¡sokat vagy korÃ¡bbi tÃºlfizetÃ©st kihagyjÃ¡k.": ["Leaving out credits or previous overpayments.", "Gutschriften oder frÃ¼here Ãœberzahlungen nicht berÃ¼cksichtigen."],
-    "Nincs tisztÃ¡zva, mely kÃ¶ltsÃ©gek kÃ¶zÃ¶sek Ã©s melyek egyÃ©niek.": ["Not clarifying which costs are shared and which are individual.", "Nicht klÃ¤ren, welche Kosten gemeinsam und welche individuell sind."],
-    "NegatÃ­v extra kÃ¶ltsÃ©get is megadhatok?": ["Can I enter a negative extra cost?", "Kann ich negative Zusatzkosten eingeben?"],
-    "Technikailag hasznÃ¡lhatÃ³ jÃ³vÃ¡Ã­rÃ¡skÃ©nt, de az elszÃ¡molÃ¡st Ã©rdemes kÃ¼lÃ¶n is dokumentÃ¡lni.": ["Technically it can be used as a credit, but the settlement should also be documented separately.", "Technisch kann der Wert als Gutschrift dienen; die Abrechnung sollte trotzdem separat dokumentiert werden."],
-    "NaparÃ¡nyosan is szÃ¡mol?": ["Can it split costs by days?", "Kann der Rechner tageweise aufteilen?"],
-    "Nem. Ehhez elÅ‘bb kÃ¼lÃ¶n ki kell szÃ¡molni az egyes szemÃ©lyek sÃºlyÃ¡t vagy naparÃ¡nyÃ¡t.": ["No. First calculate each person's weight or day share separately.", "Nein. Berechne zuerst das Gewicht oder den Tagesanteil jeder Person separat."],
-    "A kauciÃ³t is osszam itt?": ["Should I split the deposit here too?", "Soll ich die Kaution hier ebenfalls aufteilen?"],
-    "A kauciÃ³ nem havi rezsi, ezÃ©rt cÃ©lszerÅ± kÃ¼lÃ¶n elszÃ¡molni.": ["A deposit is not a monthly utility cost, so it is better to settle it separately.", "Eine Kaution ist keine monatliche Nebenkostenposition und sollte daher separat abgerechnet werden."],
-    "Mit tegyÃ¼nk kerekÃ­tÃ©si kÃ¼lÃ¶nbsÃ©gnÃ©l?": ["What should we do with rounding differences?", "Wie gehen wir mit Rundungsdifferenzen um?"],
-    "A nÃ©hÃ¡ny forintos eltÃ©rÃ©st egy ember vÃ¡llalhatja, vagy a kÃ¶vetkezÅ‘ hÃ³napban korrigÃ¡lhatjÃ¡tok.": ["One person can cover a small difference of a few forints, or you can adjust it next month.", "Eine Person kann eine kleine Differenz von wenigen Forint Ã¼bernehmen oder ihr gleicht sie im nÃ¤chsten Monat aus."],
-    "BorravalÃ³ Ã©s szÃ¡mla megosztÃ¡s": ["Tip and bill splitter", "Trinkgeld- und Rechnungsaufteilung"],
-    "Havi kÃ¶ltsÃ©gvetÃ©s": ["Monthly budget", "Monatsbudget"], "SzÃ¡zalÃ©k kalkulÃ¡tor": ["Percentage calculator", "Prozentrechner"]
-  });
-  const recipe = Object.freeze({
-    "Recept adag Ã¡tszÃ¡mÃ­tÃ³": ["Recipe serving converter", "Rezeptportionen umrechnen"],
-    "Recept adag Ã¡tszÃ¡mÃ­tÃ³ kalkulÃ¡tor": ["Recipe serving conversion calculator", "Rechner zum Umrechnen von Rezeptportionen"],
-    "Recept hozzÃ¡valÃ³inak Ã¡tszÃ¡mÃ­tÃ¡sa mÃ¡s adagszÃ¡mra, tÃ¶bb hozzÃ¡valÃ³ egyszerre tÃ¶rtÃ©nÅ‘ skÃ¡lÃ¡zÃ¡sÃ¡val.": ["Scale several recipe ingredients at once for a different number of servings.", "Skaliere mehrere Rezeptzutaten gleichzeitig fÃ¼r eine andere Portionszahl."],
-    "Eredeti adagszÃ¡m": ["Original servings", "UrsprÃ¼ngliche Portionen"], "KÃ­vÃ¡nt adagszÃ¡m": ["Desired servings", "GewÃ¼nschte Portionen"],
-    "HozzÃ¡valÃ³k": ["Ingredients", "Zutaten"],
-    "SoronkÃ©nt: nÃ©v; mennyisÃ©g; egysÃ©g. PÃ©ldÃ¡ul: Liszt;500;g": ["One per line: name; amount; unit. For example: Flour;500;g", "Eine Zutat pro Zeile: Name; Menge; Einheit. Beispiel: Mehl;500;g"],
-    "ÃtszÃ¡mÃ­tÃ¡si szorzÃ³": ["Scaling factor", "Umrechnungsfaktor"], "ÃtszÃ¡mÃ­tÃ¡si szorzÃ³:": ["Scaling factor:", "Umrechnungsfaktor:"],
-    "Hogyan skÃ¡lÃ¡zza a receptet?": ["How does it scale the recipe?", "Wie skaliert der Rechner das Rezept?"],
-    "A kalkulÃ¡tor elÅ‘szÃ¶r kiszÃ¡mÃ­tja a kÃ­vÃ¡nt Ã©s az eredeti adagszÃ¡m arÃ¡nyÃ¡t. Ezzel a szorzÃ³val mÃ³dosÃ­tja minden megadott hozzÃ¡valÃ³ mennyisÃ©gÃ©t, ezÃ©rt ugyanazt a receptet kisebb vagy nagyobb tÃ¡rsasÃ¡gra is gyorsan Ã¡t lehet szÃ¡mÃ­tani.": [
-      "The calculator first finds the ratio between the desired and original number of servings. It multiplies each ingredient amount by this factor, making it easy to scale the same recipe up or down.",
-      "Der Rechner ermittelt zuerst das VerhÃ¤ltnis zwischen gewÃ¼nschter und ursprÃ¼nglicher Portionszahl. Mit diesem Faktor passt er jede Zutatenmenge an, sodass sich dasselbe Rezept schnell fÃ¼r mehr oder weniger Personen umrechnen lÃ¤sst."
-    ],
-    "A hozzÃ¡valÃ³kat kÃ¼lÃ¶n sorokban add meg, hÃ¡rom adattal: nÃ©v, mennyisÃ©g Ã©s egysÃ©g. Az egysÃ©get nem alakÃ­tja Ã¡t, csak a szÃ¡mszerÅ± mennyisÃ©get skÃ¡lÃ¡zza.": [
-      "Enter each ingredient on a separate line with three fields: name, amount and unit. The calculator does not convert units; it only scales the numeric amount.",
-      "Gib jede Zutat in einer eigenen Zeile mit drei Angaben ein: Name, Menge und Einheit. Der Rechner wandelt Einheiten nicht um, sondern skaliert nur den Zahlenwert."
-    ],
-    "Egy 4 adagos receptet 6 adagra nÃ¶velve a szorzÃ³ 6/4 = 1,5. Ãgy 500 g lisztbÅ‘l 750 g, 300 ml tejbÅ‘l 450 ml, 2 tojÃ¡sbÃ³l pedig matematikailag 3 darab lesz.": [
-      "Scaling a recipe from 4 to 6 servings gives a factor of 6/4 = 1.5. That turns 500 g of flour into 750 g, 300 ml of milk into 450 ml and 2 eggs into a mathematical result of 3 pieces.",
-      "Wird ein Rezept von 4 auf 6 Portionen erhÃ¶ht, betrÃ¤gt der Faktor 6/4 = 1,5. Aus 500 g Mehl werden 750 g, aus 300 ml Milch 450 ml und aus 2 Eiern rechnerisch 3 StÃ¼ck."
-    ],
-    "MennyisÃ©gi arÃ¡nyosÃ­tÃ¡s.": ["Quantity scaling.", "Mengenanpassung."],
-    "Mikor kell kÃ©zzel korrigÃ¡lni?": ["When should I adjust the result by hand?", "Wann sollte ich das Ergebnis manuell anpassen?"],
-    "A sÃ¼tÃ©s-fÅ‘zÃ©s nem mindig lineÃ¡ris. FÅ±szereknÃ©l, sÃ³zÃ¡snÃ¡l, sÅ±rÃ­tÅ‘anyagoknÃ¡l vagy tojÃ¡snÃ¡l gyakran Ã©rdemes kerekÃ­teni Ã©s kÃ³stolÃ¡ssal finomhangolni. A tepsi mÃ©rete, sÃ¼tÃ©si idÅ‘ Ã©s hÅ‘Ã¡tadÃ¡s sem feltÃ©tlenÃ¼l skÃ¡lÃ¡zÃ³dik az adagszÃ¡mmal.": [
-      "Cooking does not always scale linearly. For spices, salt, thickening agents or eggs, rounding and adjusting to taste is often sensible. Pan size, cooking time and heat transfer may not scale with the number of servings either.",
-      "Kochen und Backen skalieren nicht immer linear. Bei GewÃ¼rzen, Salz, Bindemitteln oder Eiern ist es oft sinnvoll, zu runden und nach Geschmack anzupassen. BlechgrÃ¶ÃŸe, Garzeit und WÃ¤rmeÃ¼bertragung lassen sich ebenfalls nicht zwingend proportional zur Portionszahl skalieren."
-    ],
-    "Tizedes mennyisÃ©get is elfogad?": ["Does it accept decimal amounts?", "Akzeptiert der Rechner Dezimalmengen?"],
-    "Igen, ponttal vagy tizedesvesszÅ‘vel is megadhatsz mennyisÃ©get.": ["Yes. Enter amounts using a decimal point or comma.", "Ja. Mengen kÃ¶nnen mit Dezimalpunkt oder Dezimalkomma eingegeben werden."],
-    "ÃtvÃ¡ltja a grammot dekagrammra?": ["Does it convert grams to decagrams?", "Rechnet er Gramm in Dekagramm um?"],
-    "Nem. A megadott egysÃ©get vÃ¡ltozatlanul hagyja, csak a mennyisÃ©get szorozza fel vagy le.": ["No. It keeps the entered unit and only scales the amount up or down.", "Nein. Die eingegebene Einheit bleibt gleich; nur die Menge wird hoch- oder herunterskaliert."],
-    "Mi tÃ¶rtÃ©nik a darabos hozzÃ¡valÃ³kkal?": ["What happens to ingredients counted in pieces?", "Was passiert bei Zutaten, die stÃ¼ckweise gezÃ¤hlt werden?"],
-    "Matematikai eredmÃ©nyt kapsz, amelyet a gyakorlatban szÃ¼ksÃ©g esetÃ©n egÃ©sz darabra kell kerekÃ­teni.": ["You get a mathematical result, which may need to be rounded to whole pieces in practice.", "Du erhÃ¤ltst ein mathematisches Ergebnis, das in der Praxis gegebenenfalls auf ganze StÃ¼ck gerundet werden muss."],
-    "MennyisÃ©gi arÃ¡nyosÃ­tÃ¡s. A recept technolÃ³giai tulajdonsÃ¡gai, sÃ¼tÃ©si idÅ‘ Ã©s Ã­zesÃ­tÃ©s nem feltÃ©tlenÃ¼l vÃ¡ltozik lineÃ¡risan az adagszÃ¡mmal.": [
-      "The calculator scales quantities proportionally. A recipe's technical properties, cooking time and seasoning do not necessarily change linearly with the number of servings.",
-      "Der Rechner passt Mengen proportional an. Die Eigenschaften des Rezepts, die Garzeit und die WÃ¼rzung verÃ¤ndern sich nicht zwingend linear mit der Portionszahl."
-    ],
-    "egysegar": ["Unit price", "Grundpreis"], "terfogat atvalto": ["Volume converter", "Volumenumrechner"], "tomeg atvalto": ["Weight converter", "Gewichtsumrechner"],
-    "Adj meg legalÃ¡bb egy hozzÃ¡valÃ³t.": ["Enter at least one ingredient.", "Gib mindestens eine Zutat ein."],
-    "A(z) 1. sor formÃ¡tuma hibÃ¡s.": ["Line 1 has an invalid format.", "Zeile 1 hat ein ungÃ¼ltiges Format."]
-  });
-  const electricityCost = Object.freeze({
-    "VillanyfogyasztÃ¡s kÃ¶ltsÃ©g kalkulÃ¡tor": ["Electricity consumption cost calculator", "Rechner fÃ¼r Stromverbrauchskosten"],
-    "VillanyfogyasztÃ¡s kÃ¶ltsÃ©g": ["Electricity consumption cost", "Stromverbrauchskosten"],
-    "BecsÃ¼ld meg egy elektromos kÃ©szÃ¼lÃ©k energiafogyasztÃ¡sÃ¡t Ã©s kÃ¶ltsÃ©gÃ©t teljesÃ­tmÃ©ny, napi hasznÃ¡lati idÅ‘, idÅ‘szak Ã©s kWh-Ã¡r alapjÃ¡n.": ["Estimate an appliance's energy use and cost from its power, daily usage, period and price per kWh.", "SchÃ¤tze Stromverbrauch und Kosten eines GerÃ¤ts anhand von Leistung, tÃ¤glicher Nutzungsdauer, Zeitraum und Preis pro kWh."],
-    "KÃ©szÃ¼lÃ©k teljesÃ­tmÃ©nye (W)": ["Appliance power (W)", "GerÃ¤teleistung (W)"], "HasznÃ¡lat naponta (Ã³ra)": ["Daily use (hours)", "TÃ¤gliche Nutzung (Stunden)"],
-    "IdÅ‘szak (nap)": ["Period (days)", "Zeitraum (Tage)"], "Villamosenergia Ã¡ra (Ft/kWh)": ["Electricity price (HUF/kWh)", "Strompreis (HUF/kWh)"],
-    "Napi fogyasztÃ¡s": ["Daily consumption", "TÃ¤glicher Verbrauch"], "Napi fogyasztÃ¡s:": ["Daily consumption:", "TÃ¤glicher Verbrauch:"],
-    "IdÅ‘szak fogyasztÃ¡sa": ["Consumption for period", "Verbrauch im Zeitraum"], "IdÅ‘szak fogyasztÃ¡sa:": ["Consumption for period:", "Verbrauch im Zeitraum:"],
-    "Napi becsÃ¼lt kÃ¶ltsÃ©g": ["Estimated daily cost", "GeschÃ¤tzte Tageskosten"], "Napi becsÃ¼lt kÃ¶ltsÃ©g:": ["Estimated daily cost:", "GeschÃ¤tzte Tageskosten:"],
-    "IdÅ‘szak becsÃ¼lt kÃ¶ltsÃ©ge": ["Estimated cost for period", "GeschÃ¤tzte Kosten im Zeitraum"], "IdÅ‘szak becsÃ¼lt kÃ¶ltsÃ©ge:": ["Estimated cost for period:", "GeschÃ¤tzte Kosten im Zeitraum:"],
-    "Hogyan szÃ¡molhatÃ³ egy kÃ©szÃ¼lÃ©k villanykÃ¶ltsÃ©ge?": ["How can you estimate an appliance's electricity cost?", "Wie lassen sich die Stromkosten eines GerÃ¤ts berechnen?"],
-    "A nÃ©vleges teljesÃ­tmÃ©nyt wattbÃ³l kilowattra kell Ã¡tvÃ¡ltani, majd meg kell szorozni a hasznÃ¡lati idÅ‘vel. Egy 1500 W-os kÃ©szÃ¼lÃ©k 2 Ã³rÃ¡s mÅ±kÃ¶dÃ©s mellett elmÃ©letileg 1,5 kW Ã— 2 h = 3 kWh energiÃ¡t hasznÃ¡l naponta. A kÃ¶ltsÃ©ghez ezt kell megszorozni a tÃ©nyleges Ft/kWh Ã¡rral.": [
-      "Convert the rated power from watts to kilowatts, then multiply it by the usage time. A 1,500 W appliance running for 2 hours theoretically uses 1.5 kW Ã— 2 h = 3 kWh per day. Multiply this by your actual price per kWh to estimate the cost.",
-      "Rechne die Nennleistung von Watt in Kilowatt um und multipliziere sie mit der Nutzungsdauer. Ein GerÃ¤t mit 1.500 W verbraucht bei zwei Stunden Betrieb theoretisch 1,5 kW Ã— 2 h = 3 kWh pro Tag. FÃ¼r die Kosten multiplizierst du diesen Wert mit deinem tatsÃ¤chlichen Preis pro kWh."
-    ],
-    "A kalkulÃ¡tor a napi fogyasztÃ¡st, a teljes idÅ‘szak fogyasztÃ¡sÃ¡t, valamint a napi Ã©s Ã¶sszes becsÃ¼lt kÃ¶ltsÃ©get is megmutatja.": ["The calculator shows daily consumption, total consumption for the period, and estimated daily and total costs.", "Der Rechner zeigt den Tagesverbrauch, den Gesamtverbrauch im Zeitraum sowie die geschÃ¤tzten Tages- und Gesamtkosten."],
-    "NÃ©vleges teljesÃ­tmÃ©ny Ã©s valÃ³s fogyasztÃ¡s": ["Rated power and actual consumption", "Nennleistung und tatsÃ¤chlicher Verbrauch"],
-    "Sok kÃ©szÃ¼lÃ©k nem folyamatosan mÅ±kÃ¶dik a nÃ©vleges teljesÃ­tmÃ©nyÃ©n. TermosztÃ¡tos fÅ±tÅ‘eszkÃ¶z, hÅ±tÅ‘, klÃ­ma vagy szabÃ¡lyozott motor esetÃ©n a tÃ©nyleges Ã¡tlagfogyasztÃ¡s alacsonyabb vagy vÃ¡ltozÃ³ lehet. Pontosabb becslÃ©shez konnektoros fogyasztÃ¡smÃ©rÅ‘ vagy a kÃ©szÃ¼lÃ©k mÃ©rt energiaadata hasznÃ¡lhatÃ³.": [
-      "Many appliances do not run continuously at their rated power. For a thermostat-controlled heater, refrigerator, air conditioner or regulated motor, actual average consumption may be lower or vary. A plug-in energy meter or measured device data can provide a more accurate estimate.",
-      "Viele GerÃ¤te laufen nicht dauerhaft mit ihrer Nennleistung. Bei thermostatisch geregelten HeizgerÃ¤ten, KÃ¼hlschrÃ¤nken, Klimaanlagen oder geregelten Motoren kann der tatsÃ¤chliche Durchschnittsverbrauch niedriger sein oder schwanken. Ein Steckdosen-EnergiekostenmessgerÃ¤t oder gemessene GerÃ¤tedaten ermÃ¶glichen eine genauere SchÃ¤tzung."
-    ],
-    "PÃ©lda": ["Example", "Beispiel"],
-    "1500 W teljesÃ­tmÃ©ny, napi 2 Ã³ra hasznÃ¡lat Ã©s 30 nap esetÃ©n az elmÃ©leti fogyasztÃ¡s 90 kWh. 70 Ft/kWh egysÃ©gÃ¡rral ez kb. 6300 Ft kÃ¶ltsÃ©get jelent.": ["At 1,500 W, 2 hours of daily use and 30 days, theoretical consumption is 90 kWh. At HUF 70/kWh, that is an estimated cost of about HUF 6,300.", "Bei 1.500 W, zwei Stunden tÃ¤glicher Nutzung und 30 Tagen betrÃ¤gt der theoretische Verbrauch 90 kWh. Bei 70 HUF/kWh ergeben sich geschÃ¤tzte Kosten von etwa 6.300 HUF."],
-    "Milyen Ã¡rat adj meg?": ["Which price should I enter?", "Welchen Preis soll ich eingeben?"],
-    "A szÃ¡mlÃ¡don vagy szolgÃ¡ltatÃ³i tÃ¡jÃ©koztatÃ³ban szereplÅ‘, a sajÃ¡t fogyasztÃ¡sodra Ã©rvÃ©nyes egysÃ©gÃ¡rat hasznÃ¡ld. A kalkulÃ¡tor nem ismeri automatikusan a tarifÃ¡dat, kedvezmÃ©nyes sÃ¡vodat, rendszerhasznÃ¡lati dÃ­jaidat vagy egyÃ©b szÃ¡mlatÃ©teleidet.": ["Use the unit price shown on your bill or provider information that applies to your consumption. The calculator does not automatically know your tariff, discounted usage band, network fees or other bill items.", "Verwende den auf deiner Rechnung oder in den Anbieterinformationen genannten Preis, der fÃ¼r deinen Verbrauch gilt. Der Rechner kennt deinen Tarif, vergÃ¼nstigte Verbrauchsstufen, Netzentgelte oder andere Rechnungspositionen nicht automatisch."],
-    "A 1500 W azt jelenti, hogy mindig ennyit fogyaszt?": ["Does 1,500 W mean it always uses that much?", "Bedeutet 1.500 W, dass das GerÃ¤t immer so viel verbraucht?"],
-    "Nem feltÃ©tlenÃ¼l. Ez jellemzÅ‘en nÃ©vleges vagy maximÃ¡lis teljesÃ­tmÃ©ny; szabÃ¡lyozott kÃ©szÃ¼lÃ©kek Ã¡tlagos fogyasztÃ¡sa eltÃ©rhet.": ["Not necessarily. This is usually rated or maximum power; regulated appliances can have different average consumption.", "Nicht unbedingt. Dabei handelt es sich meist um Nenn- oder HÃ¶chstleistung; der Durchschnittsverbrauch geregelter GerÃ¤te kann abweichen."],
-    "A teljes villanyszÃ¡mlÃ¡t megkapom?": ["Will this give me my full electricity bill?", "Erhalte ich damit den Gesamtbetrag meiner Stromrechnung?"],
-    "Nem. Ez egy kÃ©szÃ¼lÃ©k energia-kÃ¶ltsÃ©g becslÃ©se, Ã©s nem tartalmaz minden fix vagy egyÃ©b szÃ¡mlatÃ©telt.": ["No. It estimates the energy cost of one appliance and does not include every fixed or other bill item.", "Nein. Der Rechner schÃ¤tzt die Energiekosten eines einzelnen GerÃ¤ts und berÃ¼cksichtigt nicht alle festen oder sonstigen Rechnungspositionen."],
-    "TÃ¶bb kÃ©szÃ¼lÃ©ket hogyan szÃ¡moljak?": ["How do I calculate several appliances?", "Wie berechne ich mehrere GerÃ¤te?"],
-    "SzÃ¡mold ki Å‘ket kÃ¼lÃ¶n, majd add Ã¶ssze az idÅ‘szakra kapott kWh- Ã©s kÃ¶ltsÃ©gÃ©rtÃ©keket.": ["Calculate each one separately, then add the consumption and cost values for the period.", "Berechne jedes GerÃ¤t einzeln und addiere anschlieÃŸend Verbrauch und Kosten fÃ¼r den Zeitraum."],
-    "rezsi megosztas": ["Shared household costs", "Nebenkostenaufteilung"], "teljesitmeny atvalto": ["Power converter", "Leistungsumrechner"], "energia atvalto": ["Energy converter", "Energieumrechner"],
-    "A szÃ¡mÃ­tÃ¡s nÃ©vleges teljesÃ­tmÃ©nybÅ‘l Ã©s megadott hasznÃ¡lati idÅ‘bÅ‘l kÃ©szÃ¼l. A tÃ©nyleges fogyasztÃ¡s szabÃ¡lyozott kÃ©szÃ¼lÃ©keknÃ©l Ã©s valÃ³s hasznÃ¡lat mellett eltÃ©rhet.": ["The estimate uses rated power and the usage time you enter. Actual consumption can differ for regulated appliances and in real-world use.", "Die SchÃ¤tzung basiert auf Nennleistung und eingegebener Nutzungsdauer. Bei geregelten GerÃ¤ten und im tatsÃ¤chlichen Betrieb kann der Verbrauch abweichen."]
-  });
-  const waterCost = Object.freeze({
-    "VÃ­zfogyasztÃ¡s kÃ¶ltsÃ©g kalkulÃ¡tor": ["Water consumption cost calculator", "Rechner fÃ¼r Wasserkosten"],
-    "VÃ­zfogyasztÃ¡s kÃ¶ltsÃ©ge": ["Water consumption cost", "Wasserkosten"],
-    "VÃ­zfogyasztÃ¡s kÃ¶bmÃ©terben Ã©s becsÃ¼lt kÃ¶ltsÃ©g szÃ¡mÃ­tÃ¡sa napi literbÅ‘l, idÅ‘szakbÃ³l Ã©s sajÃ¡t mÂ³-Ã¡rral.": ["Calculate water use in cubic metres and estimate costs from daily litres, a period and your own price per mÂ³.", "Berechne den Wasserverbrauch in Kubikmetern und schÃ¤tze die Kosten anhand tÃ¤glicher Liter, eines Zeitraums und deines Preises pro mÂ³."],
-    "Napi fogyasztÃ¡s (liter)": ["Daily consumption (litres)", "TÃ¤glicher Verbrauch (Liter)"], "IdÅ‘szak (nap)": ["Period (days)", "Zeitraum (Tage)"], "SajÃ¡t dÃ­j (Ft/mÂ³)": ["Your price (HUF/mÂ³)", "Eigener Preis (HUF/mÂ³)"], "Fix dÃ­j az idÅ‘szakra (Ft)": ["Fixed charge for period (HUF)", "Feste GebÃ¼hr fÃ¼r den Zeitraum (HUF)"],
-    "Teljes fogyasztÃ¡s": ["Total consumption", "Gesamtverbrauch"], "Teljes fogyasztÃ¡s:": ["Total consumption:", "Gesamtverbrauch:"],
-    "FogyasztÃ¡s": ["Consumption", "Verbrauch"], "FogyasztÃ¡s:": ["Consumption:", "Verbrauch:"],
-    "VÃ¡ltozÃ³ dÃ­j": ["Variable charge", "VerbrauchsabhÃ¤ngige Kosten"], "VÃ¡ltozÃ³ dÃ­j:": ["Variable charge:", "VerbrauchsabhÃ¤ngige Kosten:"],
-    "BecsÃ¼lt Ã¶sszes kÃ¶ltsÃ©g": ["Estimated total cost", "GeschÃ¤tzte Gesamtkosten"], "BecsÃ¼lt Ã¶sszes kÃ¶ltsÃ©g:": ["Estimated total cost:", "GeschÃ¤tzte Gesamtkosten:"],
-    "Hogyan szÃ¡molhatÃ³ a vÃ­zfogyasztÃ¡s kÃ¶ltsÃ©ge?": ["How can water costs be calculated?", "Wie lassen sich Wasserkosten berechnen?"],
-    "A napi literfogyasztÃ¡st megszorozzuk az idÅ‘szak napjaival, majd ezerrel osztva kÃ¶bmÃ©terre vÃ¡ltjuk. A vÃ¡ltozÃ³ kÃ¶ltsÃ©g a kÃ¶bmÃ©ter Ã©s az Ã¡ltalad megadott Ft/mÂ³ dÃ­j szorzata. Ha az adott szÃ¡mlÃ¡zÃ¡sban fix dÃ­j is van, azt kÃ¼lÃ¶n mezÅ‘ben hozzÃ¡adhatod.": ["Multiply daily litres by the number of days, then divide by 1,000 to convert to cubic metres. Variable cost is the cubic metres multiplied by your price per mÂ³. If the bill includes a fixed charge, add it in the separate field.", "Multipliziere die tÃ¤glichen Liter mit der Anzahl der Tage und teile anschlieÃŸend durch 1.000, um in Kubikmeter umzurechnen. Die variablen Kosten ergeben sich aus Kubikmetern mal deinem Preis pro mÂ³. Eine feste GebÃ¼hr kannst du im separaten Feld ergÃ¤nzen."],
-    "Az egysÃ©gÃ¡r szÃ¡ndÃ©kosan kÃ©zzel megadhatÃ³. A vÃ­z- Ã©s csatornadÃ­j telepÃ¼lÃ©s, szolgÃ¡ltatÃ³, felhasznÃ¡lÃ¡si mÃ³d Ã©s dÃ­jstruktÃºra szerint eltÃ©rhet, ezÃ©rt az aktuÃ¡lis szÃ¡mlÃ¡drÃ³l vagy szolgÃ¡ltatÃ³i tÃ¡jÃ©koztatÃ³bÃ³l Ã©rdemes kiolvasni a sajÃ¡t Ã¶sszevont vagy relevÃ¡ns egysÃ©gÃ¡radat.": ["The price is entered manually because water and sewer charges vary by location, provider, use and tariff structure. Check your current bill or provider information for the combined or relevant unit price.", "Der Preis wird bewusst manuell eingegeben, da Wasser- und AbwassergebÃ¼hren je nach Ort, Anbieter, Nutzung und Tarifstruktur variieren. Den maÃŸgeblichen Gesamt- oder Einzelpreis findest du auf deiner aktuellen Rechnung oder in den Anbieterinformationen."],
-    "Napi 300 liter 30 napon Ã¡t 9 000 liter, azaz 9 mÂ³. 800 Ft/mÂ³ sajÃ¡t egysÃ©gÃ¡rral ez 7 200 Ft vÃ¡ltozÃ³ kÃ¶ltsÃ©get jelent; fix dÃ­j nÃ©lkÃ¼l az Ã¶sszes becslÃ©s is 7 200 Ft.": ["At 300 litres per day for 30 days, usage is 9,000 litres, or 9 mÂ³. At your price of HUF 800/mÂ³, the variable cost is HUF 7,200; without a fixed charge, the estimated total is also HUF 7,200.", "Bei 300 Litern tÃ¤glich Ã¼ber 30 Tage betrÃ¤gt der Verbrauch 9.000 Liter beziehungsweise 9 mÂ³. Bei einem eigenen Preis von 800 HUF/mÂ³ liegen die variablen Kosten bei 7.200 HUF; ohne feste GebÃ¼hr entspricht dies auch den geschÃ¤tzten Gesamtkosten."],
-    "Mire jÃ³ a napi literes megkÃ¶zelÃ­tÃ©s?": ["What is the daily-litre method useful for?", "WofÃ¼r eignet sich die Berechnung anhand tÃ¤glicher Liter?"],
-    "HasznÃ¡lhatÃ³ hÃ¡ztartÃ¡si becslÃ©sre, egy kÃ©szÃ¼lÃ©k vagy tevÃ©kenysÃ©g hatÃ¡sÃ¡nak modellezÃ©sÃ©re, illetve spÃ³rolÃ¡si forgatÃ³kÃ¶nyvek Ã¶sszehasonlÃ­tÃ¡sÃ¡ra. Ha mÃ¡r ismered a mÃ©rÅ‘Ã³ra szerinti kÃ¶bmÃ©terfogyasztÃ¡st, abbÃ³l kÃ¶zvetlenebb szÃ¡mÃ­tÃ¡s kÃ©szÃ­thetÅ‘.": ["It can estimate household use, model the effect of an appliance or activity, and compare savings scenarios. If you already know cubic-metre usage from a meter, you can calculate more directly from that figure.", "Die Methode eignet sich fÃ¼r HaushaltsschÃ¤tzungen, zur Modellierung des Einflusses eines GerÃ¤ts oder einer TÃ¤tigkeit und zum Vergleich von Sparszenarien. Wenn du den ZÃ¤hlerverbrauch in Kubikmetern kennst, kannst du direkter damit rechnen."],
-    "A csatornadÃ­j benne van?": ["Is the sewer charge included?", "Ist die AbwassergebÃ¼hr enthalten?"],
-    "Csak akkor, ha a sajÃ¡t Ft/mÂ³ mezÅ‘ben olyan Ã¶sszeget adsz meg, amely ezt is tartalmazza, vagy a fix dÃ­jjal kiegÃ©szÃ­ted a modellt.": ["Only if your HUF/mÂ³ price includes it, or you add it through the fixed-charge field.", "Nur wenn dein Preis pro mÂ³ die GebÃ¼hr einschlieÃŸt oder du sie Ã¼ber das Feld fÃ¼r feste GebÃ¼hren ergÃ¤nzt."],
-    "MiÃ©rt nincs beÃ©pÃ­tett tarifa?": ["Why is there no built-in tariff?", "Warum gibt es keinen hinterlegten Tarif?"],
-    "A dÃ­jak szolgÃ¡ltatÃ³nkÃ©nt Ã©s felhasznÃ¡lÃ³nkÃ©nt eltÃ©rhetnek Ã©s vÃ¡ltozhatnak, ezÃ©rt az eszkÃ¶z a sajÃ¡t aktuÃ¡lis egysÃ©gÃ¡roddal szÃ¡mol.": ["Charges vary and can change by provider and user, so the calculator uses your current unit price.", "GebÃ¼hren unterscheiden sich je nach Anbieter und Nutzer und kÃ¶nnen sich Ã¤ndern. Deshalb rechnet das Tool mit deinem aktuellen Einheitspreis."],
-    "1000 liter tÃ©nyleg 1 mÂ³?": ["Are 1,000 litres really 1 mÂ³?", "Entsprechen 1.000 Liter tatsÃ¤chlich 1 mÂ³?"],
-    "Igen. Egy kÃ¶bmÃ©ter tÃ©rfogat 1000 liternek felel meg.": ["Yes. One cubic metre of volume equals 1,000 litres.", "Ja. Ein Kubikmeter entspricht 1.000 Litern."],
-    "rezsi megosztas": ["Shared household costs", "Nebenkostenaufteilung"], "villanyfogyasztas koltseg": ["Electricity consumption cost", "Stromverbrauchskosten"], "terfogat atvalto": ["Volume converter", "Volumenumrechner"],
-    "KÃ¶ltsÃ©gbecslÃ©s sajÃ¡t egysÃ©gÃ¡rral. Az aktuÃ¡lis szolgÃ¡ltatÃ³i dÃ­jszabÃ¡s, alapdÃ­j, csatornadÃ­j Ã©s egyÃ©b tÃ©telek eltÃ©rhetnek a modellben megadottaktÃ³l.": ["Cost estimate using your own unit price. Current provider rates, base charges, sewer fees and other items may differ from the values in the model.", "KostenschÃ¤tzung mit eigenem Einheitspreis. Aktuelle Anbietertarife, GrundgebÃ¼hren, AbwassergebÃ¼hren und weitere Posten kÃ¶nnen von den Modellwerten abweichen."]
-  });
-  const savingsGoal = Object.freeze({
-    "MegtakarÃ­tÃ¡si cÃ©l kalkulÃ¡tor": ["Savings goal calculator", "Sparziel-Rechner"],
-    "MegtakarÃ­tÃ¡si cÃ©l": ["Savings goal", "Sparziel"],
-    "BecsÃ¼ld meg, hÃ¡ny hÃ³nap alatt Ã©rhetÅ‘ el egy megtakarÃ­tÃ¡si cÃ©l indulÃ³ Ã¶sszeggel, havi befizetÃ©ssel Ã©s feltÃ©telezett Ã©ves hozammal.": ["Estimate how many months it may take to reach a savings goal using an initial amount, monthly contributions and an assumed annual return.", "SchÃ¤tze, wie viele Monate es dauern kann, ein Sparziel mit Startkapital, monatlichen Einzahlungen und einer angenommenen Jahresrendite zu erreichen."],
-    "CÃ©lÃ¶sszeg (Ft)": ["Target amount (HUF)", "Zielbetrag (HUF)"], "Jelenlegi megtakarÃ­tÃ¡s (Ft)": ["Current savings (HUF)", "Bisherige Ersparnisse (HUF)"],
-    "Havi befizetÃ©s (Ft)": ["Monthly contribution (HUF)", "Monatliche Einzahlung (HUF)"], "FeltÃ©telezett Ã©ves hozam (%)": ["Assumed annual return (%)", "Angenommene Jahresrendite (%)"],
-    "BecsÃ¼lt idÅ‘": ["Estimated time", "GeschÃ¤tzte Dauer"], "BecsÃ¼lt idÅ‘:": ["Estimated time:", "GeschÃ¤tzte Dauer:"],
-    "BecsÃ¼lt egyenleg": ["Estimated balance", "GeschÃ¤tzter Kontostand"], "BecsÃ¼lt egyenleg:": ["Estimated balance:", "GeschÃ¤tzter Kontostand:"],
-    "SajÃ¡t befizetÃ©s": ["Your contributions", "Eigene Einzahlungen"], "SajÃ¡t befizetÃ©s:": ["Your contributions:", "Eigene Einzahlungen:"],
-    "BecsÃ¼lt hozamrÃ©sz": ["Estimated growth", "GeschÃ¤tzter Wertzuwachs"], "BecsÃ¼lt hozamrÃ©sz:": ["Estimated growth:", "GeschÃ¤tzter Wertzuwachs:"],
-    "Mire jÃ³ a megtakarÃ­tÃ¡si cÃ©l kalkulÃ¡tor?": ["What is the savings goal calculator useful for?", "WofÃ¼r eignet sich der Sparziel-Rechner?"],
-    "Az eszkÃ¶z azt becsÃ¼li meg, hogy adott indulÃ³ megtakarÃ­tÃ¡s, rendszeres havi befizetÃ©s Ã©s feltÃ©telezett hozam mellett kÃ¶rÃ¼lbelÃ¼l mennyi idÅ‘ szÃ¼ksÃ©ges egy cÃ©lÃ¶sszeg elÃ©rÃ©sÃ©hez. HasznÃ¡lhatÃ³ pÃ©ldÃ¡ul vÃ©sztartalÃ©k, nagyobb vÃ¡sÃ¡rlÃ¡s, Ã¶nerÅ‘ vagy hosszabb tÃ¡vÃº pÃ©nzÃ¼gyi cÃ©l tervezÃ©sÃ©hez.": ["The tool estimates how long it may take to reach a target with a starting balance, regular monthly contributions and an assumed return. It can help plan an emergency fund, a major purchase, a home deposit or another long-term goal.", "Das Tool schÃ¤tzt, wie lange es mit Startguthaben, regelmÃ¤ÃŸigen monatlichen Einzahlungen und angenommener Rendite bis zu einem Zielbetrag dauert. Es kann bei der Planung eines Notgroschens, eines grÃ¶ÃŸeren Kaufs, eines Eigenkapitalanteils oder eines langfristigen Finanzziels helfen."],
-    "A modell havi lÃ©pÃ©sekben szÃ¡mol. Az Ã©ves hozambÃ³l effektÃ­v havi hozamot kÃ©pez, elÅ‘szÃ¶r jÃ³vÃ¡Ã­rja az adott havi hozamot, majd a hÃ³nap vÃ©gÃ©n hozzÃ¡adja a havi befizetÃ©st. Ez egy egyszerÅ±sÃ­tett tervezÃ©si modell, nem befektetÃ©si elÅ‘rejelzÃ©s.": ["The model calculates month by month. It converts the annual return into an effective monthly rate, applies that month's growth, then adds the contribution at month end. This is a simplified planning model, not an investment forecast.", "Das Modell rechnet monatsweise. Es wandelt die Jahresrendite in einen effektiven Monatszins um, berÃ¼cksichtigt zunÃ¤chst den Wertzuwachs und addiert danach die Einzahlung am Monatsende. Dies ist ein vereinfachtes Planungsmodell, keine Anlageprognose."],
-    "MiÃ©rt csak becslÃ©s?": ["Why is it only an estimate?", "Warum ist es nur eine SchÃ¤tzung?"],
-    "A valÃ³s hozam nem egyenletes, a befizetÃ©sek idÅ‘zÃ­tÃ©se vÃ¡ltozhat, Ã©s a kÃ¶ltsÃ©gek, adÃ³k vagy inflÃ¡ciÃ³ is mÃ³dosÃ­thatjÃ¡k a tÃ©nyleges eredmÃ©nyt. A kalkulÃ¡tor ezÃ©rt a megadott Ã¡llandÃ³ hozammal kÃ©szÃ­t forgatÃ³kÃ¶nyvet.": ["Actual returns are not steady, contribution timing can vary, and fees, taxes or inflation can change the outcome. The calculator therefore models a scenario using the constant return you enter.", "TatsÃ¤chliche Renditen verlaufen nicht gleichmÃ¤ÃŸig, Einzahlungszeitpunkte kÃ¶nnen variieren und GebÃ¼hren, Steuern oder Inflation beeinflussen das Ergebnis. Der Rechner erstellt deshalb ein Szenario mit der konstanten eingegebenen Rendite."],
-    "PÃ©lda": ["Example", "Beispiel"],
-    "500 000 Ft indulÃ³ Ã¶sszeggel, havi 100 000 Ft befizetÃ©ssel Ã©s 5%-os feltÃ©telezett Ã©ves hozammal a 2 000 000 Ft-os cÃ©l a modell szerint a 15. hÃ³napban Ã©rhetÅ‘ el. A becsÃ¼lt egyenleg ekkor kb. 2,075 milliÃ³ Ft.": ["With HUF 500,000 to start, HUF 100,000 contributed monthly and an assumed 5% annual return, the model reaches a HUF 2,000,000 target in month 15. The estimated balance is about HUF 2.075 million.", "Mit 500.000 HUF Startkapital, monatlichen Einzahlungen von 100.000 HUF und angenommener Jahresrendite von 5 % wird das Ziel von 2.000.000 HUF laut Modell im 15. Monat erreicht. Der geschÃ¤tzte Kontostand betrÃ¤gt dann etwa 2,075 Millionen HUF."],
-    "Hogyan hasznÃ¡ld tervezÃ©shez?": ["How should I use it for planning?", "Wie lÃ¤sst sich der Rechner fÃ¼r die Planung nutzen?"],
-    "Ã‰rdemes tÃ¶bb forgatÃ³kÃ¶nyvet kiprÃ³bÃ¡lni: 0%-os hozamot konzervatÃ­v alapkÃ©nt, majd mÃ©rsÃ©keltebb Ã©s optimistÃ¡bb feltÃ©telezÃ©st. Ãgy jobban lÃ¡thatÃ³, mennyit szÃ¡mÃ­t maga a rendszeres befizetÃ©s, Ã©s mennyit a feltÃ©telezett hozam.": ["Try several scenarios: start with a conservative 0% return, then test more moderate and optimistic assumptions. This helps show how much comes from regular contributions and how much from assumed growth.", "Teste mehrere Szenarien: zunÃ¤chst eine vorsichtige Renditeannahme von 0 %, danach moderatere und optimistischere Werte. So wird deutlicher, welchen Anteil regelmÃ¤ÃŸige Einzahlungen und welchen die angenommene Rendite haben."],
-    "Gyakori kÃ©rdÃ©sek": ["Frequently asked questions", "HÃ¤ufige Fragen"],
-    "GarantÃ¡lt az elÃ©rÃ©si idÅ‘?": ["Is the time to reach the goal guaranteed?", "Ist die Dauer bis zum Ziel garantiert?"],
-    "Nem. A hozam Ã©s a befizetÃ©si fegyelem vÃ¡ltozhat, ezÃ©rt az eredmÃ©ny csak tervezÃ©si becslÃ©s.": ["No. Returns and contribution habits can change, so this is only a planning estimate.", "Nein. Renditen und Einzahlungsverhalten kÃ¶nnen sich Ã¤ndern; das Ergebnis ist nur eine PlanungsschÃ¤tzung."],
-    "Mi tÃ¶rtÃ©nik 0% hozamnÃ¡l?": ["What happens with a 0% return?", "Was passiert bei 0 % Rendite?"],
-    "A cÃ©l kizÃ¡rÃ³lag a jelenlegi megtakarÃ­tÃ¡sbÃ³l Ã©s a havi befizetÃ©sekbÅ‘l Ã©pÃ¼l fel.": ["The target is reached using only current savings and monthly contributions.", "Das Ziel wird ausschlieÃŸlich aus den bisherigen Ersparnissen und monatlichen Einzahlungen aufgebaut."],
-    "Az inflÃ¡ciÃ³t beleszÃ¡molja?": ["Does it account for inflation?", "Wird die Inflation berÃ¼cksichtigt?"],
-    "Nem. A cÃ©lÃ¶sszeg nominÃ¡lis forintÃ¶sszeg; reÃ¡lÃ©rtÃ©khez kÃ¼lÃ¶n inflÃ¡ciÃ³s szÃ¡mÃ­tÃ¡st Ã©rdemes hasznÃ¡lni.": ["No. The target is a nominal HUF amount; use a separate inflation calculation to estimate purchasing power.", "Nein. Der Zielbetrag ist ein nominaler HUF-Betrag. FÃ¼r den realen Wert empfiehlt sich eine separate Inflationsberechnung."],
-    "kamatos kamat": ["Compound interest", "Zinseszins"], "milliomos": ["Millionaire", "MillionÃ¤r"], "havi koltsegvetes": ["Monthly budget", "Monatsbudget"],
-    "EgyszerÅ±sÃ­tett, Ã¡llandÃ³ hozamÃº megtakarÃ­tÃ¡si modell. Nem tartalmaz befektetÃ©si kÃ¶ltsÃ©get, adÃ³t, inflÃ¡ciÃ³t vagy hozamingadozÃ¡st, Ã©s nem minÅ‘sÃ¼l befektetÃ©si tanÃ¡csnak.": ["A simplified savings model with a constant return. It excludes investment fees, taxes, inflation and return volatility, and is not investment advice.", "Ein vereinfachtes Sparmodell mit konstanter Rendite. GebÃ¼hren, Steuern, Inflation und Renditeschwankungen sind nicht berÃ¼cksichtigt; es handelt sich nicht um Anlageberatung."]
-  });
-  const emergencyReserve = Object.freeze({
-    "VÃ©sztartalÃ©k kalkulÃ¡tor": ["Emergency fund calculator", "Notgroschen-Rechner"], "VÃ©sztartalÃ©k": ["Emergency fund", "Notgroschen"],
-    "VÃ©sztartalÃ©k cÃ©lÃ¶sszeg, jelenlegi fedezet, hiÃ¡nyzÃ³ Ã¶sszeg Ã©s megtakarÃ­tÃ¡si idÅ‘ becslÃ©se havi alapkiadÃ¡sokbÃ³l.": ["Estimate an emergency fund target, current coverage, shortfall and savings time from essential monthly expenses.", "SchÃ¤tze anhand monatlicher Grundausgaben den Notgroschen-Zielbetrag, die aktuelle Deckung, die LÃ¼cke und die Ansparzeit."],
-    "SzÃ¼ksÃ©ges havi alapkiadÃ¡s (Ft)": ["Essential monthly expenses (HUF)", "Monatliche Grundausgaben (HUF)"], "CÃ©lzott tartalÃ©k (hÃ³nap)": ["Target reserve (months)", "Angestrebter Puffer (Monate)"],
-    "Jelenlegi vÃ©sztartalÃ©k (Ft)": ["Current emergency fund (HUF)", "Aktueller Notgroschen (HUF)"], "Havi fÃ©lretehetÅ‘ Ã¶sszeg (Ft)": ["Amount available to save monthly (HUF)", "Monatlich mÃ¶glicher Sparbetrag (HUF)"],
-    "CÃ©lÃ¶sszeg": ["Target amount", "Zielbetrag"], "CÃ©lÃ¶sszeg:": ["Target amount:", "Zielbetrag:"],
-    "Jelenlegi fedezet": ["Current coverage", "Aktuelle Deckung"], "Jelenlegi fedezet:": ["Current coverage:", "Aktuelle Deckung:"],
-    "HiÃ¡nyzÃ³ Ã¶sszeg": ["Amount still needed", "Fehlender Betrag"], "HiÃ¡nyzÃ³ Ã¶sszeg:": ["Amount still needed:", "Fehlender Betrag:"],
-    "BecsÃ¼lt idÅ‘ a cÃ©lhoz": ["Estimated time to target", "GeschÃ¤tzte Zeit bis zum Ziel"], "BecsÃ¼lt idÅ‘ a cÃ©lhoz:": ["Estimated time to target:", "GeschÃ¤tzte Zeit bis zum Ziel:"],
-    "A megadott havi megtakarÃ­tÃ¡ssal nem szÃ¡molhatÃ³": ["Cannot be estimated with the monthly savings entered", "Mit dem eingegebenen monatlichen Sparbetrag nicht berechenbar"],
-    "Mit mutat a vÃ©sztartalÃ©k kalkulÃ¡tor?": ["What does the emergency fund calculator show?", "Was zeigt der Notgroschen-Rechner?"],
-    "A cÃ©lÃ¶sszeg a sajÃ¡t, szÃ¼ksÃ©ges havi alapkiadÃ¡sod Ã©s az Ã¡ltalad vÃ¡lasztott hÃ³napszÃ¡m szorzata. Az alapkiadÃ¡sba jellemzÅ‘en azokat a tÃ©teleket Ã©rdemes beleszÃ¡mÃ­tani, amelyeket jÃ¶vedelemkiesÃ©s esetÃ©n is fizetni kellene: lakhatÃ¡s, Ã©lelmiszer, kÃ¶zlekedÃ©s, biztosÃ­tÃ¡sok Ã©s kÃ¶telezÅ‘ tÃ¶rlesztÃ©sek.": ["The target is your essential monthly expenses multiplied by the number of months you choose. Include costs you would still need to pay if income stopped, such as housing, food, transport, insurance and required debt payments.", "Der Zielbetrag ergibt sich aus deinen monatlichen Grundausgaben multipliziert mit der gewÃ¤hlten Monatszahl. BerÃ¼cksichtige Kosten, die auch bei Einkommensausfall weiterlaufen, etwa Wohnen, Lebensmittel, Verkehr, Versicherungen und verpflichtende Kreditraten."],
-    "A kalkulÃ¡tor megmutatja, hogy a jelenlegi tartalÃ©k hÃ¡ny ilyen hÃ³napot fedez, mennyi hiÃ¡nyzik a cÃ©lhoz, Ã©s vÃ¡ltozatlan havi megtakarÃ­tÃ¡ssal nagyjÃ¡bÃ³l hÃ¡ny hÃ³nap alatt Ã©rhetÅ‘ el.": ["The calculator shows how many such months your current reserve covers, how much remains to reach the target and roughly how long it may take at the same monthly savings rate.", "Der Rechner zeigt, wie viele solcher Monate dein aktueller Puffer abdeckt, wie viel bis zum Ziel fehlt und wie lange es bei gleichbleibender monatlicher Sparrate ungefÃ¤hr dauert."],
-    "350 000 Ft alapkiadÃ¡s Ã©s 6 hÃ³napos cÃ©l esetÃ©n 2,1 milliÃ³ Ft a cÃ©lÃ¶sszeg. 500 000 Ft meglÃ©vÅ‘ tartalÃ©k mellett 1,6 milliÃ³ Ft hiÃ¡nyzik, amely havi 100 000 Ft fÃ©lretÃ©tellel 16 hÃ³nap alatt gyÅ±lhet Ã¶ssze.": ["With HUF 350,000 in essential expenses and a six-month target, the goal is HUF 2.1 million. If you already have HUF 500,000, the HUF 1.6 million shortfall could be saved in 16 months at HUF 100,000 per month.", "Bei Grundausgaben von 350.000 HUF und einem Ziel von sechs Monaten betrÃ¤gt der Zielbetrag 2,1 Millionen HUF. Bei 500.000 HUF RÃ¼cklage fehlen 1,6 Millionen HUF, die sich mit monatlich 100.000 HUF in 16 Monaten ansparen lieÃŸen."],
-    "Mekkora tartalÃ©k az ideÃ¡lis?": ["How large should the reserve be?", "Wie groÃŸ sollte der Notgroschen sein?"],
-    "Nincs mindenki szÃ¡mÃ¡ra egyetlen helyes hÃ³napszÃ¡m. Stabil, tÃ¶bb lÃ¡bon Ã¡llÃ³ hÃ¡ztartÃ¡snÃ¡l Ã©s bizonytalanabb jÃ¶vedelemnÃ©l eltÃ©rÅ‘ biztonsÃ¡gi szint lehet indokolt. A kalkulÃ¡tor ezÃ©rt nem Ã­r elÅ‘ cÃ©lt, hanem az Ã¡ltalad vÃ¡lasztott hÃ³napszÃ¡mmal szÃ¡mol.": ["There is no single ideal number of months for everyone. A household with stable, diversified income may need a different safety margin from one with less predictable earnings. The calculator uses the target you choose.", "Es gibt keine fÃ¼r alle passende Monatszahl. Ein Haushalt mit stabilem Einkommen kann ein anderes Sicherheitsniveau benÃ¶tigen als einer mit unsicherem Einkommen. Der Rechner verwendet deshalb den von dir gewÃ¤hlten Zielwert."],
-    "A teljes havi kÃ¶ltÃ©st Ã­rjam be?": ["Should I enter all monthly spending?", "Soll ich alle monatlichen Ausgaben eingeben?"],
-    "ElsÅ‘sorban azokat a kiadÃ¡sokat, amelyeket egy vÃ¡ratlan jÃ¶vedelemkiesÃ©s idejÃ©n is fenn kellene tartanod.": ["Focus on costs you would still need to cover during an unexpected loss of income.", "Gib vor allem Ausgaben an, die du auch bei einem unerwarteten Einkommensausfall weiter tragen mÃ¼sstest."],
-    "SzÃ¡mol hozammal?": ["Does it include investment returns?", "BerÃ¼cksichtigt der Rechner Rendite?"],
-    "Nem. A vÃ©sztartalÃ©k cÃ©ljÃ¡t egyszerÅ±, hozam nÃ©lkÃ¼li biztonsÃ¡gi keretkÃ©nt kezeli.": ["No. It treats the emergency fund as a simple safety buffer without investment returns.", "Nein. Der Notgroschen wird als einfacher Sicherheitspuffer ohne Rendite behandelt."],
-    "A havi megtakarÃ­tÃ¡s nulla lehet?": ["Can monthly savings be zero?", "Kann die monatliche Sparrate null sein?"],
-    "Igen. Ilyenkor a hiÃ¡nyzÃ³ Ã¶sszeget kiszÃ¡molja, de nem ad elÃ©rÃ©si hÃ³napszÃ¡mot, ha a cÃ©l mÃ©g nincs meg.": ["Yes. It will still calculate the shortfall, but it cannot estimate a completion time if the target has not yet been reached.", "Ja. Die fehlende Summe wird berechnet. Eine Ansparzeit kann aber nicht geschÃ¤tzt werden, solange das Ziel noch nicht erreicht ist."],
-    "havi koltsegvetes": ["Monthly budget", "Monatsbudget"], "megtakaritasi cel": ["Savings goal", "Sparziel"], "kamatos kamat": ["Compound interest", "Zinseszins"],
-    "TervezÃ©si segÃ©deszkÃ¶z, nem szemÃ©lyre szabott pÃ©nzÃ¼gyi tanÃ¡cs. A megfelelÅ‘ tartalÃ©k mÃ©rete a hÃ¡ztartÃ¡s kockÃ¡zataitÃ³l Ã©s pÃ©nzÃ¼gyi helyzetÃ©tÅ‘l fÃ¼gg.": ["A planning aid, not personalised financial advice. The right reserve depends on household risks and financial circumstances.", "Eine Planungshilfe, keine persÃ¶nliche Finanzberatung. Die passende RÃ¼cklage hÃ¤ngt von den Risiken und der finanziellen Lage des Haushalts ab."]
-  });
-  const dictionaries = Object.freeze({
-    "ar-kedvezmeny-kalkulator": discount,
-    "egysegar-kalkulator": unit,
-    "atlag-kalkulator": average,
-    "arany-kalkulator": Object.freeze({
-      "ArÃ¡ny kalkulÃ¡tor | RÃ©sz, egÃ©sz Ã©s szÃ¡zalÃ©k": ["Ratio Calculator | Part, Whole and Percentage", "VerhÃ¤ltnisrechner | Teil, Ganzes und Prozentsatz"],
-      "ArÃ¡ny kalkulÃ¡tor egy rÃ©sz Ã©s az egÃ©sz kapcsolatÃ¡nak meghatÃ¡rozÃ¡sÃ¡hoz. SzÃ¡mÃ­ts szÃ¡zalÃ©kos arÃ¡nyt kÃ©t megadott Ã©rtÃ©kbÅ‘l.": ["Find what percentage a part represents of the whole. Enter both values to calculate their ratio as a percentage.", "Berechne, wie viel Prozent ein Teil vom Ganzen ausmacht. Gib dazu beide Werte ein."],
-    }),
-    "szazalekos-valtozas-kalkulator": Object.freeze({
-      "SzÃ¡zalÃ©kos vÃ¡ltozÃ¡s kalkulÃ¡tor | NÃ¶vekedÃ©s Ã©s csÃ¶kkenÃ©s": ["Percentage Change Calculator | Increase and Decrease", "Rechner fÃ¼r prozentuale VerÃ¤nderung | Anstieg und RÃ¼ckgang"],
-      "SzÃ¡zalÃ©kos vÃ¡ltozÃ¡s kalkulÃ¡tor nÃ¶vekedÃ©s Ã©s csÃ¶kkenÃ©s kiszÃ¡mÃ­tÃ¡sÃ¡hoz. HasonlÃ­ts Ã¶ssze rÃ©gi Ã©s Ãºj Ã©rtÃ©ket, lÃ¡sd a kÃ¼lÃ¶nbsÃ©get Ã©s a vÃ¡ltozÃ¡s irÃ¡nyÃ¡t.": ["Compare an original and a new value to see the difference, the percentage change and whether the value increased or decreased.", "Vergleiche Ausgangs- und Endwert. Sieh die Differenz und berechne, um wie viel Prozent der Wert gestiegen oder gesunken ist."],
-      "SzÃ¡mold ki, hÃ¡ny szÃ¡zalÃ©kkal nÅ‘tt vagy csÃ¶kkent egy Ã©rtÃ©k.": ["Calculate by what percentage a value increased or decreased.", "Berechne, um wie viel Prozent ein Wert gestiegen oder gesunken ist."],
-      "SzÃ¡mold ki kÃ©t Ã©rtÃ©k kÃ¶zÃ¶tti nÃ¶vekedÃ©st vagy csÃ¶kkenÃ©st szÃ¡zalÃ©kban.": ["Calculate the percentage increase or decrease between two values.", "Berechne den prozentualen Anstieg oder RÃ¼ckgang zwischen zwei Werten."],
-    }),
-    "borravalo-kalkulator": Object.freeze({}),
-    "arres-kalkulator": margin,
-    "haszonkulcs-kalkulator": markup,
-    "fedezeti-pont-kalkulator": breakEven,
-    "datum-hozzaadas-kivonas-kalkulator": dateAdd,
-    "eletkor-kalkulator": age,
-    "datum-kulonbseg-kalkulator": dateDifference,
-    "munkaido-kalkulator": workTime,
-    "munkanap-kalkulator": workdays,
-    "tulora-kalkulator": overtime,
-    "oraber-kalkulator": hourlyWage,
-    "rezsi-megosztas-kalkulator": utilitySplit,
-    "recept-adag-kalkulator": recipe,
-    "villanyfogyasztas-koltseg-kalkulator": electricityCost,
-    "vizfogyasztas-koltseg-kalkulator": waterCost,
-    "megtakaritasi-cel-kalkulator": savingsGoal,
-    "vesztartalek-kalkulator": emergencyReserve
-  });
-  const pages = Object.freeze(Object.keys(dictionaries));
-  const supported = Object.freeze(["hu", "en", "de"]);
-  const months = Object.freeze({
-    "januÃ¡r": 0, "februÃ¡r": 1, "mÃ¡rcius": 2, "Ã¡prilis": 3, "mÃ¡jus": 4, "jÃºnius": 5,
-    "jÃºlius": 6, "augusztus": 7, "szeptember": 8, "oktÃ³ber": 9, "november": 10, "december": 11
-  });
-  const weekdays = Object.freeze(["hÃ©tfÅ‘", "kedd", "szerda", "csÃ¼tÃ¶rtÃ¶k", "pÃ©ntek", "szombat", "vasÃ¡rnap"]);
-  function localizedDate(year, month, day, lang, options) {
-    const date = new Date(Date.UTC(year, month, day));
-    return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "de-DE", { timeZone: "UTC", ...options }).format(date);
-  }
-  function unitWord(amount, lang, unit) {
-    const singular = new Intl.PluralRules(lang).select(Number(amount.replace(/[\s,.]/gu, ""))) === "one";
-    const words = {
-      en: { day: ["day", "days"], week: ["week", "weeks"], month: ["month", "months"], year: ["year", "years"], hour: ["hour", "hours"], minute: ["minute", "minutes"] },
-      de: { day: ["Tag", "Tage"], week: ["Woche", "Wochen"], month: ["Monat", "Monate"], year: ["Jahr", "Jahre"], hour: ["Stunde", "Stunden"], minute: ["Minute", "Minuten"] }
-    };
-    return words[lang][unit][singular ? 0 : 1];
-  }
-  function translateDateValue(value, lang) {
-    const longDate = /^(\d{4})\.\s*([\p{L}]+)\s+(\d{1,2})\.?$/u.exec(value);
-    if (longDate && Object.prototype.hasOwnProperty.call(months, longDate[2].toLocaleLowerCase("hu-HU"))) {
-      return localizedDate(Number(longDate[1]), months[longDate[2].toLocaleLowerCase("hu-HU")], Number(longDate[3]), lang,
-        { day: "numeric", month: "long", year: "numeric" });
-    }
-    const numericDate = /^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?$/u.exec(value);
-    if (numericDate) return localizedDate(Number(numericDate[1]), Number(numericDate[2]) - 1, Number(numericDate[3]), lang,
-      { day: "2-digit", month: "2-digit", year: "numeric" });
-    const weekdayIndex = weekdays.indexOf(value.toLocaleLowerCase("hu-HU"));
-    if (weekdayIndex >= 0) {
-      const date = new Date(Date.UTC(2024, 0, 1 + weekdayIndex));
-      return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "de-DE", { weekday: "long", timeZone: "UTC" }).format(date);
-    }
-    return null;
-  }
-  function translate(page, value, lang) {
-    if (!["en", "de"].includes(lang) || !dictionaries[page]) return null;
-    const index = lang === "en" ? 0 : 1;
-    const dict = dictionaries[page];
-    if (Object.prototype.hasOwnProperty.call(dict, value)) return dict[value][index];
-    if (Object.prototype.hasOwnProperty.call(shared, value)) return shared[value][index];
-    const normalized = value.replace(/\s+/gu, " ").trim();
-    if (Object.prototype.hasOwnProperty.call(content, normalized)) return content[normalized][index];
-    if (["datum-hozzaadas-kivonas-kalkulator", "eletkor-kalkulator", "datum-kulonbseg-kalkulator", "munkaido-kalkulator", "munkanap-kalkulator", "tulora-kalkulator", "oraber-kalkulator", "villanyfogyasztas-koltseg-kalkulator", "vizfogyasztas-koltseg-kalkulator", "megtakaritasi-cel-kalkulator", "vesztartalek-kalkulator"].includes(page)) {
-      const date = translateDateValue(normalized, lang);
-      if (date) return date;
-      let match = /^(\d[\d\s.,]*)\s+nap$/u.exec(normalized);
-      if (match) return `${match[1]} ${unitWord(match[1], lang, "day")}`;
-      match = /^(\d[\d\s.,]*)\s+hÃ©t$/u.exec(normalized);
-      if (match) return `${match[1]} ${unitWord(match[1], lang, "week")}`;
-      match = /^(\d[\d\s.,]*)\s+hÃ³nap$/u.exec(normalized);
-      if (match) return `${match[1]} ${unitWord(match[1], lang, "month")}`;
-      match = /^(\d+)\s+Ã©v\s+(\d+)\s+hÃ³nap\s+(\d+)\s+nap$/u.exec(normalized);
-      if (match) return `${match[1]} ${unitWord(match[1], lang, "year")} ${match[2]} ${unitWord(match[2], lang, "month")} ${match[3]} ${unitWord(match[3], lang, "day")}`;
-      match = /^(\d+) nap a vÃ¡lasztott szÃ¡mÃ­tÃ¡s szerint\.$/u.exec(normalized);
-      if (match) return lang === "en" ? `${match[1]} ${unitWord(match[1], lang, "day")} using the selected counting method.` : `${match[1]} ${unitWord(match[1], lang, "day")} nach der gewÃ¤hlten ZÃ¤hlweise.`;
-      match = /^A zÃ¡rÃ³dÃ¡tum korÃ¡bbi a kezdÅ‘napnÃ¡l \((\d+) nap eltÃ©rÃ©s\)\.$/u.exec(normalized);
-      if (match) return lang === "en" ? `The end date is earlier than the start date (difference: ${match[1]} ${unitWord(match[1], lang, "day")}).` : `Das Enddatum liegt vor dem Startdatum (Abstand: ${match[1]} ${unitWord(match[1], lang, "day")}).`;
-      if (normalized === "Adj meg Ã©rvÃ©nyes dÃ¡tumot.") return lang === "en" ? "Enter a valid date." : "Gib ein gÃ¼ltiges Datum ein.";
-    }
-    if (page === "munkaido-kalkulator") {
-      const duration = /^(\d[\d\s.,]*)\s+Ã³ra\s+(\d+)\s+perc$/u.exec(normalized);
-      if (duration) return `${duration[1]} ${unitWord(duration[1], lang, "hour")} ${duration[2]} ${unitWord(duration[2], lang, "minute")}`;
-      const hours = /^(\d[\d\s.,]*)\s+Ã³ra$/u.exec(normalized);
-      if (hours) return `${hours[1]} ${unitWord(hours[1], lang, "hour")}`;
-    }
-    if (page === "tulora-kalkulator") {
-      const hourly = /^(\d[\d\s.,]*\s+Ft)\/Ã³ra$/u.exec(normalized);
-      if (hourly) return `${hourly[1]}/${lang === "en" ? "hour" : "Stunde"}`;
-    }
-    if (page === "oraber-kalkulator") {
-      const hourly = /^(\d[\d\s.,]*\s+Ft)\/Ã³ra$/u.exec(normalized);
-      if (hourly) return `${hourly[1]}/${lang === "en" ? "hour" : "Stunde"}`;
-    }
-    if (page === "villanyfogyasztas-koltseg-kalkulator") {
-      const energy = /^(\d[\d\s.,]*)\s+kWh$/u.exec(normalized);
-      if (energy) return `${energy[1]} kWh`;
-    }
-    if (page === "vizfogyasztas-koltseg-kalkulator") {
-      let match = /^(\d[\d\s.,]*)\s+liter$/u.exec(normalized);
-      if (match) {
-        const singular = new Intl.PluralRules(lang).select(Number(match[1].replace(/[\s,.]/gu, ""))) === "one";
-        return `${match[1]} ${lang === "en" ? (singular ? "litre" : "litres") : "Liter"}`;
-      }
-      match = /^(\d[\d\s.,]*)\s+mÂ³$/u.exec(normalized);
-      if (match) return `${match[1]} mÂ³`;
-    }
-    if (page === "recept-adag-kalkulator") {
-      let match = /^A\(z\) (\d+)\. sor formÃ¡tuma hibÃ¡s\.$/u.exec(normalized);
-      if (match) return lang === "en" ? `Line ${match[1]} has an invalid format.` : `Zeile ${match[1]} hat ein ungÃ¼ltiges Format.`;
-      match = /^(.+) mennyisÃ©ge: adj meg Ã©rvÃ©nyes szÃ¡mot\.$/u.exec(normalized);
-      if (match) return lang === "en" ? `${match[1]}: enter a valid amount.` : `${match[1]}: Gib eine gÃ¼ltige Menge ein.`;
-      match = /^(.+) mennyisÃ©ge: az Ã©rtÃ©k legyen nagyobb nullÃ¡nÃ¡l\.$/u.exec(normalized);
-      if (match) return lang === "en" ? `${match[1]}: the amount must be greater than zero.` : `${match[1]}: Die Menge muss grÃ¶ÃŸer als null sein.`;
-    }
-    if (page === "fedezeti-pont-kalkulator") {
-      const quantity = /^(\d[\d\s.,]*)\s+db$/u.exec(normalized);
-      if (quantity) return quantity[1] + (lang === "en" ? " units" : " StÃ¼ck");
-    }
-    if (page === "egysegar-kalkulator") {
-      const perUnit = /^([\d\s.,]+) Ft\/egysÃ©g$/u.exec(value);
-      if (perUnit) return perUnit[1] + (lang === "en" ? " HUF/unit" : " HUF/Einheit");
-      const match = /^(\d+)\. termÃ©k$/u.exec(value);
-      if (match) return match[1] + (lang === "en" ? ". product" : ". Produkt");
-      const priced = /^(:\s*[\d\s.,]+\s*Ft)(\s*\/ megadott egysÃ©g)(\s*â€“ legjobb Ã¡r)?$/u.exec(value);
-      if (priced) return priced[1] + (lang === "en" ? " / selected quantity" : " / Vergleichsmenge") +
-        (priced[3] ? (lang === "en" ? " â€“ best price" : " â€“ gÃ¼nstigster Preis") : "");
-    }
-    return null;
-  }
-  return { translate, pages, supported, dictionaries, shared, content };
-});
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíï­¼Ù:-jZ.¶›­–)Ş³Rò¢vÆö&ÂÖöGVÆR¢ğ¢†gVæ7F–öâ‡&ö÷BÂf7F÷'’’°¢'W6R7G&–7B#°¢6öç7B’Òf7F÷'’‚“°¢–b‡G—VöbÖöGVÆRÓÓÒ&ö&¦V7B"bbÖöGVÆRæW‡÷'G2’ÖöGVÆRæW‡÷'G2Ò“°¢–b‚&ö÷CòæFö7VÖVçBÇÂæWrU$Å6V&6…&×2‡&ö÷BæÆö6F–öâç6V&6‚’æ†2‚%õö¶%÷7FF–5öW‡÷'B"’’&WGW&ã°¢6öç7BFö7VÖVçBÒ&ö÷BæFö7VÖVçC°¢6öç7BÖ–âÒFö7VÖVçBçVW'•6VÆV7F÷"‚&Ö–å¶FF×6–×ÆRÖ6Æ5ÒÂÖ–å¶FFÖ&F6ƒÖ6Æ5ÒÂÖ–å¶FFÖ&F6ƒ"Ö6Æ5ÒÂÖ–å¶FFÖ&F6ƒ2Ö6Æ5ÒÂÖ–å¶FFÖ&F6ƒBÖ6Æ5ÒÂÖ–å¶FFÖ&F6ƒRÖ6Æ5Ò"“°¢–b‚Ö–â’&WGW&ã°¢6öç7BvRÒÖ–âæFF6WBç6–×ÆT6Æ2ÇÂÖ–âæFF6WBæ&F6ƒ6Æ2ÇÂÖ–âæFF6WBæ&F6ƒ$6Æ2ÇÂÖ–âæFF6WBæ&F6ƒ46Æ2ÇÂÖ–âæFF6WBæ&F6ƒD6Æ2ÇÂÖ–âæFF6WBæ&F6ƒT6Æ3°¢–b‚’çvW2æ–æ6ÇVFW2‡vR’’&WGW&ã° ¢6öç7B&V6÷&BÒæWrvV´Ö‚“°¢6öç7BÆæu&V6÷&G2ÒæWrvV´Ö‚“°¢6öç7BGG&–'WFU&V6÷&G2ÒæWrvV´Ö‚“°¢6öç7BÖWFFF6÷W&6W2ÒæWrÖ‚“°¢ÆWB6VÆV7FVBÒ&‡R#°¢ÆWB&VæFW&–ærÒfÇ6S° ¢gVæ7F–öâ&VæFW$ÖWFFF‚’°¢6öç7BG&ç6ÆFRÒfÇVRÓâ’çG&ç6ÆFR‡vRÂfÇVRÂ6VÆV7FVB’óòfÇVS°¢6öç7BÆö6Æ—¦RÒfÇVRÓâ°¢–b„'&’æ—4'&’‡fÇVR’’&WGW&âfÇVRæÖ†Æö6Æ—¦R“°¢–b‚fÇVRÇÂG—VöbfÇVRÓÒ&ö&¦V7B"’&WGW&âfÇVS°¢&WGW&âö&¦V7Bæg&öÔVçG&–W2„ö&¦V7BæVçG&–W2‡fÇVR’æÖ‚…¶¶W’Â—FVÕÒ’Óâ¶¶W’À¢¶W’ÓÓÒ&–äÆæwVvR"ò‡²‡S¢&‡RÔ…R"ÂVã¢&Vâ"ÂFS¢&FR"Ò•·6VÆV7FVEÒ ¢G—Vöb—FVÒÓÓÒ'7G&–ær"bb²&æÖR"Â&†VFÆ–æR"Â&FW67&—F–öâ"Â'FW‡B"Â&&÷WB%Òæ–æ6ÇVFW2†¶W’’òG&ç6ÆFR†—FVÒ’ ¢—FVÒbbG—Vöb—FVÒÓÓÒ&ö&¦V7B"òÆö6Æ—¦R†—FVÒ’¢—FVÕÒ’“°¢Ó°¢f÷"†6öç7BVÆVÖVçBöbFö7VÖVçBçVW'•6VÆV7F÷$ÆÂ‚wF—FÆRÆÖWF¶æÖSÒ&FW67&—F–öâ%ÒÆÖWF·&÷W'G“Ò&ös§F—FÆR%ÒÆÖWF·&÷W'G“Ò&ös¦FW67&—F–öâ%ÒÆÖWF¶æÖSÒ'Gv—GFW#§F—FÆR%ÒÆÖWF¶æÖSÒ'Gv—GFW#¦FW67&—F–öâ%ÒÇ67&—E·G—SÒ&Æ–6F–öâöÆB¶§6öâ%Òr’’°¢6öç7B—4ÖWFÒVÆVÖVçBçFtæÖRÓÓÒ$ÔUD#°¢–b‚ÖWFFF6÷W&6W2æ†2†VÆVÖVçB’’ÖWFFF6÷W&6W2ç6WB†VÆVÖVçBÂ—4ÖWFòVÆVÖVçBæ6öçFVçB¢VÆVÖVçBçFW‡D6öçFVçB“°¢6öç7B6÷W&6RÒÖWFFF6÷W&6W2ævWB†VÆVÖVçB“°¢–b†VÆVÖVçBçFtæÖRÓÒ%45$•B"’°¢–b†—4ÖWF’VÆVÖVçBæ6öçFVçBÒG&ç6ÆFR‡6÷W&6R“°¢VÇ6RVÆVÖVçBçFW‡D6öçFVçBÒG&ç6ÆFR‡6÷W&6R“°¢6öçF–çVS°¢Ğ¢G'’²VÆVÖVçBçFW‡D6öçFVçBÒ6VÆV7FVBÓÓÒ&‡R"ò6÷W&6R¢¥4ôâç7G&–æv–g’†Æö6Æ—¦R„¥4ôâç'6R‡6÷W&6R’’“²Ò6F6‚²ò¢&W6W'fR–çfÆ–B6÷W&6R¥4ôâf÷"F†R66†VÖVF—Bâ¢òĞ¢Ğ¢Ğ ¢gVæ7F–öâWFFTæöFR†æöFR’°¢òò&W6W'fR÷F–öâfÇVW2W6VB'’F†R6Æ7VÆF÷"â÷F–öç2v—F†÷WBâW‡Æ–6—@¢òòfÇVRFW&—fR—Bg&öÒF†V—"Æ&VÂæB×W7Bæ÷B&RG&ç6ÆFVB†W&Rà¢–b†æöFRç&VçDVÆVÖVçCòçFtæÖRÓÓÒ$õD”ôâ"bbæöFRç&VçDVÆVÖVçBæ†4GG&–'WFR‚'fÇVR"’’&WGW&ã°¢6öç7BfÇVRÒæöFRææöFUfÇVS°¢6öç7BÆ7BÒ&V6÷&BævWB†æöFR“°¢6öç7B6÷W&6RÒÆ7BbbÆ7Bç&VæFW&VBÓÓÒfÇVRòÆ7Bæ÷&–v–æÂ¢fÇVS°¢6öç7BÖF6‚Òõâ…Ç2¢’…µÇ5Å5Ò£ò’…Ç2¢’BòæW†V2‡6÷W&6R“°¢–b‚ÖF6‚ÇÂÖF6…³%Ò’&WGW&ã°¢6öç7BG&ç6ÆFVBÒ’çG&ç6ÆFR‡vRÂÖF6…³%ÒÂ6VÆV7FVB“°¢6öç7BF&vWBÒÖF6…³Ò²‡G&ç6ÆFVBÓÓÒçVÆÂòÖF6…³%Ò¢G&ç6ÆFVB’²ÖF6…³5Ó°¢–b‡F&vWBÓÒfÇVR’æöFRææöFUfÇVRÒF&vWC°¢–b‡G&ç6ÆFVBÓÒçVÆÂÇÂÆ7B’°¢&V6÷&Bç6WB†æöFRÂ²÷&–v–æÃ¢6÷W&6RÂ&VæFW&VC¢F&vWBÒ“°¢6öç7B&VçBÒæöFRç&VçDVÆVÖVçC°¢–b‚Ææu&V6÷&G2æ†2‡&VçB’’Ææu&V6÷&G2ç6WB‡&VçBÂ&VçBævWDGG&–'WFR‚&Æær"’“°¢–b‡G&ç6ÆFVBÓÒçVÆÂbb6VÆV7FVBÓÒ&‡R"’&VçBç6WDGG&–'WFR‚&Æær"Â6VÆV7FVB“°¢VÇ6R°¢6öç7B÷&–v–æÄÆærÒÆæu&V6÷&G2ævWB‡&VçB“°¢–b†÷&–v–æÄÆærÓÓÒçVÆÂ’&VçBç&VÖ÷fTGG&–'WFR‚&Æær"“°¢VÇ6R–b†÷&–v–æÄÆærÓÒVæFVf–æVB’&VçBç6WDGG&–'WFR‚&Æær"Â÷&–v–æÄÆær“°¢Ğ¢Ğ¢Ğ ¢gVæ7F–öâ&VæFW"‚’°¢–b‡&VæFW&–ær’&WGW&ã°¢&VæFW&–ærÒG'VS°¢G'’°¢&VæFW$ÖWFFF‚“°¢òò&öGV7BæÖW2&RW6W"FFÂWfVâ–bF†W’†VâFòÖF6‚T’‡&6Rà¢–b‡vRÓÓÒ&Vw—6Vv"Ö¶Æ·VÆF÷""’°¢Ö–âçVW'•6VÆV7F÷$ÆÂ‚"6¶Æ·VÆF÷"æWfW'–F’×&W7VÇBÆ’7G&öær"’æf÷$V6‚‚†æÖR’ÓâæÖRç6WDGG&–'WFR‚'G&ç6ÆFR"Â&æò"’“°¢Ğ¢–b‡vRÓÓÒ'&V6WBÖFrÖ¶Æ·VÆF÷""’°¢Ö–âçVW'•6VÆV7F÷$ÆÂ‚"7&V6—U&W7VÇB¦æ÷Bƒ¦f—'7BÖ6†–ÆB’7G&öær"’æf÷$V6‚‚†æÖR’ÓâæÖRç6WDGG&–'WFR‚'G&ç6ÆFR"Â&æò"’“°¢Ğ¢6öç7BæöFW2ÒµÓ°¢6öç7BvÆ¶W"ÒFö7VÖVçBæ7&VFUG&VUvÆ¶W"†Ö–âÂæöFTf–ÇFW"å4„õuõDU…B“°¢v†–ÆR‡vÆ¶W"ææW‡DæöFR‚’’æöFW2çW6‚‡vÆ¶W"æ7W'&VçDæöFR“°¢æöFW2æf÷$V6‚‚†æöFR’Óâ°¢–b‚æöFRç&VçDVÆVÖVçCòæ6Æ÷6W7B‚w67&—BÇ7G–ÆRÇFW‡F&VÇ&RÆ6öFRÅ¶6öçFVçFVF—F&ÆUÒÅ·G&ç6ÆFSÒ&æò%Òr’’WFFTæöFR†æöFR“°¢Ò“°¢Ö–âçVW'•6VÆV7F÷$ÆÂ‚u¶&–ÖÆ&VÅÒÅ·Æ6V†öÆFW%ÒÅ·F—FÆUÒr’æf÷$V6‚‚†VÆVÖVçB’Óâ°¢–b†VÆVÖVçBæ6Æ÷6W7B‚u¶6öçFVçFVF—F&ÆUÒÅ·G&ç6ÆFSÒ&æò%Òr’’&WGW&ã°¢ÆWBGG&–'WFW2ÒGG&–'WFU&V6÷&G2ævWB†VÆVÖVçB“°¢–b‚GG&–'WFW2’²GG&–'WFW2ÒæWrÖ‚“²GG&–'WFU&V6÷&G2ç6WB†VÆVÖVçBÂGG&–'WFW2“²Ğ¢f÷"†6öç7BæÖRöb²v&–ÖÆ&VÂrÂwÆ6V†öÆFW"rÂwF—FÆRuÒ’°¢–b‚VÆVÖVçBæ†4GG&–'WFR†æÖR’’6öçF–çVS°¢6öç7BfÇVRÒVÆVÖVçBævWDGG&–'WFR†æÖR’ÂÆ7BÒGG&–'WFW2ævWB†æÖR“°¢6öç7B÷&–v–æÂÒÆ7BbbÆ7Bç&VæFW&VBÓÓÒfÇVRòÆ7Bæ÷&–v–æÂ¢fÇVS°¢6öç7BG&ç6ÆFVBÒ’çG&ç6ÆFR‡vRÂ÷&–v–æÂÂ6VÆV7FVB“°¢6öç7B&VæFW&VBÒG&ç6ÆFVBÓÓÒçVÆÂò÷&–v–æÂ¢G&ç6ÆFVC°¢–b‡fÇVRÓÒ&VæFW&VB’VÆVÖVçBç6WDGG&–'WFR†æÖRÂ&VæFW&VB“°¢GG&–'WFW2ç6WB†æÖRÂ²÷&–v–æÂÂ&VæFW&VBÒ“°¢Ğ¢Ò“°¢Òf–æÆÇ’°¢&VæFW&–ærÒfÇ6S°¢Ğ¢Ğ ¢gVæ7F–öâ6WDÆæwVvR†æW‡B’°¢6VÆV7FVBÒ’ç7W÷'FVBæ–æ6ÇVFW2†æW‡B’òæW‡B¢&‡R#°¢&VæFW"‚“°¢Ğ¢Fö7VÖVçBæFDWfVçDÆ—7FVæW"‚&¶#¦ÆæwVvRÖ6†ævVB"Â†R’Óâ6WDÆæwVvR†RæFWF–ÃòæÆæwVvRÇÂ&‡R"’“°¢6WDÆæwVvR‡&ö÷Bä´%õ4•DUôÄäuTtSòævWB‚’ÇÂ&‡R"“°¢6öç7Bö'6W'fW"ÒæWr×WFF–öäö'6W'fW"‚†Æ—7B’Óâ°¢–b‚&VæFW&–ærbbÆ—7Bç6öÖR‚†—FVÒ’Óâ—FVÒçG—RÓÓÒ&6†–ÆDÆ—7B"ÇÂ—FVÒçG—RÓÓÒ&6†&7FW$FF"’’&VæFW"‚“°¢Ò“°¢ö'6W'fW"æö'6W'fR†Ö–âÂ²7V'G&VS¢G'VRÂ6†–ÆDÆ—7C¢G'VRÂ6†&7FW$FF¢G'VRÒ“°§Ò’‡G—Vöbv–æF÷rÓÓÒ'VæFVf–æVB"òçVÆÂ¢v–æF÷rÂgVæ7F–öâ‚’°¢'W6R7G&–7B#°¢6öç7B6†&VBÒö&¦V7Bæg&VW¦R‡°¢%7¬:Ü:×L:2#¢²$6Æ7VÆFR"Â$&W&V6†æVâ%ÒÀ¢,9g77¦V†6öæÌ:×L:2#¢²$6ö×&R"Â%fW&vÆV–6†Vâ%ÒÀ¢%:–ÆF#¢²$W†×ÆR"Â$&V—7–VÂ%ÒÀ¢$w–¶÷&’†–,:²#¢²$6öÖÖöâÖ—7F¶W2"Â$Œ:GVf–vRfV†ÆW"%ÒÀ¢$w–¶÷&’¼:—&L:—6V²#¢²$g&WVVçFÇ’6¶VBVW7F–öç2"Â$Œ:GVf–vRg&vVâ%ÒÀ¢$¶76öÌ;6L;2¶Æ·VÌ:F÷&ö²#¢²%&VÆFVB6Æ7VÆF÷'2"Â%fW'væGFR&V6†æW"%ÒÀ¢,8&¶VGfW¦Ü:–ç’¶Æ·VÌ:F÷"#¢²$F—66÷VçB6Æ7VÆF÷""Â%&&GG&V6†æW"%ÒÀ¢$Vw—<:–|:"¶Æ·VÌ:F÷"#¢²%Væ—B&–6R6Æ7VÆF÷""Â$w'VæG&V—7&V6†æW"%ÒÀ¢,8FÆr¶Æ·VÌ:F÷"#¢²$fW&vR6Æ7VÆF÷""Â$GW&6‡66†æ—GG7&V6†æW"%ÒÀ¢%7¬:¦Ì:–²¶Æ·VÌ:F÷"#¢²%W&6VçFvR6Æ7VÆF÷""Â%&÷¦VçG&V6†æW"%ÒÀ¢,8d¶Æ·VÌ:F÷"#¢²%dB6Æ7VÆF÷""Â$ÖV‡'vW'G7FWVW"Õ&V6†æW"%ÒÀ¢,8',:—2¶Æ·VÌ:F÷"#¢²$Ö&v–â6Æ7VÆF÷""Â$†æFVÇ77ææVâÕ&V6†æW"%ÒÀ¢$†7¦öæ·VÆ72¶Æ·VÌ:F÷"#¢²$Ö&·W6Æ7VÆF÷""Â$Vg66†Æw7&V6†æW"%ÒÀ¢$†—FVÆW7<:–r:—27¬:Ü:×L:6’¶÷&Ì:Fö²#¢²%&VÆ–&–Æ—G’æB6Æ7VÆF–öâÆ–Ö—FF–öç2"Â%fW&Ì:G76Æ–6†¶V—BVæB&W&V6†çVæw6w&Vç¦Vâ%ÒÀ¢$Ö÷'§6ÖVì;Â#¢²$'&VF7'VÖ"æf–vF–öâ"Â$'&÷F·,;ÆÖVÆæf–vF–öâ%ÒÀ¢$lYöÆFÂ#¢²$†öÖR"Â%7F'G6V—FR%ÒÀ¢$Ö–æFVææö²#¢²$WfW'–F’Æ–fR"Â$ÆÇFr%ÒÀ¢%7¬:Ü:×L:6’Ü;6G7¦W'Fâ#¢²$6Æ7VÆF–öâÖWF†öFöÆöw’"Â$&W&V6†çVæw6ÖWF†öF–²%Ğ¢Ò“°¢6öç7BF—66÷VçBÒö&¦V7Bæg&VW¦R‡°¢,8&¶VGfW¦Ü:–ç’¶Æ·VÌ:F÷"Â¶6œ;72:":—2ÖVwF¶,:×L:2#¢°¢$F—66÷VçB6Æ7VÆF÷"Â6ÆR&–6RæB6f–æw2"À¢%&&GG&V6†æW"ÂævV&÷G7&V—2VæBW'7&æ—2 ¢ÒÀ¢,8&¶VGfW¦Ü:–ç’¶Æ·VÌ:F÷"¶6œ;72:&†÷£¢FBÖVr¢W&VFWF’:&B:—2¶VGfW¦Ü:–ç’7¬:¦Ì:–¼:BÂÖ¦BÌ:6Bf—¦WFVæLY;g77¦VvWB:—2ÖVwF¶,:×L:7Bâ#¢°¢$F—66÷VçB6Æ7VÆF÷"f÷"6ÆR&–6W3¢VçFW"F†R÷&–v–æÂ&–6RæBF—66÷VçBW&6VçFvRFò6VRF†RÖ÷VçBFò’æB†÷r×V6‚–÷R6fRâ"À¢%&&GG&V6†æW"l;Ç"ævV&÷G7&V—6S¢v–"FVâW'7,;ÆævÆ–6†Vâ&V—2VæBFVâ&&GG6G¢V–âVæB6–V‚Âv–Rf–VÂGR¦†Ç7BVæB7'7Bâ ¢ÒÀ¢%7¬:ÖöÆB¶’¢¶6œ;72:&BÂ¶VGfW¦Ü:–ç—B:—2ÖVwF¶,:×L:7Bâ#¢°¢$6Æ7VÆFRF†R6ÆR&–6RÂF—66÷VçBæBÖ÷VçB6fVBâ"À¢$&W&V6†æRFVâævV&÷G7&V—2ÂFVâ&&GBVæBF–RW'7&æ—2â ¢ÒÀ¢%L;f&&Ì:—7<Y2¶VGfW¦Ü:–ç’Ò:—2·Wöæ¶Æ·VÌ:F÷"#¢°¢%7F6¶VBF—66÷VçBæB6÷Wöâ6Æ7VÆF÷""Â%&V6†æW"l;Ç"VfV–ææFW&föÆvVæFR&&GFRVæBwWG66†V–æR ¢ÒÀ¢$Vw–Ü:2WL:æ’7¬:¦Ì:–¶÷2¶VGfW¦Ü:–ç—BÂf—‚·WöçB:—2Ö†–Ü:Æ—2¶VGfW¦Ü:–ç–’¶÷&Ì:F÷B¶W¦VÂâ#¢°¢$Ç’6öç6V7WF—fRW&6VçFvRF—66÷VçG2Âf—†VB6÷WöâæBâ÷F–öæÂ6öâF†RF÷FÂF—66÷VçBâ"À¢$&W,;Æ6·6–6‡F–wBVfV–ææFW&föÆvVæFR&÷¦VçGVÆR&&GFRÂV–æVâfW7FVâwWG66†V–âVæBV–æR÷F–öæÆRö&W&w&Vç¦Rl;Ç"F–RvW6×FW&Ü:L9ö–wVærâ ¢ÒÀ¢$W&VFWF’:"„gB’#¢²$÷&–v–æÂ&–6R„…Tb’"Â%W'7,;ÆævÆ–6†W"&V—2„…Tb’%ÒÀ¢$VÇ<Y¶VGfW¦Ü:–ç’‚R’#¢²$f—'7BF—66÷VçB‚R’"Â$W'7FW"&&GB‚R’%ÒÀ¢$Ü:6öF–²¶VGfW¦Ü:–ç’‚R’#¢²%6V6öæBF—66÷VçB‚R’"Â%§vV—FW"&&GB‚R’%ÒÀ¢$f—‚·Wöâ„gB’#¢²$f—†VB6÷Wöâ„…Tb’"Â$fW7FW"wWG66†V–â„…Tb’%ÒÀ¢$Ö†–×VÒ;g77¦W2¶VGfW¦Ü:–ç’„gBÂÒæ–æ72’#¢°¢$Ö†–×VÒF÷FÂF—66÷VçB„…TbÂÒæòÆ–Ö—B’"Â$Ö†–ÖÆW"vW6×G&&GB„…TbÂÒVæ&Vw&Vç§B’ ¢ÒÀ¢%l:–w<Y:"#¢²$f–æÂ&–6R"Â$VæG&V—2%ÒÀ¢%FVÆ¦W2ÖVwF¶,:×L:2#¢²%F÷FÂ6f–æw2"Â$vW6×FW'7&æ—2%ÒÀ¢%L:–ç–ÆVvW2¶VGfW¦Ü:–ç’#¢²$VffV7F—fRF—66÷VçB"Â$VffV·F—fW"&&GB%ÒÀ¢$¶6œ;72:":—2ÖVwF¶,:×L:2¶—7¬:Ü:×L:6#¢°¢$6Æ7VÆFR6ÆR&–6W2æB6f–æw2"Â$ævV&÷G7&V—2VæBW'7&æ—2&W&V6†æVâ ¢ÒÀ¢$¼:—ÆWB#¢²%F†Rf÷&×VÆ"Â$F–Rf÷&ÖVÂ%ÒÀ¢$Vw–Ü:2WL:æ’¶VGfW¦Ü:–ç–V²#¢°¢$6öç6V7WF—fRF—66÷VçG2"Â$VfV–ææFW&föÆvVæFR&&GFR ¢ÒÀ¢$Öœ:—'BæVÒVw—7¦W,[Vâ;g77¦VL;6Fæ²¶VGfW¦Ü:–ç–V³ò#¢°¢%v‡’&VâwB6öç6V7WF—fRF—66÷VçG26–×Ç’FFVBFövWF†W#ò"À¢%v'VÒvW&FVâVfV–ææFW&föÆvVæFR&&GFRæ–6‡BV–æf6‚FF–W'Cò ¢ÒÀ¢#R¶VGfW¦Ü:–ç–ì:–ÂÖ’L;g'L:–æ–³ò#¢°¢%v†B†Vç2v—F‚RF—66÷VçCò"Â%v276–W'B&V’R&&GCò ¢ÒÀ¢,8&VÖVÌ:—7B—27¬:ÖöÃò#¢°¢$FöW2—B6Æ7VÆFR&–6R–æ7&V6W2Föóò"Â$&W&V6†æWBFW"&V6†æW"V6‚&V—6W&Œ;f‡VævVãò ¢ÒÀ¢$·WöææÂVwœ;ÇGB†öw–â7¬:ÖöÆ¦³ò#¢°¢$†÷rFò’6öÖ&–æR—Bv—F‚6÷Wöãò"Â%v–R&V6†æR–6‚Ö—BV–æVÒ§W<:GG¦Æ–6†VâwWG66†V–ãò ¢ÒÀ¢,8l8×Bf–w–VÆVÖ&RfW7¦“ò#¢°¢$FöW2—B66÷VçBf÷"dCò"Â%v—&BF–RÖV‡'vW'G7FWVW"&W,;Æ6·6–6‡F–wCò ¢ÒÀ¢$¼:—B¶VGfW¦Ü:–ç’æVÒVw—7¦W,[Vâ;g77¦VL;6F–²#¢°¢%GvòF—66÷VçG2Fòæ÷B6–×Ç’FBW"Â%§vV’&&GFRvW&FVâæ–6‡BV–æf6‚FF–W'B ¢ÒÀ¢$¶VGfW¦Ü:–ç–†ÆÖ÷¬:2FW7§B#¢°¢%7F6¶VBF—66÷VçBFW7B"Â%FW7Bl;Ç"¶öÖ&–æ–W'FR&&GFR ¢ÒÀ¢%L:–ç–ÆVvW2;g77¦¶VGfW¦Ü:–ç’#¢°¢$VffV7F—fRF÷FÂF—66÷VçB"Â%FG<:F6†Æ–6†W"vW6×G&&GB ¢Ğ¢Ò“°¢6öç7BVæ—BÒö&¦V7Bæg&VW¦R‡°¢$Vw—<:–|:"¶Æ·VÌ:F÷"Â¶—7¦W&VÌ:—6V²;g77¦V†6öæÌ:×L:6#¢°¢%Væ—B&–6R6Æ7VÆF÷"Â6ö×&R6²6—¦W2"Â$w'VæG&V—7&V6†æW"Â6·Væw6w,;l9öVâfW&vÆV–6†Vâ ¢ÒÀ¢$Vw—<:–|:"¶Æ·VÌ:F÷"VÇL:—,Y:,;¢:—2¶—7¦W&VÌ:—<[FW&Ü:–¶V¶†W¢â†6öæÌ:×G6B;g77¦RÂÖVÇ––²¬:æÆB¶W,;ÆÂ¶WfW6V&&R¶–Æöw&ÖÖöæ¼:–çBfw’Æ—FW&Væ¼:–çBâ#¢°¢%Væ—B&–6R6Æ7VÆF÷"f÷"&öGV7G2v—F‚F–ffW&VçB&–6W2æB6²6—¦W2â6ö×&Rv†–6‚öffW"6÷7G2ÆW72W"¶–Æöw&Ò÷"Æ—G&Râ"À¢$w'VæG&V—7&V6†æW"l;Ç"&öGV·FRÖ—BVçFW'66†–VFÆ–6†Vâ&V—6VâVæB6·Væw6w,;l9öVââfW&vÆV–6†RÂvVÆ6†W2ævV&÷B&ò¶–Æöw&ÖÒöFW"Æ—FW"|;Æç7F–vW"—7Bâ ¢ÒÀ¢$†6öæÌ:×G6B;g77¦RFW&Ü:–¶V²Vw—<:–|:,:B¶—7¦W&VÌ:—2Æ¬:ââ#¢°¢$6ö×&RVæ—B&–6W2f÷"&öGV7G26öÆB–âF–ffW&VçB6²6—¦W2â"À¢%fW&vÆV–6†Rw'VæG&V—6Rföâ&öGV·FVâÖ—BVçFW'66†–VFÆ–6†Vâ6·Væw6w,;l9öVââ ¢ÒÀ¢$Vw—<:–|:"Ü;g77¦V†6öæÌ:×L;2RFW&Ü:–¶†W¢#¢°¢%Væ—B&–6R6ö×&—6öâf÷"WFòR&öGV7G2"Â$w'VæG&V—7fW&vÆV–6‚l;Ç"&—2§RR&öGV·FR ¢ÒÀ¢$¼;ÆÌ;fæ,;g¬Y¶—7¦W&VÌ:—6V¶WB¼;g¬;g2Vw—<:–w&RfWL:×BÂÖ¦B&æw6÷&öÆ¦¢¬:æÆFö¶Bâ#¢°¢$6öçfW'G26²6—¦W2Fò6†&VBVæ—BÂF†Vâ&æ·2F†RöffW'2'’Væ—B&–6Râ"À¢%&V6†æWBVçFW'66†–VFÆ–6†R6·Væw6w,;l9öVâVbV–æRvVÖV–ç6ÖRV–æ†V—BVÒVæB÷&FæWBF–RævV&÷FRæ6‚w'VæG&V—2â ¢ÒÀ¢$ÖVvæWfW¬:—2#¢²%&öGV7BæÖR"Â%&öGV·FæÖR%ÒÀ¢,8"„gB’#¢²%&–6R„…Tb’"Â%&V—2„…Tb’%ÒÀ¢$ÖVæç–—<:–r#¢²%VçF—G’"Â$ÖVævR%ÒÀ¢$Vw—<:–w&RfWL:×L:—2#¢²$6ö×&—6öâVçF—G’"Â%fW&vÆV–6‡6ÖVævR%ÒÀ¢$F¢ÖVrÆVvÌ:&"Vw’†7¦ì:Æ†L;2FW&Ü:–¶WBâ#¢°¢$VçFW"BÆV7BöæR&öGV7Bv—F‚fÆ–B&–6RæBVçF—G’â"À¢$v–"Ö–æFW7FVç2V–â&öGV·BÖ—B|;ÆÇF–vVÒ&V—2VæB|;ÆÇF–vW"ÖVævRV–ââ ¢ÒÀ¢$†6öæÌ:×G6B;g77¦R¼;ÆÌ;fæ,;g¬Y¶—7¦W&VÌ:—6V¶WB#¢°¢$6ö×&RF–ffW&VçB6²6—¦W2"Â%fW&vÆV–6†RVçFW'66†–VFÆ–6†R6·Væw6w,;l9öVâ ¢ÒÀ¢$†öw–â7¬:ÖöÃò#¢²$†÷r—2—B6Æ7VÆFVCò"Â%v–Rv—&BvW&V6†æWCò%ÒÀ¢%:–ÆF¢¼:—B¼:l:’;g77¦V†6öæÌ:×L:6#¢°¢$W†×ÆS¢6ö×&–ærGvò6·2öb6öffVR"Â$&V—7–VÃ¢§vV’¶ffVW6·VævVâfW&vÆV–6†Vâ ¢ÒÀ¢$¢öÆ7<;6&"Vw—<:–|:"æVÒÖ–æF–r¦ö&"l:—FVÂ#¢°¢$Æ÷vW"Væ—B&–6R—2æ÷BÇv—2&WGFW"fÇVR"À¢$V–âæ–VG&–vW&W"w'VæG&V—2—7Bæ–6‡B–ÖÖW"FW"&W76W&R¶Vb ¢ÒÀ¢$†öw–âÆW7¢;g77¦V†6öæÌ:×F†L;2¢VÇL:—,Y¶—7¦W&VÌ:—3ò#¢°¢$†÷r6âF–ffW&VçB6²6—¦W2&R6ö×&VCò"À¢%v–RÆ76Vâ6–6‚VçFW'66†–VFÆ–6†R6·Væw6w,;l9öVâfW&vÆV–6†Vãò ¢Ğ¢Ò“°¢6öç7BfW&vRÒö&¦V7Bæg&VW¦R‡°¢$Œ:&öÒ:FÆvf§FÂVw’†VÇ–Vâ#¢°¢%F‡&VRG—W2öbfW&vW2–âöæRÆ6R"Â$G&V’Ö—GFVÇvW'FRâV–æVÒ÷'B ¢ÒÀ¢,8FÆr¶Æ·VÌ:F÷"(	27¬:×Fæ’Â<;¦Ç–÷¦÷GB:—2Ü:—'Fæ’:FÆr#¢°¢$fW&vR6Æ7VÆF÷"(	2&—F†ÖWF–2ÂvV–v‡FVBæBvVöÖWG&–2ÖVç2"À¢$GW&6‡66†æ—GG7&V6†æW"(	2&—F†ÖWF—66†W2ÂvWv–6‡FWFW2VæBvVöÖWG&—66†W2Ö—GFVÂ ¢ÒÀ¢%7¬:×Fæ’Â<;¦Ç–÷¦÷GB:—2Ü:—'Fæ’:FÆrVw’†VÇ–Vââ7¬:ÖöÆ¢7¬:ÖÆ—7L:,;6ÂÂ<;¦Ç–ö¶¶Âfw’÷¦—L:×bì;gfV¶VL:—6’L:–ç–W¬Y¶¶VÂÂÖVFœ:ææÂ:—2VÆÆVìY'¬YFFö¶¶Ââ#¢°¢$&—F†ÖWF–2ÂvV–v‡FVBæBvVöÖWG&–2ÖVç2–âöæRÆ6Râ6Æ7VÆFRg&öÒÆ—7BöbçVÖ&W'2ÂvV–v‡G2÷"÷6—F—fRw&÷wF‚f7F÷'2Âv—F‚F†RÖVF–âæB7W÷'F–ær7FF—7F–72â"À¢$&—F†ÖWF—66†W2ÂvWv–6‡FWFW2VæBvVöÖWG&—66†W2Ö—GFVÂâV–æVÒ÷'Bâ&V6†æRÖ—B¦†ÆVæÆ—7FVâÂvWv–6‡FVâöFW"÷6—F—fVâv6‡7GV×6f·F÷&Vâ(	2–æ¶ÇW6—fRÖVF–âVæB¶öçG&öÆÇvW'FVââ ¢ÒÀ¢,8FÆr¶Æ·VÌ:F÷"¼;g§öçB#¢²$fW&vR6Æ7VÆF÷"‡V""Â$Ö—GFVÇvW'BÕ&V6†æW"%ÒÀ¢%7¬:×Fæ’Â<;¦Ç–÷¦÷GB:—2Ü:—'Fæ’:FÆr7¬:Ü:×L:6Vw’¼;g¬;g2W7¦¼;g¦&Vââ#¢°¢$6Æ7VÆFR&—F†ÖWF–2ÂvV–v‡FVBæBvVöÖWG&–2ÖVç2–âöæRFööÂâ"À¢$&W&V6†æR&—F†ÖWF—66†RÂvWv–6‡FWFRVæBvVöÖWG&—66†RÖ—GFVÇvW'FR–âV–æVÒvVÖV–ç6ÖVâFööÂâ ¢ÒÀ¢%l:Æ7¦B¶’ÂÖ–Ç–Vâ:FÆv÷B7¦W&WFì:–Â7¬:ÖöÆæ’â¢W7¦¼;g¢¢Vw—7¦W,[7¬:ÖÆ—7L:BÂ¢VÇL:—,Y<;¦Ç–ö¶B:—2÷¦—L:×bì;gfV¶VL:—6’L:–ç–W¬Y¶WB¼;ÆÌ;fâ¶W¦VÆ’â#¢°¢$6†ö÷6Rv†–6‚G—RöbfW&vR–÷RvçBâF†R6Æ7VÆF÷"†æFÆW2çVÖ&W"Æ—7G2ÂvV–v‡FVBfÇVW2æB÷6—F—fRw&÷wF‚f7F÷'26W&FVÇ’â"À¢%|:F†ÆRF–R'BFW2Ö—GFVÇvW'G2âFW"&V6†æW"fW&&&V—FWB¦†ÆVæÆ—7FVâÂvWv–6‡FWFRvW'FRVæB÷6—F—fRv6‡7GV×6f·F÷&VâvWG&VæçBâ ¢ÒÀ¢,8FÆw7¬:Ü:×L:2#¢²$fW&vR6Æ7VÆF–öâ"Â$Ö—GFVÇvW'F&W&V6†çVær%ÒÀ¢$7¬:Öö¶BöçF÷7fW77¬YfVÂÂ7¬;6¼;g§¦VÂfw’6÷'L;g,:—76VÂl:Æ7¦BVÂâF—¦VFW7fW77¬Y†7¦ì:Æ†L;2â#¢°¢%6W&FRçVÖ&W'2v—F‚6VÖ–6öÆöç2Â76W2÷"æWvÆ–æW2âFV6–ÖÂ6öÖÖ2&R7W÷'FVBâ"À¢%G&VææR¦†ÆVâÖ—B6VÖ–¶öÆöâÂÆVW'¦V–6†VâöFW"¦V–ÆVçVÖ''V6‚âFW¦–ÖÆ¶öÖÖ2vW&FVâVçFW'7L;ÇG§Bâ ¢ÒÀ¢%7¬:Ü:×L:6’Ü;6B#¢²$6Æ7VÆF–öâÖöFR"Â$&W&V6†çVæw6'B%ÒÀ¢%7¬:×Fæ’:FÆr²ÖVFœ:â#¢²$&—F†ÖWF–2ÖVâ²ÖVF–â"Â$&—F†ÖWF—66†W2Ö—GFVÂ²ÖVF–â%ÒÀ¢%<;¦Ç–÷¦÷GB:FÆr#¢²%vV–v‡FVBÖVâ"Â$vWv–6‡FWFW2Ö—GFVÂ%ÒÀ¢$Ü:—'Fæ’:FÆr#¢²$vVöÖWG&–2ÖVâ"Â$vVöÖWG&—66†W2Ö—GFVÂ%ÒÀ¢,8—'L:–¶V²#¢²%fÇVW2"Â%vW'FR%ÒÀ¢%<;¦Ç–ö²#¢²%vV–v‡G2"Â$vWv–6‡FR%ÒÀ¢%÷¦—L:×b:—'L:–¶V²fw’ì;gfV¶VL:—6’L:–ç–W¬Y²#¢°¢%÷6—F—fRfÇVW2÷"w&÷wF‚f7F÷'2"Â%÷6—F—fRvW'FRöFW"v6‡7GV×6f·F÷&Vâ ¢ÒÀ¢$¦öæ÷2¦VÆVçLY<:–|[:—'L:–¶V¶†W¢â¢W&VFÜ:–ç’ÖVÆÆWGBÖVFœ:çBÂ;g77¦VvWB:—2VÆV×7¬:Ö÷B—2×WFGVæ²â#¢°¢$f÷"WVÆÇ’–×÷'FçBfÇVW2âF†R&W7VÇBÇ6ò–æ6ÇVFW2F†RÖVF–âÂ7VÒæB6÷VçBâ"À¢$l;Ç"vÆV–6‚vWv–6‡FWFRvW'FRâF2W&vV&æ—2VçFŒ:FÇB\9öW&FVÒÖVF–âÂ7VÖÖRVæBç¦†Ââ ¢ÒÀ¢$Ö–æFVâ:—'L:–¶†W¢Vw–æ¦öâ÷¬:Ö6œ;6âVw’æVÒæVvL:×b<;¦Ç’F'F÷§¦öââ#¢°¢$v—fRV6‚fÇVRæöææVvF—fRvV–v‡B–âF†R6ÖR÷6—F–öââ"À¢$¦VFW"vW'B&Vì;gF–wBV–âæ–6‡FæVvF—fW2vWv–6‡BâFW'6VÆ&Vâ÷6—F–öââ ¢ÒÀ¢$Ü:—'Fæ’:FÆv†÷¢Ö–æFVâ:—'L:–¶æV²÷¦—L:×fæ²¶VÆÂÆVææ–Râ³RR:–ÆL:VÂÃRÂ(‰#2RVF–rÃ“râ#¢°¢$ÆÂfÇVW2×W7B&R÷6—F—fRf÷"F†RvVöÖWG&–2ÖVââf÷"W†×ÆRÂ³RR—2ãRæB(‰#2R—2ã“râ"À¢$l;Ç"F2vVöÖWG&—66†RÖ—GFVÂÜ;Ç76VâÆÆRvW'FR÷6—F—b6V–ââ&V—7–VÇ7vV—6RVçG7&–6‡B³RRFVÒf·F÷"ÃRVæB(‰#2RFVÒf·F÷"Ã“râ ¢ÒÀ¢$ÖVv,:×¦†L;7<:v’ÖVv¦Vw—¬:—3¢#¢°¢%&VÆ–&–Æ—G’æ÷FS¢"Â$†–çvV—2§W"§WfW&Ì:G76–v¶V—C¢ ¢ÒÀ¢%7¬:×Fæ’:FÆs¢#¢²$&—F†ÖWF–2ÖVã¢"Â$&—F†ÖWF—66†W2Ö—GFVÃ¢%ÒÀ¢%<;¦Ç–÷¦÷GB:FÆs¢#¢²%vV–v‡FVBÖVã¢"Â$vWv–6‡FWFW2Ö—GFVÃ¢%ÒÀ¢$Ü:—'Fæ’:FÆs¢#¢²$vVöÖWG&–2ÖVã¢"Â$vVöÖWG&—66†W2Ö—GFVÃ¢%ÒÀ¢$ÖVFœ:ã¢#¢²$ÖVF–ã¢"Â$ÖVF–ã¢%ÒÀ¢,9g77¦Vs¢#¢²%7VÓ¢"Â%7VÖÖS¢%ÒÀ¢$VÆV×7¬:Ó¢#¢²$6÷VçC¢"Â$ç¦†Ã¢%ÒÀ¢%<;¦Ç–ö²;g77¦VvS¢#¢²%7VÒöbvV–v‡G3¢"Â%7VÖÖRFW"vWv–6‡FS¢%ÒÀ¢$F¢ÖVrÆVvÌ:&"Vw’:—'l:–ç–W27¬:Ö÷Bâ¢:—'L:–¶V¶WBöçF÷7fW77¬YfVÂÂ7¬;6¼;g§¦VÂfw’6÷'L;g,:—76VÂl:Æ7¦BVÂâ#¢°¢$VçFW"BÆV7BöæRfÆ–BçVÖ&W"â6W&FRfÇVW2v—F‚6VÖ–6öÆöç2Â76W2÷"æWvÆ–æW2â"À¢$v–"Ö–æFW7FVç2V–æR|;ÆÇF–vR¦†ÂV–ââG&VææRF–RvW'FRÖ—B6VÖ–¶öÆöâÂÆVW'¦V–6†VâöFW"¦V–ÆVçVÖ''V6‚â ¢ÒÀ¢$F¢ÖVr:—'l:–ç–W2:—'L:–¶V¶WB<;¦Ç–÷¦÷GB:FÆv†÷¢â#¢°¢$VçFW"fÆ–BfÇVW2f÷"F†RvV–v‡FVBÖVââ"À¢$v–"|;ÆÇF–vRvW'FRl;Ç"F2vWv–6‡FWFRÖ—GFVÂV–ââ ¢ÒÀ¢$Ö–æFVâ:—'L:–¶†W¢öçF÷6âVw’æVÒæVvL:×b<;¦Ç’F'F÷§¦öââ#¢°¢$V6‚fÇVR×W7B†fRW†7FÇ’öæRæöææVvF—fRvV–v‡Bâ"À¢$¦VFW"vW'B×W72vVæRV–âæ–6‡FæVvF—fW2vWv–6‡B†&Vââ ¢ÒÀ¢$<;¦Ç–ö²;g77¦VvRÆVw–Vâæw–ö&"çVÆÌ:ì:Ââ#¢°¢%F†R7VÒöbvV–v‡G2×W7B&Rw&VFW"F†â¦W&òâ"À¢$F–R7VÖÖRFW"vWv–6‡FR×W72w,;l9öW"Ç2çVÆÂ6V–ââ ¢ÒÀ¢$Ü:—'Fæ’:FÆv†÷¢Ö–æFVâÖVvF÷GB:—'L:–¶æV²÷¦—L:×b7¬:Öæ²¶VÆÂÆVææ–Râ#¢°¢$ÆÂfÇVW2×W7B&R÷6—F—fRçVÖ&W'2f÷"F†RvVöÖWG&–2ÖVââ"À¢$l;Ç"F2vVöÖWG&—66†RÖ—GFVÂÜ;Ç76VâÆÆRvW'FR÷6—F—fR¦†ÆVâ6V–ââ ¢ÒÀ¢$Œ:&öÒ¼;ÆÌ;fæ,;g¬Y:FÆrÂŒ:&öÒ¼;ÆÌ;fæ,;g¬Y¼:—&L:—2#¢°¢%F‡&VRG—W2öbfW&vW2ÂF‡&VRF–ffW&VçBVW7F–öç2"À¢$G&V’Ö—GFVÇvW'FRÂG&V’VçFW'66†–VFÆ–6†Rg&vW7FVÆÇVævVâ ¢ÒÀ¢$Ö–¶÷"l:–Ç&WfW¦WLY¢Vw—7¦W,[:FÆsò#¢°¢%v†Vâ6âF†R6–×ÆRÖVâ&RÖ—6ÆVF–æsò"À¢%væâ¶æâFW"V–æf6†RGW&6‡66†æ—GB—'&Vl;Æ‡&VæB6V–ãò ¢ÒÀ¢$Ö–¶÷"†7¦ì:Æ¦²7¬:×Fæ’:FÆv÷Cò#¢°¢%v†Vâ6†÷VÆB’W6RF†R&—F†ÖWF–2ÖVãò"À¢%væâ6öÆÇFR–6‚F2&—F†ÖWF—66†RÖ—GFVÂfW'vVæFVãò ¢ÒÀ¢$Ö–¶÷"¶VÆÂ<;¦Ç–÷¦÷GB:FÆsò#¢°¢%v†VâFò’æVVBvV–v‡FVBÖVãò"À¢%væâ'&V6†R–6‚V–âvWv–6‡FWFW2Ö—GFVÃò ¢ÒÀ¢$Ö–¶÷"¦ö&"Ü:—'Fæ’:FÆsò#¢°¢%v†Vâ—2vVöÖWG&–2ÖVâ&WGFW#ò"À¢%væâ—7BF2vVöÖWG&—66†RÖ—GFVÂvVV–væWFW#ò ¢ÒÀ¢$Öœ:—'B×WFBÖVFœ:çB—27¬:×Fæ’Ü;6Cò#¢°¢%v‡’FöW2&—F†ÖWF–2ÖöFRÇ6ò6†÷rF†RÖVF–ãò"À¢%v'VÒv—&B–Ò&—F†ÖWF—66†VâÖöGW2V6‚FW"ÖVF–âævW¦V–wCò ¢Ğ¢Ò“°¢òò&Wf–WvVBW‡ÆæF÷'’6÷’Â66÷VBFòF†R7W÷'FVBWfW'–F’6Æ7VÆF÷'2à¢6öç7B6öçFVçBÒö&¦V7Bæg&VW¦R‡°¢$,:ç“¢#¢²%&F–ó¢"Â%fW&Œ:FÇFæ—3¢%ÒÀ¢%,:—7¢òV|:—7£¢#¢²%'Bòv†öÆS¢"Â%FV–Âòvç¦W3¢%ÒÀ¢%&W§6’ÖVv÷7§L:2¶Æ·VÌ:F÷"#¢²%WF–Æ—G’&–ÆÂ7Æ—GF–ær6Æ7VÆF÷""Â%&V6†æW"§VÒVgFV–ÆVâföâæV&Væ¶÷7FVâ%ÒÀ¢$÷7¦B7¬:—B¼;g¬;g2¼;fÇG<:–vV¶WBÆ¼;7L:'6²fw’76Ì:GFvö²¼;g¬;gGBâ#¢²%7Æ—B6†&VBW‡Vç6W2Ööær†÷W6VÖFW2÷"fÖ–Ç’ÖVÖ&W'2â"Â%FV–ÆRvVÖV–ç6ÖR¶÷7FVâVçFW"Ö—F&Wvö†æW&âöFW"fÖ–Æ–VæÖ—FvÆ–VFW&âVbâ%ÒÀ¢$†6öæÌ:×G6B;g77¦RFW&Ü:–¶V²Vw—<:–|:,:B¶—7¦W&VÌ:—2Æ¬:ââ#¢²$6ö×&R&öGV7BVæ—B&–6W2'’6¶vR6—¦Râ"Â%fW&vÆV–6†RF–Rw'VæG&V—6Rföâ&öGV·FVâæ†æBFW"6·Væw6w,;l9öRâ%ÒÀ¢$†f’¼;fÇG<:–wfWL:—2¶Æ·VÌ:F÷"#¢²$ÖöçF†Ç’'VFvWB6Æ7VÆF÷""Â$ÖöæFÆ–6†W"'VFvWG&V6†æW"%ÒÀ¢%FW'fW¦BÖVr†f’&Wl:—FVÆV–FWBÂ¶–L:6–FB:—2ÖVwF¶,:×L:6’,:ç–öFBâ#¢²%Æâ–÷W"ÖöçF†Ç’–æ6öÖRÂW‡Vç6W2æB6f–æw2&FRâ"Â%ÆæRFV–æRÖöæFÆ–6†VâV–ææ†ÖVâÂW6v&VâVæB7'V÷FRâ%ÒÀ ¢$†7¦æ÷2föÇBW¢¶Æ·VÌ:F÷#ò#¢°¢%v2F†—26Æ7VÆF÷"W6VgVÃò"À¢%v"F–W6W"&V6†æW"†–Æg&V–6ƒò ¢ÒÀ¢$æR¶W&W6B;¦§&âÖVçG6BÆRâ†7¦ì:ÆBâ#¢°¢%6fR—Bâf–æB—BV–6¶Ç’âW6R—Bv–ââ"À¢%7V–6†W&ââ66†æVÆÂv–VFW&f–æFVââW&æWWBçWG¦Vââ ¢ÒÀ¢%FVFBVÂ¶Æ·VÌ:F÷",:¦—7BÂ†öw’ÆVv¼;g¦VÆV&"Vw’Ö÷¦GVÆGFÂf—77¦FÌ:Æ¢V††W¢7¬:Ü:×L:6†÷¢(	2fw’÷7¦BÖVr§¦ÂÂ¶–æV²7¦–çL:–â¬;6Â¬;f†WBâ#¢°¢%6fR¶Æ·VÌ:F÷",:¦—2Fò&WGW&âFòF†—26Æ7VÆF–öâ–âöæR7FWÂ÷"6†&R—Bv—F‚6öÖVöæRv†òÖ’f–æB—BW6VgVÂâ"À¢%7V–6†W&R¶Æ·VÌ:F÷",:¦—2ÂVÒF–W6Vâ&V6†æW"66†æVÆÂv–VFW'§Vf–æFVâÂöFW"FV–ÆR–†âÖ—B¦VÖæFVÒÂFVÒW"†VÆfVâ¼;fæçFRâ ¢ÒÀ¢$¼;fç—f¦VÇ¬Y¬;fÒ#¢°¢$&öö¶Ö&²"À¢$Ç2ÆW6W¦V–6†Vâ7V–6†W&â ¢ÒÀ¢%FVÆW:×FVÒ#¢°¢$–ç7FÆÂ"À¢$–ç7FÆÆ–W&Vâ ¢ÒÀ¢$ÖVv÷7§FöÒ#¢°¢%6†&R"À¢%FV–ÆVâ ¢ÒÀ¢$ç–—6BÖVr,;fæ|:—7¬YBÖVì;Æ¬:—BÂ:—2¶W&W6B¼;fç—f¦VÇ¬YÂ¶VGfVæ6V²fw’ÖVçL:—2ÆV†WLY<:–vWBâ#¢°¢$÷Vâ–÷W"'&÷w6W"ÖVçRæBÆöö²f÷"&öö¶Ö&·2Âff÷W&—FW2÷"6fRâ"À¢,9fffæRF2'&÷w6W&ÖVì;ÂVæB7V6†Ræ6‚ÆW6W¦V–6†VâÂff÷&—FVâöFW"7V–6†W&ââ ¢ÒÀ¢$Ü:6öÆB¶’W§B†—fF¶÷¬:7BÂ:—2¼;ÆÆFBF÷l:&"â#¢°¢$6÷’F†—2Æ–æ²æB6†&R—Bâ"À¢$¶÷–W&RF–W6VâÆ–æ²VæBFV–ÆR–†ââ ¢ÒÀ¢$¢:&¶VGfW¦Ü:–ç’¶Æ·VÌ:F÷"¢W&VFWF’:&,;6Â:—2ÖVvF÷GB¶VGfW¦Ü:–ç—7¬:¦Ì:–¶,;6Â¶—7¬:ÖöÆ¦ÖVwF¶,:×L:7B:—2f—¦WFVæLY¶6œ;72:&Bâl:<:&Ì:2¼;g¦&Vâw–÷'6âVÆÆVìY&—¦†WLYfVÆRÂÖVæç–—B¦VÆVçBfÌ;6¬:&âVw’7¬:¦Ì:–¶÷2Æ\:&¬:2â#¢°¢%F†RF—66÷VçB6Æ7VÆF÷"W6W2F†R÷&–v–æÂ&–6RæBF†RW&6VçFvRF—66÷VçBFò6Æ7VÆFR–÷W"6f–æw2æBF†R6ÆR&–6Râv†–ÆR6†÷–ærÂ–÷R6âV–6¶Ç’6†V6²v†BW&6VçFvR&VGV7F–öâ7GVÆÇ’ÖVç2â"À¢$FW"&&GG&V6†æW"&W&V6†æWBW2FVÒW'7,;ÆævÆ–6†Vâ&V—2VæBFVÒ&÷¦VçGVÆVâ&&GBF–RW'7&æ—2VæBFVâævV&÷G7&V—2â6ò¶æç7BGR&V–ÒV–æ¶VfVâ66†æVÆÂ,;ÆfVâÂv2V–æR&V—6W&Ü:L9ö–wVærFG<:F6†Æ–6‚W6Ö6‡Bâ ¢ÒÀ¢$¶Æ·VÌ:F÷"Vw–Ü:2WL:æ’7¬:¦Ì:–¶÷2¶VGfW¦Ü:–ç–V¶WBÂÖ¦Bf—‚·WöçB:—2÷6–öì:Æ—2;g77¦¶VGfW¦Ü:–ç–’¶÷&Ì:F÷BÆ¶ÆÖ¢â7¬:¦Ì:–¶÷2¶VGfW¦Ü:–ç–V²æVÒVw—7¦W,[Vâ;g77¦VF†L;6³¢Ü:6öF–²Ü:"7<;f¶¶VçFWGB:'&föæF¶÷¦–²â#¢°¢%F†R6Æ7VÆF÷"Æ–W26öç6V7WF—fRW&6VçFvRF—66÷VçG2ÂF†Vâf—†VB6÷WöâæBâ÷F–öæÂ6öâF÷FÂ6f–æw2âW&6VçFvRF—66÷VçG26ææ÷B6–×Ç’&RFFVC¢F†R6V6öæBÆ–W2FòF†RÇ&VG’&VGV6VB&–6Râ"À¢$FW"&V6†æW"&W,;Æ6·6–6‡F–wBVfV–ææFW&föÆvVæFR&÷¦VçGVÆR&&GFRÂFæ6‚V–æVâfW7FVâwWG66†V–âVæBV–æR÷F–öæÆRö&W&w&Vç¦Rl;Ç"F–RvW6×FW'7&æ—2â&÷¦VçGVÆR&&GFRÆ76Vâ6–6‚æ–6‡BV–æf6‚FF–W&Vã¢FW"§vV—FRv–ÇBl;Ç"FVâ&W&V—G2&VGW¦–W'FVâ&V—2â ¢ÒÀ¢$¶VGfW¦Ü:–ç’ÒW&VFWF’:"9r7¬:¦Ì:–²ò#¢°¢$F—66÷VçBÒ÷&–v–æÂ&–6R9rW&6VçFvRò"À¢%&&GBÒW'7,;ÆævÆ–6†W"&V—29r&÷¦VçG6G¢ò ¢ÒÀ¢"Â¢¶6œ;72:"VF–rW&VFWF’:"(‰"¶VGfW¦Ü:–ç’â#¢°¢"ÂæBF†R6ÆR&–6R—2F†R÷&–v–æÂ&–6RÖ–çW2F†RF—66÷VçBâ"À¢#²FW"ævV&÷G7&V—2—7BFW"W'7,;ÆævÆ–6†R&V—2'¬;ÆvÆ–6‚FW2&&GG2â ¢ÒÀ¢#3"gBÖ÷2FW&Ü:–²#RRÖ÷2¶VGfW¦Ü:–æç–VÂ‚gB×FÂÆW7¢öÆ7<;6&"Â:Öw’#BgBÖ÷B¶VÆÂf—¦WFæ’â#¢°¢$&öGV7B6÷7F–ær…Tb3"v—F‚#RRF—66÷VçB—2…Tbƒ6†VW"Â6ò–÷R’…Tb#Bâ"À¢$V–â&öGV·Bl;Ç"3"…Tbv—&BÖ—B#RR&&GBVÒƒ…Tb|;Æç7F–vW"âGR¦†Ç7BÇ6ò#B…Tbâ ¢ÒÀ¢$Vw’#RÖ÷2ÂÖ¦BF÷l:&&’RÖ÷2¶VGfW¦Ü:–ç’æVÒ3RÂ†æVÒ;g77¦W6Vâ#‚S¢Vw—<:–v,YÂVÌY&"ƒÂÖ¦Bææ²“RÖÂfw–—2s"Ö&Bâ#¢°¢$#RF—66÷VçBföÆÆ÷vVB'’æ÷F†W"Rv—fW2F÷FÂF—66÷VçBöb#‚RÂæ÷B3S¢Væ—G2&V6öÖRƒÂF†Vâ“RöbƒÆVfW2s"â"À¢##R&&GBVæBç66†Æ–\9öVæBvV—FW&RRW&vV&Vâ–ç6vW6×B#‚R7FGB3S¢W2V–æ†V—FVâvW&FVâW'7Bƒ²Fföâ&ÆV–&Vâ“RÂÇ6òs"â ¢ÒÀ¢$¶VGfW¦Ü:–ç’;g77¦V|:—Bf—¦WFVæLY:&æ²ì:—¦–²â#¢°¢$Ö—7F¶–ærF†RÖ÷VçB6fVBf÷"F†R&–6RFò’â"À¢$F–RW'7&æ—2Ö—BFVÒ§R¦†ÆVæFVâ&V—2fW'vV6‡6VÆââ ¢ÒÀ¢##R²RÖ÷BWFöÖF–·W6â3RÖæ²fW7¦æV²â#¢°¢$WFöÖF–6ÆÇ’G&VF–ær#R²R23RF—66÷VçBâ"À¢##R²RWFöÖF—66‚Ç23R&&GB&WG&6‡FVââ ¢ÒÀ¢$·WöâÖ–æ–×VÖ¼;fÇL:—<:—Bfw’fVÇ<Y¶÷&Ì:F¬:Bf–w–VÆÖVâ¼:×l;ÆÂ†w–¬:²â#¢°¢$–væ÷&–ær6÷Wöâw2Ö–æ–×VÒ7VæB÷"Ö†–×VÒF—66÷VçBâ"À¢$FVâÖ–æFW7F&W7FVÆÇvW'BöFW"F–R&&GFö&W&w&Vç¦RV–æW2wWG66†V–ç2;Æ&W'6V†Vââ ¢ÒÀ¢$¢W&VFWF’:&BæVÒVÆÆVìY'¦–²¶÷,:&&’–6’:&†÷¢¼:—W7Bâ#¢°¢$f–Æ–ærFò6ö×&RF†R÷&–v–æÂ&–6Rv—F‚V&Æ–W"Ö&¶WB&–6W2â"À¢$FVâW'7,;ÆævÆ–6†Vâ&V—2æ–6‡BÖ—Bg,;Æ†W&VâÖ&·G&V—6VâfW&vÆV–6†Vââ ¢ÒÀ¢$f—¦WFVæLY:"çVÆÆâ#¢°¢%F†R&–6RFò’—2¦W&òâ"À¢$FW"§R¦†ÆVæFR&V—2&WG,:FwBçVÆÂâ ¢ÒÀ¢$æVÒW¦Vâì:—¦WFVã²7¬:¦Ì:–¶¶Æ·VÌ:F÷"Æ¶ÆÖ2ì;gfV¶VL:—7&Râ#¢°¢$æ÷B–âF†—26Æ7VÆF÷#²W6RF†RW&6VçFvR6Æ7VÆF÷"f÷"–æ7&V6W2â"À¢$æ–6‡B–âF–W6VÒ&V6†æW#²l;Ç"W&Œ;f‡VævVâV–væWB6–6‚FW"&÷¦VçG&V6†æW"â ¢ÒÀ¢$Æ¶ÆÖ¦B6÷&&â¶VGfW¦Ü:–ç–V¶WBÖ–æFVæ¶÷&’7<;f¶¶VçFWGB:'&â#¢°¢$Ç’F†RF—66÷VçG2–â÷&FW"FòF†R&–6R&VÖ–æ–ærgFW"V6‚&VGV7F–öââ"À¢%vVæFRF–R&&GFRæ6†V–ææFW"VbFVâ¦WvV–Ç2&W&V—G2&VGW¦–W'FVâ&V—2ââ ¢ÒÀ¢$ÖVvF÷GB:"V|:—7¬:—&R7¬:ÖöÂÂl;ÆvvWFÆVì;ÆÂGL;6ÂÂ†öw’æWGL;2fw’''WGL;2â#¢°¢$—BW6W2F†RgVÆÂ&–6RVçFW&VBÂv†WF†W"æWB÷"w&÷72â"À¢$W"&V6†æWBÖ—BFVÒvW6×FVâV–ævVvV&VæVâ&V—2ÂVæ&Œ:Fæv–rFföâÂö"F–W6W"æWGFòöFW"''WGFò—7Bâ ¢ÒÀ¢%WFöÇ<;2F'FÆÖ’g&—7<:×L:—3¢#¢°¢$6öçFVçBÆ7BWFFVC¢"À¢$–æ†ÇB§VÆWG§B·GVÆ—6–W'C¢ ¢ÒÀ¢###bâ¬;¦Æ—W2â#¢°¢#§VÇ’##b"À¢#â§VÆ’##b ¢ÒÀ¢$¢W&VFÜ:–ç’ÖVvF÷GBFFö²:—2¢öÆFÆöâ&V×WFF÷GB7¬:Ü:×L:6’Æöv–¶Æ¬:â¼:—7¬;ÆÂâ#¢°¢%F†R&W7VÇB—2&6VBöâ–÷W"–çWG2æBF†R6Æ7VÆF–öâÖWF†öBFW67&–&VBöâF†—2vRâ"À¢$F2W&vV&æ—2&6–W'BVbFV–æVâV–æv&VâVæBFVÒVbF–W6W"6V—FR&W66‡&–V&VæVâ&V6†VçfW&f‡&Vââ ¢ÒÀ¢$7¬:Ü:×L:6ö²Ü;6G7¦W'Fæ:—2Ö–ìY<:–v&—§F÷<:×L:6#¢°¢$6Æ7VÆF–öâÖWF†öG2æBVÆ—G’77W&æ6R"À¢$&W&V6†çVæw6ÖWF†öFVâVæBVÆ—L:GG76–6†W'Vær ¢ÒÀ¢$†–,:BFÌ:ÇL:Ãò¦VÆW¦BæV¼;Ææ²â#¢°¢$f÷VæBÖ—7F¶SòÆWBW2¶æ÷râ"À¢$fV†ÆW"vVgVæFVãò6rVç2&W66†V–Bâ ¢ÒÀ¢$Vw—7¦W,[;g77¦VL:2L:—fW6VâW§B7VvÆÆì:#¢°¢%6–×Ç’FF–ærF†RF—66÷VçG2v÷VÆB–æ6÷'&V7FÇ’7VvvW7B"À¢$V–âV–æf6†W2FF–W&Vâ|;Ç&FRl:FÇ66†Æ–6†W'vV—6RW&vV&Vâ ¢ÒÀ¢$¢VÇ<Y¶VGfW¦Ü:–ç’WL:âÜ:6öF–²Ü:"7<;f¶¶VçFWGB:'&föæF¶÷¦–²â#¢°¢$gFW"F†Rf—'7BF—66÷VçBÂF†R6V6öæBÆ–W2FòF†R&VGV6VB&–6Râ"À¢$æ6‚FVÒW'7FVâ&&GBv–ÇBFW"§vV—FRl;Ç"FVâ&W&V—G2&VGW¦–W'FVâ&V—2â ¢ÒÀ¢$¢Vw–Ü:2WL:æ’7¬:¦Ì:–¶÷2¶VGfW¦Ü:–ç–V¶WB6÷'&VæF&VâÂÖ–æF–r¢VÌY¬YÆVr7<;f¶¶VçFWGB:'&Æ¶ÆÖ§¦ÂW¬:—'B:–ÆL:VÂ#R:—2RæVÒ3RÖ÷2l:–w<Y¶VGfW¦Ü:–ç—B¦VÆVçBâW§WL:âföæ¦ÆRf—‚·WöçBÂÖ¦B(	2†ÖVvGL:Â–Ç–WB(	2:—'l:–ç–W<:×F’FVÆ¦W2¶VGfW¦Ü:–ç’fVÇ<Y¶÷&Ì:F¬:Bâ#¢°¢%W&6VçFvRF—66÷VçG2&RÆ–VB–â6WVVæ6RFòF†R&Wf–÷W6Ç’&VGV6VB&–6RÂ6ò#RföÆÆ÷vVB'’RFöW2æ÷B&öGV6R3Rf–æÂF—66÷VçBâF†Rf—†VB6÷Wöâ—2FVGV7FVBæW‡BÂföÆÆ÷vVB'’F†R6öâF÷FÂ6f–æw2–b–÷RVçFW&VBöæRâ"À¢%&÷¦VçGVÆR&&GFRvW&FVâæ6†V–ææFW"VbFVâ&W&V—G2&VGW¦–W'FVâ&V—2ævWvVæFWBâFW6†Æ"W&vV&Vâ#RVæBç66†Æ–\9öVæBR¶V–æVâvW6×G&&GBföâ3RâFæ6‚v—&BFW"fW7FRwWG66†V–â&vW¦övVâVæBvVvV&VæVæfÆÇ2F–RævVvV&VæRö&W&w&Vç¦Rl;Ç"F–RvW6×FW'7&æ—2&W,;Æ6·6–6‡F–wBâ ¢ÒÀ¢$FF¶W¦VÌ:—2#¢°¢$FF&ö6W76–ær"À¢$FFVçfW&&&V—GVær ¢ÒÀ¢$&\:×'B:—'L:–¶V²,;fæ|:—7¬YF&Vâ¶W,;ÆÆæV²fVÆFöÆv÷¬:7&²¶Æ·VÌ:F÷"æVÒÖVçF’VÂY¶WB6¬:B7¦W'fW'&Râ#¢°¢%–÷W"–çWG2&R&ö6W76VB–â–÷W"'&÷w6W#²F†R6Æ7VÆF÷"FöW2æ÷B6fRF†VÒöâ—G2÷vâ6W'fW"â"À¢$FV–æRV–æv&VâvW&FVâ–Ò'&÷w6W"fW&&&V—FWC²FW"&V6†æW"7V–6†W'B6–Ræ–6‡BVbV–æVÒV–vVæVâ6W'fW"â ¢ÒÀ¢%WFöÇ<;2Ü;6G7¦W'Fæ’VÆÆVìY'¬:—3¢#¢°¢$ÖWF†öBÆ7B&Wf–WvVC¢"À¢$ÖWF†öFR§VÆWG§BvW,;ÆgC¢ ¢ÒÀ¢###bâ7¦WFVÖ&W"bâ#¢°¢#b6WFVÖ&W"##b"À¢#bâ6WFVÖ&W"##b ¢ÒÀ¢$¢Vw—<:–|:"¶Æ·VÌ:F÷"¶¶÷"6V|:×BÂÖ–¶÷"¼:—BFW&Ü:–²:&;fæÖ|:&âæVÒ†6öæÌ:×F†L;2;g77¦RÂÖW'BVÇL:—"L;fÖV|;Æ²ÂL:—&fövGV²fw’F&'7¬:×V²âÖVv×WFF¦ÂÖVæç––&R¶W,;ÆÂVw–æ¶¶÷&ÖVæç–—<:–s¢:–ÆL:VÂ¶–Æöw&ÖÒÂÆ—FW"Âw&ÖÒfw’F&"â#¢°¢%F†RVæ—B&–6R6Æ7VÆF÷"†VÇ2v†VâGvò&–6W26ææ÷B&R6ö×&VBF—&V7FÇ’&V6W6RF†R&öGV7G2F–ffW"–âvV–v‡BÂföÇVÖR÷"—FVÒ6÷VçBâ—B6†÷w2F†R6÷7BöbF†R6ÖRVçF—G’Â7V6‚2¶–Æöw&ÒÂÆ—G&RÂw&×2÷"—FVÒâ"À¢$FW"w'VæG&V—7&V6†æW"†–ÆgBÂvVæâ6–6‚§vV’&V—6RvVvVâVçFW'66†–VFÆ–6†W"vWv–6‡FRÂföÇVÖVâöFW"7L;Æ6·¦†ÆVâæ–6‡BF—&V·BfW&vÆV–6†VâÆ76VââW"¦V–wBFVâ&V—2l;Ç"F–W6VÆ&RÖVævRÂWGv¶–Æöw&ÖÒÂÆ—FW"Âw&ÖÒöFW"7L;Æ6²â ¢ÒÀ¢$ÖW¬Y¶&VâÖ–æFVâÖVæç–—<:–vWBVw–æ&&â¢Vw—<:–v&VâF¢ÖVrâ†76öÖvöâw&ÖÒ7¦W&WVÂÂ76öÖrÖVæç–—<:–vRÆVw–Vâw&ÖÒÂ¢;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–rVF–rÂ†¶–Æöw&ÖÖöæ¼:–çF’:&B7¦W&WFì:–ÂÌ:Fæ’âÆ—FW&W2FW&Ü:–¶ì:–Â:ÇFÌ:&â¢;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–râ#¢°¢$VçFW"ÆÂVçF—F–W2–âF†R6ÖRVæ—Bâ–bF†R6¶vR7FFW2w&×2ÂVçFW"—G2VçF—G’–âw&×2æBW6R2F†R6ö×&—6öâVçF—G’Fò6VRF†R&–6RW"¶–Æöw&Òâf÷"VçF—F–W2–âÆ—G&W2ÂF†R6ö×&—6öâVçF—G’—2W7VÆÇ’â"À¢$v–"ÆÆRÖVævVâ–âFW'6VÆ&VâV–æ†V—BV–ââ7FV‡BVbFW"6·Værw&ÖÒÂv–"F–R6·Væw6ÖVævR–âw&ÖÒVæBÇ2fW&vÆV–6‡6ÖVævRV–âÂVÒFVâ¶–Æ÷&V—2§R6V†Vââ&V’ÖVævVâ–âÆ—FW&â—7BF–RfW&vÆV–6‡6ÖVævRæ÷&ÖÆW'vV—6Râ ¢ÒÀ¢$¼:—ÆWC¢#¢°¢$f÷&×VÆ¢"À¢$f÷&ÖVÃ¢ ¢ÒÀ¢&Vw—<:–|:"Ò76öÖr:&ò76öÖrÖVæç–—<:–vR9r;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–r#¢°¢'Væ—B&–6RÒ6¶vR&–6Rò6¶vRVçF—G’9r6ö×&—6öâVçF—G’"À¢$w'VæG&V—2Ò6·Væw7&V—2ò6·Væw6ÖVævR9rfW&vÆV–6‡6ÖVævR ¢ÒÀ¢"â¶Æ·VÌ:F÷"æVÒl:ÇF¦:BÖ|:L;6Âw&ÖÖ÷B¶–Æöw&Ö×&fw’Ö–ÆÆ–Æ—FW'BÆ—FW'&RÂW¬:—'B¢Vw—<:–w&RfWL:×L:—2ÖW¬YfVÂFR†L:&÷¦öBÖVrÂÖ–Ç–VâÖVæç–—<:–w&R¼:—&VB¢:&Bâ#¢°¢"âF†R6Æ7VÆF÷"FöW2æ÷BWFöÖF–6ÆÇ’6öçfW'Bw&×2Fò¶–Æöw&×2÷"Ö–ÆÆ–Æ—G&W2FòÆ—G&W2âW6RF†R6ö×&—6öâVçF—G’f–VÆBFò6†ö÷6RF†RVçF—G’f÷"v†–6‚–÷RvçBF†R&–6Râ"À¢"âFW"&V6†æW"væFVÇBw&ÖÒæ–6‡BWFöÖF—66‚–â¶–Æöw&ÖÒöFW"Ö–ÆÆ–Æ—FW"–âÆ—FW"VÒâ–ÒfVÆBfW&vÆV–6‡6ÖVævRÆVw7BGRfW7BÂl;Ç"vVÆ6†RÖVævRFW"&V—2&W&V6†æWBv—&Bâ ¢ÒÀ¢$¢Vw––²76öÖr#Sw&ÖÒ:—2s“’gBâ¢w&Ö×&7¬:Ü:×F÷GBVw—<:–|:#¢s“’ò#S9rÒr“bgBö¶râVw’Sw&ÖÖ÷2Â23“’gBÖ÷276öÖrVw—<:–|:&bs“‚gBö¶rÂFVŒ:Bæw–ö&"¶—7¦W&VÌ:—2V&&Vâ:–ÆL:&âöÆ7<;6&"¶–Æöw&ÖÖöæ¼:–çBâ#¢°¢$öæR6¶vR6öçF–ç2#Sw&×2æB6÷7G2…Tbs“’â—G2&–6RW"w&×2—2s“’ò#S9rÒ…Tbs“bö¶râSÖw&Ò6¶vR6÷7F–ær…Tb33“’†2Væ—B&–6Röb…Tbcs“‚ö¶rÂ6òF†RÆ&vW"6¶vR—26†VW"W"¶–Æöw&Ò–âF†—2W†×ÆRâ"À¢$V–æR6·VærVçFŒ:FÇB#Sw&ÖÒVæB¶÷7FWBs“’…TbâFW"&V—2l;Ç"w&ÖÒ&WG,:FwBs“’ò#S9rÒs“b…Tbö¶râV–æRSÔw&ÖÒÕ6·Værl;Ç"33“’…Tb¶÷7FWBcs“‚…Tbö¶râF–Rw,;l9öW&R6·Vær—7B–âF–W6VÒ&V—7–VÂ&ò¶–Æöw&ÖÒ|;Æç7F–vW"â ¢ÒÀ¢$¢W&VFÜ:–ç’W7§F:&¼;ÆÌ;fæ'<:–vWB×WFF¦â8—&FVÖW2f–w–VÆVÖ&RfVææ’Ö–ìY<:–vWBÂ;g77¦WL:—FVÇBÂÆV¬:&F’–LYBÂfVÆ†7¦ì:Æ†L;7<:v÷B:—2§B—2Â†öw’æw–ö&"76öÖrfÌ;6&âVÆföw’ÖRâVw’öÆ7<;6&"¶–Æöw&ÖÖöæ¼:–çF’:"¦&Ì:7<:l:Æ†BÂ†FW&Ü:–²Vw’,:—7¦RÖVw&öÖÆ–²â#¢°¢%F†R&W7VÇB6†÷w2öæÇ’F†R&–6RF–ffW&Væ6RâÇ6ò6öç6–FW"VÆ—G’Â–æw&VF–VçG2ÂW‡—'’FFW2ÂW6&–Æ—G’æBv†WF†W"–÷Rv–ÆÂ7GVÆÇ’W6RF†RÆ&vW"6¶vRâÆ÷vW"&–6RW"¶–Æöw&Ò6âÆVBFòv7FR–b'BöbF†R&öGV7B7ö–Ç2â"À¢$F2W&vV&æ—2¦V–wBçW"FVâ&V—7VçFW'66†–VBâ&W,;Æ6·6–6‡F–vRV6‚VÆ—L:GBÂ§W6ÖÖVç6WG§VærÂ†ÇF&&¶V—BÂfW'vVæF&&¶V—BVæBö"GRF–Rw,;l9öW&R6·VærFG<:F6†Æ–6‚Vf'&V6‡7BâV–âæ–VG&–vW&W"¶–Æ÷&V—2¶æâ§RfW'66‡vVæGVærl;Æ‡&VâÂvVæâV–âFV–ÂFW2&öGV·G2fW&F—&'Bâ ¢ÒÀ¢$¢Vw––²FW&Ü:–¶WBw&ÖÖ&âÂÜ:6–¶B¶–Æöw&ÖÖ&âF¬:²ÖVr:Gl:ÇL:2ì:–Æ¼;ÆÂâ#¢°¢$VçFW&–æröæR&öGV7B–âw&×2æBæ÷F†W"–â¶–Æöw&×2v—F†÷WB6öçfW'6–öââ"À¢$V–â&öGV·B–âw&ÖÒVæBV–âæFW&W2ö†æRV×&V6†çVær–â¶–Æöw&ÖÒV–ævV&Vââ ¢ÒÀ¢$¢;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–vì:–ÂÖWB:×&æ²&RÂÖ–¼;g¦&VâgBö¶rW&VFÜ:–ç—Bl:&æ²w&ÖÖ&âÖVvF÷GB76öÖv,;6Ââ#¢°¢$VçFW&–ær2F†R6ö×&—6öâVçF—G’'WBW‡V7F–ær…Tbö¶rv†VâF†R6¶vRVçF—G’—2–âw&×2â"À¢$Ç2fW&vÆV–6‡6ÖVævRV–ævV&VâÂ&W"&V’V–æW"6·Væw6ÖVævR–âw&ÖÒV–âW&vV&æ—2–â…Tbö¶rW'v'FVââ ¢ÒÀ¢$ÆV7<;g;fwFWFWGBL;fÖVr†VÇ–WGBFVÆ¦W2L;fÇLYL;fÖVvWB†7¦ì:Æ¬:²â#¢°¢%W6–ærF†RF÷FÂæWBvV–v‡B–ç7FVBöbF†RG&–æVBvV–v‡Bâ"À¢$F2vW6×FRl;ÆÆÆvWv–6‡B7FGBFW2'G&÷fvWv–6‡G2fW'vVæFVââ ¢ÒÀ¢$¶6œ;72L;f&&F&&÷276öÖvì:ÂæVÒL:–ç–ÆVvW6Vâf—¦WFWGB:&BF¬:²ÖVrâ#¢°¢$æ÷BVçFW&–ærF†R&–6R7GVÆÇ’–Bf÷"&öÖ÷F–öæÂ×VÇF—6²â"À¢$&V’V–æVÒ·F–öç6ÖV‡&f6‡6²æ–6‡BFVâFG<:F6†Æ–6‚vW¦†ÇFVâ&V—2V–ævV&Vââ ¢ÒÀ¢$†öw–â7¬:ÖöÆ¦²gBö¶r:&Cò#¢°¢$†÷rFò’6Æ7VÆFR…Tbö¶sò"À¢%v–R&W&V6†æR–6‚…Tbö¶sò ¢ÒÀ¢$FBÖVr76öÖrL;fÖV|:—Bw&ÖÖ&âÂÖ¦B¢;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–vì:–ÂÖWBâ#¢°¢$VçFW"F†R6¶vRvV–v‡B–âw&×2æB6WBF†R6ö×&—6öâVçF—G’Fòâ"À¢$v–"F26·Væw6vWv–6‡B–âw&ÖÒV–âVæB6WG¦RF–RfW&vÆV–6‡6ÖVævRVbâ ¢ÒÀ¢$†öw–â7¬:ÖöÆ¦²gBór:&Cò#¢°¢$†÷rFò’6Æ7VÆFR…Tbósò"À¢%v–R&W&V6†æR–6‚…Tbósò ¢ÒÀ¢$†76öÖrL;fÖVvRw&ÖÖ&âfâÂ¢;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–rÆVw–Vââ#¢°¢$–bF†R6¶vRvV–v‡B—2–âw&×2Â6WBF†R6ö×&—6öâVçF—G’Fòâ"À¢%vVæâF26·Væw6vWv–6‡B–âw&ÖÒævVvV&Vâ—7BÂ6WG¦RF–RfW&vÆV–6‡6ÖVævRVbâ ¢ÒÀ¢$F&,:'&—2†7¦ì:Æ†L;3ò#¢°¢$6â’W6R—Bf÷"F†R&–6RW"—FVÓò"À¢$¶æâ–6‚FÖ—BV6‚FVâ7L;Æ6·&V—2&W&V6†æVãò ¢ÒÀ¢$–vVââÖVæç–—<:–v†W¢:×&BF&'7¬:Ö÷BÂ¢;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–v†W¢VF–rÖWBâ#¢°¢%–W2âVçFW"F†RçVÖ&W"öb—FV×22F†RVçF—G’æB2F†R6ö×&—6öâVçF—G’â"À¢$¦âv–"Ç2ÖVævRF–R7L;Æ6·¦†ÂVæBÇ2fW&vÆV–6‡6ÖVævRV–ââ ¢ÒÀ¢$Ö–ÆÆ–Æ—FW&,YÂÆ—FW,:&B†öw–â¶ö³ò#¢°¢$†÷rFò’vWBF†R&–6RW"Æ—G&Rg&öÒÖ–ÆÆ–Æ—G&W3ò"À¢%v–RW&†ÇFR–6‚W2Ö–ÆÆ–Æ—FW&âFVâÆ—FW'&V—3ò ¢ÒÀ¢$ÖVæç–—<:–vWBÖ–ÆÆ–Æ—FW&&VâFBÖVrÂ¢;g77¦V†6öæÌ:×L:6’ÖVæç–—<:–rÆVw–Vââ#¢°¢$VçFW"F†RVçF—G’–âÖ–ÆÆ–Æ—G&W2æB6WBF†R6ö×&—6öâVçF—G’Fòâ"À¢$v–"F–RÖVævR–âÖ–ÆÆ–Æ—FW&âV–âVæB6WG¦RF–RfW&vÆV–6‡6ÖVævRVbâ ¢ÒÀ¢$†f’¼;fÇG<:–wfWL:—2#¢°¢$ÖöçF†Ç’'VFvWB"À¢$ÖöæG6'VFvWB ¢ÒÀ¢$†7¦ì:Æ†L;2ÖVæç–—<:–w&RfWL:×FWGB:"#¢°¢%&–6RW"W6&ÆRVçF—G’"À¢%&V—2¦RçWG¦&&W"ÖVævR ¢ÒÀ¢$ÆVvöÆ7<;6&"<:ÖÖ¶RÖVw—<:–|:"æVÒÖ–æF–rÆVvöÆ7<;6&"fVÆ†7¦ì:Ì:2#¢°¢%F†RÆ÷vW7BÆ—7FVBVæ—B&–6RFöW2æ÷BÇv—2ÖVâF†RÆ÷vW7B6÷7B–âW6R"À¢$FW"æ–VG&–w7FRævVvV&VæRw'VæG&V—2&VFWWFWBæ–6‡B–ÖÖW"F–R|;Æç7F–w7FRçWG§Vær ¢ÒÀ¢%FW&Ü:–²:&„gB’#¢°¢%&öGV7B&–6R„…Tb’"À¢%&öGV·G&V—2„…Tb’ ¢ÒÀ¢$ì:—fÆVvW2ÖVæç–—<:–r#¢°¢$æöÖ–æÂVçF—G’"À¢$æVææÖVævR ¢ÒÀ¢%l:&†L;2fW7§FW<:–ròæVÒ†7¦ì:ÇB,:—7¢‚R’#¢°¢$W‡V7FVBv7FRòVçW6VB÷'F–öâ‚R’"À¢$W'v'FWFW"fW&ÇW7BòVævVçWG§FW"çFV–Â‚R’ ¢ÒÀ¢$ì:—fÆVvW2Vw—<:–|:"#¢°¢$æöÖ–æÂVæ—B&–6R"À¢$æöÖ–æVÆÆW"w'VæG&V—2 ¢ÒÀ¢$†7¦ì:Æ†L;2ÖVæç–—<:–r#¢°¢%W6&ÆRVçF—G’"À¢$çWG¦&&RÖVævR ¢ÒÀ¢$†7¦ì:Æ†L;2Vw—<:–w&R§WL;2:"#¢°¢%&–6RW"W6&ÆRVæ—B"À¢%&V—2¦RçWG¦&&W"V–æ†V—B ¢ÒÀ¢,8–ÆVÆÖ—7¦W&ì:–ÂÂfW7L:–¶ì:–ÂÂF—7§L:×L;77¦W&ì:–Âfw’æw’¶—7¦W&VÌ:—6ì:–ÂL:–ç–ÆVvW6VâfVÆ†7¦ì:ÇBÖVæç–—<:–r—27¬:Ü:×F†Bâ#¢°¢$f÷"fööBÂ–çBÂ6ÆVæ–ær&öGV7G2÷"Æ&vR6¶vW2ÂF†RVçF—G’7GVÆÇ’W6VB6âÇ6òÖGFW"â"À¢$&V’ÆV&Vç6Ö—GFVÆâÂf&&RÂ&V–æ–wVæw6Ö—GFVÆâöFW"w&ü9÷6·VævVâ¶æâV6‚F–RFG<:F6†Æ–6‚vVçWG§FRÖVævRVçG66†V–FVæB6V–ââ ¢ÒÀ¢$ÆVvfVÆ¦V&";gBFW&Ü:–²:,:B:—2ÖVæç–—<:–|:—BVw–æ'&l:Æ7§F÷GBVw—<:–w&RfWL:×F’ÂÖ¦B¢:Öw’¶÷GBVw—<:–|:"7¦W&–çB6÷&&&VæFW¦’Y¶WBâ¢;g77¦WfWL:—276²¶¶÷":—'FVÆÖW2Â†¢Vw—<:–w&RfWL:×L:—2Ö–æFVâFW&Ü:–¶ì:–ÂVw–æ§Bf—¦–¶’ÖVæç–—<:–vWB¦VÆVçF’â#¢°¢$—B6öçfW'G2F†R&–6W2æBVçF—F–W2öbWFòf—fR&öGV7G2FòF†R6ÖR6†÷6VâVçF—G’ÂF†Vâ&æ·2F†VÒ'’Væ—B&–6RâF†R6ö×&—6öâ—2ÖVæ–ævgVÂöæÇ’–bF†R6ö×&—6öâVçF—G’&W&W6VçG2F†R6ÖR‡—6–6ÂÖ÷VçBf÷"WfW'’&öGV7Bâ"À¢$FW"&V6†æW"&W¦–V‡B&V—6RVæBÖVævVâföâ&—2§Rl;Ææb&öGV·FVâVbF–W6VÆ&RvW|:F†ÇFRfW&vÆV–6‡6ÖVævRVæB6÷'F–W'B6–Ræ6‚FVÒw'VæG&V—2âFW"fW&vÆV–6‚—7BçW"6–æçföÆÂÂvVæâF–RfW&vÆV–6‡6ÖVævR&V’ÆÆVâ&öGV·FVâF–W6VÆ&R‡—6–¶Æ—66†RÖVævR&W¦V–6†æWBâ ¢ÒÀ¢&¢:FÆrL:×W6ÆVvÌ:&"öÇ–âföçF÷2ÂÖ–çBÖv¼:—ÆWBâ¢W7¦¼;g¢¼;ÆÌ;fâl:Æ7§F¦7¬:×Fæ’Â<;¦Ç–÷¦÷GB:—2Ü:—'Fæ’W6WFWBÂFRæVÒL;fçF’VÂ†VÇ–WGFVBÂ†öw’¶öæ·,:—BFF†ÆÖ¦†÷¢ÖVÇ––²7FF—7§F–¶’×WFL;2ÖVvfVÆVÌYâ#¢°¢'F†RG—RöbfW&vRÖGFW'22×V6‚2F†Rf÷&×VÆ—G6VÆbâF†R6Æ7VÆF÷"6W&FW2&—F†ÖWF–2ÂvV–v‡FVBæBvVöÖWG&–2ÖVç2Â'WB6†ö÷6–ærF†R&–v‡B7FF—7F–6ÂÖV7W&Rf÷"–÷W"FF6WB&VÖ–ç2WFò–÷Râ"À¢&F–R'BFW2Ö—GFVÇvW'G2—7BV&Vç6òv–6‡F–rv–RF–Rf÷&ÖVÂ6VÆ'7BâFW"&V6†æW"VçFW'66†V–FWB&—F†ÖWF—66†W2ÂvWv–6‡FWFW2VæBvVöÖWG&—66†W2Ö—GFVÂâvVÆ6†W"7FF—7F—66†R¶VæçvW'B§RFV–æVâFFVâ77BÂVçG66†V–FW7BGR¦VFö6‚6VÆ'7Bâ ¢ÒÀ¢&FB;g77¦R¢:—'L:–¶V¶WBÂÖ¦B÷7¦BVÂ¢VÆV×7¬:ÖÖÂâ¬;2Æ×WFL;2Â†Ö–æFVâFB¦öæ÷2¦VÆVçLY<:–|[â#¢°¢&FBF†RfÇVW2æBF—f–FR'’F†V—"6÷VçBâF†—2—2W6VgVÂ&6–2ÖV7W&Rv†VâÆÂfÇVW2&RWVÆÇ’–×÷'FçBâ"À¢$FF–W&RF–RvW'FRVæBFV–ÆRGW&6‚–‡&Rç¦†ÂâF–W2—7BV–âì;ÇG¦Æ–6†W"w'VæGvW'BÂvVæâÆÆRFFVâvÆV–6‚v–6‡F–r6–æBâ ¢ÒÀ¢&Ö–æFVâ:—'L:–¶WBÖVw7¦÷'§Væ²†÷§¬:F'F÷¬;2<;¦ÆÇ–ÂÂÖ¦B<;¦Ç–÷¦÷GB;g77¦VvWBVÆ÷7§F§V²<;¦Ç–ö²;g77¦V|:—fVÂâ¶¶÷"¶VÆÂÂ†æVÒÖ–æFVâÖVvf–w–VÌ:—27¬:Ü:×BVw–ææç–—Bâ#¢°¢&×VÇF—Ç’V6‚fÇVR'’—G2vV–v‡BÂF†VâF—f–FRF†RvV–v‡FVB7VÒ'’F†R7VÒöbvV–v‡G2âW6RF†—2v†Vâö'6W'fF–öç2Fòæ÷BÆÂ6''’F†R6ÖRvV–v‡Bâ"À¢$×VÇF—Æ—¦–W&R¦VFVâvW'BÖ—B6V–æVÒvWv–6‡BVæBFV–ÆRF–RvWv–6‡FWFR7VÖÖRGW&6‚F–R7VÖÖRFW"vWv–6‡FRâF2—7B6–æçföÆÂÂvVæâæ–6‡BÆÆR&Vö&6‡GVævVâvÆV–6‚7F&²¬:F†ÆVââ ¢ÒÀ¢'÷¦—L:×b:—'L:–¶V²7¦÷'¦L:æ²âÖVF–²wœ;f¶Râ¼;ÆÌ;fì;g6VâVw–Ü:7&:—;ÆÌYì;gfV¶VL:—6’L:–ç–W¬Y²Â,:ç–ö²:—2†÷¦×7¦÷'¬;6²W6WL:–â†7¦æ÷2â#¢°¢'F†RçF‚&ö÷BöbF†R&öGV7Böbâ÷6—F—fRfÇVW2â'F–7VÆ&Ç’W6VgVÂf÷"7V66W76—fRw&÷wF‚f7F÷'2Â&F–÷2æB&WGW&âf7F÷'2â"À¢$F–Râ×FRwW'¦VÂW2FVÒ&öGV·Bföââ÷6—F—fVâvW'FVââ&W6öæFW'2ì;ÇG¦Æ–6‚l;Ç"VfV–ææFW&föÆvVæFRv6‡7GV×6f·F÷&VâÂfW&Œ:FÇFæ—76RVæB&VæF—FVf·F÷&Vââ ¢ÒÀ¢$†¢FFö²VÇL:—,Y<;¦Çœ;¦²Â7¬:×Fæ’:FÆrL;¦ÂÒfw’ÇVÌ:—'L:–¶VÆ†WF’föçF÷6&"VÆVÖV²†L:<:BâVw–Ü:7B¼;gfWLY7¬:¦Ì:–¶÷2l:ÇF÷¬:6ö¶ì:ÂVF–r†L:6ö²æVÒ;g77¦VL;6Fæ²Â†æVÒ;g77¦W7¦÷'¬;6Fæ²ÂW¬:—'B÷GBÜ:—'Fæ’7¦VÖÌ:–ÆWBÆV†WBÖVvfVÆVÌY&"â#¢°¢%v†VâFF†fRF–ffW&VçBvV–v‡G2ÂF†R&—F†ÖWF–2ÖVâ6â÷fW'7FFR÷"VæFW'7FFRF†RVffV7BöbF†RÖ÷&R–×÷'FçBfÇVW2â7V66W76—fRW&6VçFvR6†ævW2×VÇF—Ç’&F†W"F†âFBÂ6òvVöÖWG&–2&ö6‚Ö’&RÖ÷&R&÷&–FRâ"À¢$&V’VçFW'66†–VFÆ–6‚vWv–6‡FWFVâFFVâ¶æâF2&—F†ÖWF—66†RÖ—GFVÂFVâV–æfÇW72v–6‡F–vW&W"vW'FR;Æ&W"ÒöFW"VçFW'66Œ:GG¦VââVfV–ææFW&föÆvVæFR&÷¦VçGVÆR8FæFW'VævVâvW&FVâ×VÇF—Æ—¦–W'B7FGBFF–W'C²†–W"¶æâF2vVöÖWG&—66†RÖ—GFVÂvVV–væWFW"6V–ââ ¢ÒÀ¢$7¬:×Fæ’Ü;6F&âW¬:—'BÖVFœ:çB—2ÖVv×WFF§V²â†¢:FÆr:—2ÖVFœ:âæw–öâVÇL:—"Â:—&FVÖW2ÖVvì:—¦æ’Âæ–æ72ÖRì:–Œ:ç’7¬:–Ç<Y<:–vW2FBÂÖVÇ’VÆŒ;§§¦¢:FÆv÷Bâ#¢°¢%F†—2—2v‡’&—F†ÖWF–2ÖöFRÇ6ò6†÷w2F†RÖVF–ââ–bF†RÖVâæBÖVF–âF–ffW"w&VFÇ’Â6†V6²v†WF†W"fWrW‡G&VÖRfÇVW2&RVÆÆ–ærF†RÖVâv’g&öÒF†R&W7Bâ"À¢$FW6†Æ"¦V–wBFW"&—F†ÖWF—66†RÖöGW2V6‚FVâÖVF–ââvV–6†VâÖ—GFVÇvW'BVæBÖVF–â7F&²föæV–ææFW""Â,;ÆfRÂö"V–ç¦VÆæRW‡G&V×vW'FRFVâÖ—GFVÇvW'BfW'66†–V&Vââ ¢ÒÀ¢%:–ÆL:²#¢°¢$W†×ÆW2"À¢$&V—7–VÆR ¢ÒÀ¢%7¬:×Fæ“¢#¢°¢$&—F†ÖWF–3¢"À¢$&—F†ÖWF—66ƒ¢ ¢ÒÀ¢#Â#:—23:FÆv#â#¢°¢%F†RÖVâöbÂ#æB3—2#â"À¢$FW"Ö—GFVÇvW'BföâÂ#VæB3—7B#â ¢ÒÀ¢%<;¦Ç–÷¦÷GC¢#¢°¢%vV–v‡FVC¢"À¢$vWv–6‡FWC¢ ¢ÒÀ¢&Vw’¼:—G7¦W&W2<;¦Çœ;¢W&VFÜ:–ç’¼:—G7¦W"¶¶÷&†L:76ÂfW7¢,:—7§Bl:–vW&VFÜ:–ç–&Vââ#¢°¢&fÇVRv—F‚Gv–6RF†RvV–v‡B6öçG&–'WFW2Gv–6R2×V6‚FòF†R&W7VÇBâ"À¢$V–âvW'BÖ—BF÷VÇFVÒvWv–6‡B&VV–æfÇW77BF2W&vV&æ—2F÷VÇB6ò7F&²â ¢ÒÀ¢$Ü:—'Fæ“¢#¢°¢$vVöÖWG&–3¢"À¢$vVöÖWG&—66ƒ¢ ¢ÒÀ¢"³RRÂ(‰#"R:—2³"Rì;gfV¶VL:—6’L:–ç–W¬Y’ÃS²Ã“ƒ²Ã"f÷&Ü:&âF†L;6²ÖVrâ#¢°¢%F†Rw&÷wF‚f7F÷'2f÷"³RRÂ(‰#"RæB³"R6â&RVçFW&VB2ÃS²Ã“ƒ²Ã"â"À¢$F–Rv6‡7GV×6f·F÷&Vâl;Ç"³RRÂ(‰#"RVæB³"RÆ76Vâ6–6‚Ç2ÃS²Ã“ƒ²Ã"V–ævV&Vââ ¢ÒÀ¢$¶÷&Ì:Fö²#¢°¢$Æ–Ö—FF–öç2"À¢$w&Vç¦Vâ ¢ÒÀ¢$¢:FÆr;fæÖ|:&âæVÒ×WFF¦ÖVr¢FFö²7¬;7,;6L:<:BÂVÆ÷7¦Ì:<:Bfw’ö²Öö¶÷¦F’¶76öÆL:Bâ7FF—7§F–¶’Â:–ç¬;Æw–’fw’GVFöÜ:ç–÷2L;fçL:—6ì:–Â¢:FÆv÷BÖ–æF–r¢FFö²¦VÆVçL:—<:—fVÂ:—2F÷l:&&’×WFL;6¶¶ÂVwœ;ÇGB:—'FVÆÖW¦Bâ#¢°¢$âfW&vRÆöæRFöW2æ÷BFW67&–&RF†R7&VBÂF—7G&–'WF–öâ÷"6W6Â&VÆF–öç6†—2–âF†RFFâf÷"7FF—7F–6ÂÂf–ææ6–Â÷"66–VçF–f–2FV6—6–öç2Â–çFW'&WB—BÆöæw6–FRF†RÖVæ–æröbF†RFFæB÷F†W"ÖV7W&W2â"À¢$V–âÖ—GFVÇvW'BÆÆV–â&W66‡&V–'BvVFW"7G&WWVærVæBfW'FV–ÇVæræö6‚¶W6ÆR§W6ÖÖVæŒ:FævRâ–çFW'&WF–W&R–†â&V’7FF—7F—66†VâÂf–æç¦–VÆÆVâöFW"v—76Vç66†gFÆ–6†VâVçG66†V–GVævVâ–ÖÖW"–Ò§W6ÖÖVæ†ærÖ—BFW"&VFWWGVærFW"FFVâVæBvV—FW&Vâ¶VæçvW'FVââ ¢ÒÀ¢$¶¶÷"Â†¢:—'L:–¶V²¦öæ÷2¦VÆVçLY<:–|[V²:—2;g77¦VF†L;2ÖVæç–—<:–vWB:FÆvöÇ7¢Â:–ÆL:VÂ¦Vw–V¶WBÂÜ:—,:—6V¶WBfw’†f’¶–L:6ö¶Bâ#¢°¢%v†VâF†RfÇVW2&RWVÆÇ’–×÷'FçBæB–÷R&RfW&v–ærVçF—F–W2F†B6â&RFFVBÂ7V6‚2w&FW2ÂÖV7W&VÖVçG2÷"ÖöçF†Ç’W‡Vç6W2â"À¢%vVæâF–RvW'FRvÆV–6‚v–6‡F–r6–æBVæBGRFF–W&&&Rw,;l9öVâv–Ræ÷FVâÂÖW77vW'FRöFW"ÖöæFÆ–6†RW6v&VâÖ—GFVÇ7Bâ ¢ÒÀ¢$¶¶÷"Â†Vw–W2:—'L:–¶V²æw–ö&"¦VÆVçLY<:–|[V²â–Ç–VâÆV†WBVÇL:—,Y·&VF—G7¬:ÒÂ¼;ÆÌ;fæ,;g¬YÖVæç–—<:–rfw’VÇL:—,YföçF÷7<:râ#¢°¢%v†Vâ6öÖRfÇVW26÷VçBÖ÷&RF†â÷F†W'2Âf÷"W†×ÆR&V6W6RöbF–ffW&VçB6÷W'6R7&VF—G2ÂVçF—F–W2÷"–×÷'Fæ6Râ"À¢%vVæâV–ç¦VÆæRvW'FR7L:G&¶W"¬:F†ÆVâÂWGvVfw'VæBVçFW'66†–VFÆ–6†W"ÆV—7GVæw7Væ·FRÂÖVævVâöFW"v–6‡F–v¶V—Bâ ¢ÒÀ¢$Vw–Ü:7&:—;ÆÌY7¦÷'¬;6²Â†÷¦×L:–ç–W¬Y²:—2ì;gfV¶VL:—6’,:ç–ö²;g77¦WfWL:—<:–ì:–ÂÂ†öÂ†L:6ö²7¦÷'¬;6Fæ²â#¢°¢%v†Vâ6ö×&–ær7V66W76—fR×VÇF—Æ–W'2Â&WGW&âf7F÷'2÷"w&÷wF‚&FW2v†÷6RVffV7G26ö×÷VæBâ"À¢$&V–ÒfW&vÆV–6‚VfV–ææFW&föÆvVæFW"×VÇF—Æ–¶F÷&VâÂ&VæF—FVf·F÷&VâöFW"v6‡7GV×7&FVâÂFW&Vâv—&·VævVâ6–6‚×VÇF—Æ—¦–W&Vââ ¢ÒÀ¢$ÖVFœ:â¶Wl:—6,:’:—'¬:–¶Vç’7¬:–Ç<Y<:–vW2:—'L:–¶V·&RÂW¬:—'Bw–÷'2VÆÆVìY'¬:—7BB'&Â†öw’¢Vw—7¦W,[:FÆrÖVæç–—&R&W&W¦VçFL:×bâ#¢°¢%F†RÖVF–â—2ÆW726Vç6—F—fRFòW‡G&VÖRfÇVW2Â6ò—B&÷f–FW2V–6²6†V6²öb†÷r&W&W6VçFF—fRF†R&—F†ÖWF–2ÖVâ—2â"À¢$FW"ÖVF–â&Vv–W'BvVæ–vW"V×f–æFÆ–6‚VbW‡G&V×vW'FRVæB†–ÆgB6ò66†æVÆÂV–ç§W66Œ:GG¦VâÂv–R&W,:G6VçFF—bF2&—F†ÖWF—66†RÖ—GFVÂ—7Bâ ¢ÒÀ¢,8FÆr:—2ÖVFœ:âVÆÆVìY'¬:—6R#¢°¢$6†V6¶–ærF†RÖVâæBÖVF–â"À¢$Ö—GFVÇvW'BVæBÖVF–â,;ÆfVâ ¢ÒÀ¢%Vw–æ¢¢FG6÷"L;f&&l:–ÆR¼;g¬:—:—'L:–¶WB—2–æFö¶öÆ†B#¢°¢%F†R6ÖRFF6WB6â6ÆÂf÷"F–ffW&VçBÖV7W&W2öb6VçG&ÂFVæFVæ7’"À¢$l;Ç"FVç6VÆ&VâFFVç6G¢¼;fææVâVçFW'66†–VFÆ–6†RÆvW&ÖWFW"6–æçföÆÂ6V–â ¢ÒÀ¢$¢ÂÂ"Â2:—2c:—'L:–¶V²7¬:×Fæ’:FÆv#Ã"ÂÖ–¼;g¦&VâÖVFœ:â"â¼;ÆÌ;fæ'<:–r,;fwL;fâ¦VÇ¦’Â†öw’Vw’7¬:–Ç<Y:—'L:–²W,Y6VâVÆŒ;§§¦¢:FÆv÷Bâ#¢°¢%F†R&—F†ÖWF–2ÖVâöbÂÂ"Â2æBc—2#Ã"Âv†–ÆRF†RÖVF–â—2"âF†RF–ffW&Væ6R–ÖÖVF–FVÇ’6†÷w2F†BâW‡G&VÖRfÇVR—2VÆÆ–ærF†RÖVâWv&G2â"À¢$F2&—F†ÖWF—66†RÖ—GFVÂföâÂÂ"Â2VæBc&WG,:FwB#Ã"ÂFW"ÖVF–âFvVvVâ"âFW"VçFW'66†–VB¦V–wB6öf÷'BÂF72V–âW‡G&V×vW'BFVâÖ—GFVÇvW'B7F&²æ6‚ö&Vâ¦–V‡Bâ ¢ÒÀ¢%7¬:×Fæ’:FÆr#¢°¢$&—F†ÖWF–2ÖVâ"À¢$&—F†ÖWF—66†W2Ö—GFVÂ ¢ÒÀ¢$ÖVFœ:â#¢°¢$ÖVF–â"À¢$ÖVF–â ¢ÒÀ¢$Ö–æ–×VÒ(	2Ö†–×VÒ#¢°¢$Ö–æ–×VÒ(	2Ö†–×VÒ"À¢$Ö–æ–×VÒ(	2Ö†–×VÒ ¢ÒÀ¢$¶Æ·VÌ:F÷"W¬:—'BæVÒ76²W&VFÜ:–ç—BC¢7¬:×Fæ’Ü;6F&âÖVFœ:â6V|:×Bw–÷'6âfVÆ—6ÖW&æ’Â†¼;g¬:—:—'L:–²:—'FVÆÖW¬:—<:–†W¢L;f&"¶öçFW‡GW2¶VÆÂâ#¢°¢%F†R6Æ7VÆF÷"F†W&Vf÷&RFöW2Ö÷&RF†âv—fR&W7VÇC¢–â&—F†ÖWF–2ÖöFRÂF†RÖVF–â†VÇ2–÷RV–6¶Ç’7÷Bv†Vâ–çFW'&WF–ærF†RfW&vR&WV—&W2Ö÷&R6öçFW‡Bâ"À¢$FW"&V6†æW"Æ–VfW'BFW6†Æ"ÖV‡"Ç2çW"V–âW&vV&æ—3¢–Ò&—F†ÖWF—66†VâÖöGW2†–ÆgBFW"ÖVF–â66†æVÆÂ§RW&¶VææVâÂvæâF–R–çFW'&WFF–öâFW2Ö—GFVÇvW'G2ÖV‡"¶öçFW‡B&Vì;gF–wBâ ¢ÒÀ¢$ÖVÇ––²:FÆv÷Bl:Æ7¦Cò#¢°¢%v†–6‚fW&vR6†÷VÆB–÷R6†ö÷6Sò"À¢%vVÆ6†VâÖ—GFVÇvW'B6öÆÇFW7BGR|:F†ÆVãò ¢ÒÀ¢%7¬:×Fæ’:FÆv÷B#¢°¢%W6RF†R&—F†ÖWF–2ÖVâ"À¢%fW'vVæFRF2&—F†ÖWF—66†RÖ—GFVÂ ¢ÒÀ¢&¦öæ÷2¦VÆVçLY<:–|[:—'L:–¶V¶†W¢Â#¢°¢&f÷"WVÆÇ’–×÷'FçBfÇVW2Â"À¢&l;Ç"vÆV–6‚v–6‡F–vRvW'FRÂ ¢ÒÀ¢'<;¦Ç–÷¦÷GB:FÆv÷B#¢°¢'F†RvV–v‡FVBÖVâ"À¢&F2vWv–6‡FWFRÖ—GFVÂ ¢ÒÀ¢&VÇL:—,YföçF÷7<:|;¢fw’ÖVæç–—<:–|[VÆVÖV¶†W¢Â#¢°¢&f÷"fÇVW2v—F‚F–ffW&VçB–×÷'Fæ6R÷"VçF—F–W2Â"À¢&l;Ç"vW'FRÖ—BVçFW'66†–VFÆ–6†W"v–6‡F–v¶V—BöFW"ÖVævRÂ ¢ÒÀ¢&Ü:—'Fæ’:FÆv÷B#¢°¢&æBF†RvVöÖWG&–2ÖVâ"À¢'VæBF2vVöÖWG&—66†RÖ—GFVÂ ¢ÒÀ¢'VF–r÷¦—L:×bÂVw–Ü:7&:—;ÆÌY7¦÷'¬;7L:–ç–W¬Y¶Œ;g¢†7¦ì:Æ¢â#¢°¢&f÷"÷6—F—fRÂ7V66W76—fR×VÇF—Æ–W'2â"À¢&l;Ç"÷6—F—fRÂVfV–ææFW"Vf&VVæFR×VÇF—Æ–¶F÷&Vââ ¢ÒÀ¢$Ü:—'Fæ’Ü;6BÆöv&—FÖ–·W27¬:Ü:×L:76ÂFöÆv÷¦–²ÂW¬:—'Bæw–ö&"FG6÷&ö¶ì:Â6VÒ¶VÆÂ¼;g§FW27¦÷'¦F÷B¼;g§fWFÆVì;ÆÂVÌY:ÆÌ:×Fæ’âçVÆÆfw’æVvL:×b:—'L:–¶WBV&&VâÜ;6F&â7¬:æL:–¶÷6âæVÒfövBVÂâ#¢°¢$vVöÖWG&–2ÖöFR6Æ7VÆFW2W6–ærÆöv&—F†×2Â6òWfVâÆ&vW"FF6WG2Fòæ÷B&WV—&RF†R–çFW&ÖVF–FR&öGV7BFò&Rf÷&ÖVBF—&V7FÇ’âF†—2ÖöFRFVÆ–&W&FVÇ’&V¦V7G2¦W&òæBæVvF—fRfÇVW2â"À¢$FW"vVöÖWG&—66†RÖöGW2&V6†æWBÖ—BÆöv&—F†ÖVââV6‚&V’w,;l9öW&VâFFVç<:GG¦Vâ×W72F†W"F2§v—66†Vç&öGV·Bæ–6‡BF—&V·BvV&–ÆFWBvW&FVââçVÆÂVæBæVvF—fRvW'FRvW&FVâ–âF–W6VÒÖöGW2&WwW77Bæ–6‡B·¦WF–W'Bâ ¢ÒÀ¢$&\:×'B:—'L:–¶V¶WBW¢¶Æ·VÌ:F÷",;fæ|:—7¬YF&VâFöÆv÷§¦fVÃ²7¬:Ü:×L:6†÷¢æVÒ7¬;Æ·<:–vW26¬:B7¦W'fW'&RVÆ¼;ÆÆFVæ’Y¶WBâ#¢°¢%F†—26Æ7VÆF÷"&ö6W76W2–÷W"–çWG2–â–÷W"'&÷w6W#²æòG&ç6Ö—76–öâFò—G2÷vâ6W'fW"—2æVVFVBf÷"F†R6Æ7VÆF–öââ"À¢$F–W6W"&V6†æW"fW&&&V—FWBFV–æRV–æv&Vâ–Ò'&÷w6W#²l;Ç"F–R&W&V6†çVærÜ;Ç76Vâ6–Ræ–6‡BâV–æVâV–vVæVâ6W'fW"vW6VæFWBvW&FVââ ¢ÒÀ¢###bâ7¦WFVÖ&W"’â#¢°¢#’6WFVÖ&W"##b"À¢#’â6WFVÖ&W"##b ¢ÒÀ¢$†—&FWL:—2#¢°¢$GfW'F—6VÖVçB"À¢%vW&'Vær ¢ÒÀ¢$w–÷'27¬:¦Ì:–·7¬:Ü:×L:2Œ:—F¼;g¦æ’†VÇ—¦WFV¶†W¢â#¢°¢%V–6²W&6VçFvR6Æ7VÆF–öç2f÷"WfW'–F’6—GVF–öç2â"À¢%66†æVÆÆR&÷¦VçF&W&V6†çVævVâl;Ç"ÆÇFw76—GVF–öæVââ ¢ÒÀ¢$,:ç’¶Æ·VÌ:F÷"#¢°¢%&F–ò6Æ7VÆF÷""À¢%fW&Œ:FÇFæ—7&V6†æW" ¢ÒÀ¢%7¬:ÖöÆB¶’Vw’,:—7¢,:çœ:B¢V|:—7¦†W¢¼:—W7Bâ#¢°¢$6Æ7VÆFR'B2&÷÷'F–öâöbF†Rv†öÆRâ"À¢$&W&V6†æRFVâçFV–ÂV–æW2FV–Ç2Òvç¦Vââ ¢ÒÀ¢%7¬:×Fæ’Â<;¦Ç–÷¦÷GB:—2Ü:—'Fæ’:FÆrVw’¼;g¬;g2W7¦¼;g¦&VâÂÖVFœ:ææÂ:—2VÆÆVìY'¬YFFö¶¶Ââ#¢°¢$&—F†ÖWF–2ÂvV–v‡FVBæBvVöÖWG&–2ÖVç2–âöæRFööÂÂv—F‚ÖVF–âæB7W÷'F–ærf–wW&W2â"À¢$&—F†ÖWF—66†W2ÂvWv–6‡FWFW2VæBvVöÖWG&—66†W2Ö—GFVÂ–âV–æVÒ&V6†æW"ÂÖ—BÖVF–âVæBW&|:Fç¦VæFVâ¶VæçvW'FVââ ¢ÒÀ¢%7¬:ÖöÆB¶’¢¶6œ;72:&BÂ¶VGfW¦Ü:–ç—B:—2ÖVwF¶,:×L:7Bâ#¢°¢$6Æ7VÆFRF†R6ÆR&–6RÂF—66÷VçBæBÖ÷VçB6fVBâ"À¢$&W&V6†æRFVâævV&÷G7&V—2ÂFVâ&&GBVæBF–RW'7&æ—2â ¢ÒÀ¢$ç–—6BÖVrÖVv÷7§L:2ÖVì;ÇBÂÖ¦Bl:Æ7¦B†÷§¬:L:2¶VGfVæ6V¶†W¢ÆV†WLY<:–vWBâ#¢°¢$÷VâF†R6†&RÖVçRÂF†Vâ6†ö÷6RFBFòff÷W&—FW2â"À¢,9fffæRF2FV–ÆVâÔÖVì;ÂVæB|:F†ÆR§Rff÷&—FVâ†–ç§Vl;ÆvVââ ¢ÒÀ¢$ç–öÖBÖVr(É‚²B&–ÆÆVçGœ[¶öÖ&–ì:6œ;7BÂÖ¦BÖVçG6BVÂ¢öÆFÇB¼;fç—f¦VÇ¬Y–B¼;g¬:’â#¢°¢%&W72(É‚²BÂF†Vâ6fRF†RvRFò–÷W"&öö¶Ö&·2â"À¢$G,;Æ6¶R(É‚²BVæB7V–6†W&RF–R6V—FRÇ2ÆW6W¦V–6†Vââ ¢ÒÀ¢$ç–—6BÖVr,;fæ|:—7¬YÖVì;Æ¬:—BÂÖ¦Bl:Æ7¦B¼;fç—f¦VÇ¬Y†÷§¬:L:6fw’76–ÆÆr–¶öçBâ#¢°¢$÷VâF†R'&÷w6W"ÖVçRÂF†Vâ6†ö÷6RFB&öö¶Ö&²÷"F†R7F"–6öââ"À¢,9fffæRF2'&÷w6W&ÖVì;ÂVæB|:F†ÆRÆW6W¦V–6†Vâ†–ç§Vl;ÆvVâöFW"F27FW&ç7–Ö&öÂâ ¢ÒÀ¢$ç–öÖBÖVr7G&Â²B&–ÆÆVçGœ[¶öÖ&–ì:6œ;7BÂÖ¦BÖVçG6BVÂ¢öÆFÇB¼;fç—f¦VÇ¬Y–B¼;g¬:’â#¢°¢%&W727G&Â²BÂF†Vâ6fRF†RvRFò–÷W"&öö¶Ö&·2â"À¢$G,;Æ6¶R7G&r²BVæB7V–6†W&RF–R6V—FRÇ2ÆW6W¦V–6†Vââ ¢ÒÀ¢$†÷§¬:L:2lY¼:—W&çœYŒ;g¢#¢°¢$FBFò†öÖR67&VVâ"À¢%§VÒ†öÖRÔ&–ÆG66†—&Ò†–ç§Vl;ÆvVâ ¢ÒÀ¢$ç–—6BÖVr6f&’ÖVv÷7§L:2ÖVì;Æ¬:—BÂl:Æ7¦B†÷§¬:L:2lY¼:—W&çœYŒ;g¢ÆV†WLY<:–vWBÂÖ¦B¶÷–çG2†÷§¬:L:2vöÖ'&â#¢°¢$÷Vâ6f&’w26†&RÖVçRÂ6†ö÷6RFBFò†öÖR67&VVâÂF†VâFFBâ"À¢,9fffæR–â6f&’F2FV–ÆVâÔÖVì;ÂÂ|:F†ÆR§VÒ†öÖRÔ&–ÆG66†—&ÒVæBF—RVb†–ç§Vl;ÆvVââ ¢ÒÀ¢$lY¼:—W&çœYŒ;g¢L:2•†öæRÖöâ:—2•FVâ6f&–,;6Âl:–vW¦†WLYVÂÆVvVwœ:—'FVÆÜ[&&Vââç–—6BÖVr÷GB¢öÆFÇBÂÖ¦B†7¦ì:ÆBÖVv÷7§L:2ÖVì;ÇBâ#¢°¢$öâ•†öæRæB•BÂF†R6–×ÆW7Bv’FòFBF†—2vRFòF†R†öÖR67&VVâ—2F‡&÷Vv‚6f&’â÷Vâ—BF†W&RæBW6RF†R6†&RÖVçRâ"À¢$Vb•†öæRVæB•BÌ:G77B6–6‚F–R6V—FRÒV–æf6‡7FVâ;Æ&W"6f&’§VÒ†öÖRÔ&–ÆG66†—&Ò†–ç§Vl;ÆvVââ9fffæR6–RF÷'BVæBçWG¦RF2FV–ÆVâÔÖVì;Ââ ¢ÒÀ¢$¼;gfW6B¢;§F×WFL;7B¼;fç—f¦VÇ¬YÖVçL:—<:–†W¢â#¢°¢$föÆÆ÷rF†R–ç7G'V7F–öç2Fò6fR&öö¶Ö&²â"À¢$föÆvRFW"æÆV—GVærÂVÒV–âÆW6W¦V–6†Vâ§R7V–6†W&ââ ¢ÒÀ¢%FVÆW:×L:—6’ÆV†WLY<:–rÖVvç–—L:6âââ#¢°¢$÷Væ–ærF†R–ç7FÆÆF–öâ&ö×N(
+b"À¢$–ç7FÆÆF–öç6F–Æörv—&Bv\;fffæWN(
+b ¢ÒÀ¢$FVÆW:×L:—2VÆ–æGVÇBâ#¢°¢$–ç7FÆÆF–öâ†27F'FVBâ"À¢$F–R–ç7FÆÆF–öâwW&FRvW7F'FWBâ ¢ÒÀ¢$FVÆW:×L:—7BÖ÷7BæVÒ–æL:×F÷GFBVÂâ#¢°¢%–÷RF–Bæ÷B7F'BF†R–ç7FÆÆF–öâF†—2F–ÖRâ"À¢$GR†7BF–R–ç7FÆÆF–öâF–W6ÖÂæ–6‡BvW7F'FWBâ ¢ÒÀ¢$FVÆW:×L:—6’ÆV†WLY<:–r¦VÆVæÆVræVÒ:—&†WLYVÂâ#¢°¢$–ç7FÆÆF–öâ—27W'&VçFÇ’Væf–Æ&ÆRâ"À¢$F–R–ç7FÆÆF–öâ—7BFW'¦V—Bæ–6‡BfW&l;Æv&"â ¢ÒÀ¢$¼;gfW6B¢;§F×WFL;7BlY¼:—W&çœY2†÷§¬:L:6†÷¢â#¢°¢$föÆÆ÷rF†R–ç7G'V7F–öç2FòFBF†—2vRFò–÷W"†öÖR67&VVââ"À¢$föÆvRFW"æÆV—GVærÂVÒF–R6V—FR§VÒ†öÖRÔ&–ÆG66†—&Ò†–ç§W§Vl;ÆvVââ ¢ÒÀ¢$ÖVv÷7§L:6’fVÌ;ÆÆWBÖVvç–—Gfâ#¢°¢%6†&RF–Æör÷VæVBâ"À¢%FV–ÆVâÔF–Æörv\;fffæWBâ ¢ÒÀ¢$ÖVv÷7§L:7BÖVw7¦¼:×F÷GFBâ#¢°¢%–÷R6æ6VÆÆVB6†&–ærâ"À¢$GR†7BF2FV–ÆVâ&vV'&ö6†Vââ ¢ÒÀ¢$æL:×bÖVv÷7§L:2æVÒ6–¶W,;ÆÇBÂÖVw,;6,:Æ§V²Æ–æ¶WBÜ:6öÆæ’â#¢°¢%6†&–ærf–ÆVC²G'––ærFò6÷’F†RÆ–æ²–ç7FVBâ"À¢$F2FV–ÆVâ—7BfV†ÆvW66†ÆvVã²FW"Æ–æ²v—&B7FGFFW76Vâ¶÷–W'Bâ ¢ÒÀ¢$Æ–æ¶WBl:|;6Æ&Ü:6öÇGV²â#¢°¢$Æ–æ²6÷–VBFò6Æ—&ö&Bâ"À¢$Æ–æ²–âF–R§v—66†Væ&ÆvR¶÷–W'Bâ ¢ÒÀ¢%,:—7¢#¢°¢%'B"À¢%FV–Â ¢ÒÀ¢$V|:—7¢#¢°¢%v†öÆR"À¢$vç¦W2 ¢ÒÀ¢$W&VFÜ:–ç“¢#¢°¢%&W7VÇC¢"À¢$W&vV&æ—3¢ ¢ÒÀ¢$¢:—'L:–¶V²ÆVw–VæV²æw–ö&&²çVÆÌ:ì:Â#¢°¢%fÇVW2×W7B&Rw&VFW"F†â¦W&ò"À¢$F–RvW'FRÜ;Ç76Vâw,;l9öW"Ç2çVÆÂ6V–â ¢ÒÀ¢$Vw’,:—7¢,:ç–¢V|:—7¦†W¢¼:—W7B#¢°¢$'B2&÷÷'F–öâöbF†Rv†öÆR"À¢$çFV–ÂV–æW2FV–Ç2Òvç¦Vâ ¢ÒÀ¢$¢,:ç’¶Æ·VÌ:F÷"ÖVv×WFF¦Â†öw’Vw’,:—7¢¢V|:—7¢Œ:ç’7¬:¦Ì:–¶â†7¦ì:Æ†L;2¼;fÇG<:–wfWL:—6’L:—FVÆV²ÂFVÆ¦W<:×FÜ:–ç–FFö²Â76÷÷'FÌ:—G7¬:Öö²fw’,:&Ö–Ç–Vâ,:—7®(	6V|:—7¢¶76öÆBw–÷'2VÆÆVìY'¬:—<:—&Râ#¢°¢%F†R&F–ò6Æ7VÆF÷"6†÷w2v†BW&6VçFvR'B&W&W6VçG2öbF†Rv†öÆRâW6R—BFò6†V6²'VFvWB—FV×2ÂW&f÷&Öæ6Rf–wW&W2Âw&÷W6—¦W2÷"ç’÷F†W"'B×Fò×v†öÆR&VÆF–öç6†—â"À¢$FW"fW&Œ:FÇFæ—7&V6†æW"¦V–wBÂv–Rf–VÂ&÷¦VçBV–âFV–ÂföÒvç¦VâW6Ö6‡BâFÖ—BÆ76Vâ6–6‚'VFvWG÷7FVâÂÆV—7GVæw6FFVâÂw'WVæw,;l9öVâVæBæFW&RFV–ÂÔvç¦W2ÕfW&Œ:FÇFæ—76R66†æVÆÂ,;ÆfVââ ¢ÒÀ¢$æWfW¬Y¼:–çBÖVvF÷GBV|:—7¢ÆVw–Vâæw–ö&"çVÆÌ:ì:Ââ,:—7¢ÆV†WBæw–ö&"¢V|:—7¦ì:–Â—3²–Ç–Væ¶÷"¢W&VFÜ:–ç’RfVÆWGF’ÂÖ’ì;gfV¶VL:—7Bfw’L;f&&ÆWFWB¦VÆW¦†WBâ#¢°¢%F†Rv†öÆRW6VB2F†RFVæöÖ–æF÷"×W7B&Rw&VFW"F†â¦W&òâF†R'B6â&RÆ&vW"F†âF†Rv†öÆS²F†R&W7VÇBF†VâW†6VVG2RÂv†–6‚Ö’–æF–6FRâ–æ7&V6R÷"W†6W72â"À¢$F2vç¦R–ÒæVææW"×W72w,;l9öW"Ç2çVÆÂ6V–ââFW"FV–Â¶æâw,;l9öW"Ç2F2vç¦R6V–ã²FæâÆ–VwBF2W&vV&æ—2;Æ&W"RÂv2VbV–æR§Væ†ÖRöFW"V–æVâ9Æ&W'66‡W72†–çvV—6Vâ¶æââ ¢ÒÀ¢$¼:—ÆWB#¢°¢%F†Rf÷&×VÆ"À¢$F–Rf÷&ÖVÂ ¢ÒÀ¢$,:ç’7¬:¦Ì:–¶&âÒ,:—7¢òV|:—7¢9r#¢°¢%W&6VçFvR6†&RÒ'Bòv†öÆR9r"À¢%&÷¦VçFçFV–ÂÒFV–Âòvç¦W29r ¢ÒÀ¢"â¶Æ·VÌ:F÷"L;g'BÆ¶÷B—2ÖVv¦VÆVì:×F’Â†öw’&VÖVæWF’¶76öÆB¼;fæç–VâVÆÆVìY&—¦†WLYÆVw–Vââ#¢°¢"âF†R6Æ7VÆF÷"Ç6ò6†÷w2F†Rg&7F–öâ6ò–÷R6âV6–Ç’6†V6²F†R&VÆF–öç6†—&WGvVVâF†R–çWG2â"À¢"âFW"&V6†æW"¦V–wBV6‚FVâ''V6‚âÂFÖ—BGRF2fW&Œ:FÇFæ—2FW"V–æv&VâÆV–6‡B,;ÆfVâ¶æç7Bâ ¢ÒÀ¢$†Vw’ClY276÷÷'F,;6ÂBVÖ&W"l:Æ7§BVw’ÆV†WLY<:–vWBÂ¢,:ç’BòC9rÒ3RRâ#¢°¢$–bBV÷ÆR–âw&÷WöbC6†ö÷6Râ÷F–öâÂF†R&÷÷'F–öâ—2BòC9rÒ3RRâ"À¢%|:F†ÆVâBW'6öæVâV–æW"w'WRföâCV–æR÷F–öâÂ&WG,:FwBFW"çFV–ÂBòC9rÒ3RRâ ¢ÒÀ¢$,:ç’:—27¬:¦Ì:–·öçB#¢°¢%&÷÷'F–öç2æBW&6VçFvRö–çG2"À¢$çFV–ÆRVæB&÷¦VçGVæ·FR ¢ÒÀ¢$†Vw’×WFL;23RR×,;6ÂCR×&ìYÂ¢R7¬:¦Ì:–·öçF÷2ì;gfV¶VL:—2ÂFR&VÆL:×fâ¼;g,;ÆÆ&VÌ;ÆÂBÃ2RÖ÷2VÖVÆ¶VL:—2â¶Æ·VÌ:F÷",:—7®(	6V|:—7¢,:ç—B7¬:ÖöÂÂæVÒ¼:—B7¬:¦Ì:–²¼;ÆÌ;fæ'<:–|:—Bâ#¢°¢$&—6Rg&öÒ3RRFòCR—2â–æ7&V6RöbRW&6VçFvRö–çG2Â'WB&VÆF—fR–æ7&V6Röb&÷WBBã2RâF†—26Æ7VÆF÷"f–æG2'B×Fò×v†öÆR&÷÷'F–öâÂæ÷BF†RF–ffW&Væ6R&WGvVVâGvòW&6VçFvW2â"À¢$V–âç7F–Vrföâ3RRVbCRVçG7&–6‡BR&÷¦VçGVæ·FVâÂ&VÆF—b¦VFö6‚WGvBÃ2RâF–W6W"&V6†æW"W&Ö—GFVÇBFVâçFV–ÂV–æW2FV–Ç2Òvç¦VâÂæ–6‡BF–RF–ffW&Vç¢§v—66†Vâ§vV’&÷¦VçFæv&Vââ ¢ÒÀ¢$,:—7§B:—2¢V|:—7¦WBfVÆ76W,:–Æ–²â#¢°¢%7v–ærF†R'BæBF†Rv†öÆRâ"À¢%FV–ÂVæBvç¦W2fW'FW66†Vââ ¢ÒÀ¢$çVÆÌ:BFæ²ÖVrV|:—7¦æV²â#¢°¢$VçFW&–ær¦W&ò2F†Rv†öÆRâ"À¢$l;Ç"F2vç¦RçVÆÂV–ævV&Vââ ¢ÒÀ¢$Ã3R:—'L:–¶WBÃ3RRÖæ²FV¶–çF–²3RR†VÇ–WGBâ#¢°¢%&VF–ærã3R2ã3RR–ç7FVBöb3RRâ"À¢$FVâvW'BÃ3RÇ2Ã3RR7FGBÇ23RRfW'7FV†Vââ ¢ÒÀ¢%7¬:¦Ì:–¶÷B:—27¬:¦Ì:–·öçF÷B;g77¦V¶WfW&æV²â#¢°¢$6öægW6–ærW&6VçFvW2æBW&6VçFvRö–çG2â"À¢%&÷¦VçBVæB&÷¦VçGVæ·FRfW'vV6‡6VÆââ ¢ÒÀ¢$ÆV†WB¢W&VFÜ:–ç’RfVÆWGCò#¢°¢$6âF†R&W7VÇBW†6VVBSò"À¢$¶æâF2W&vV&æ—2;Æ&W"RÆ–VvVãò ¢ÒÀ¢$–vVâÂ†,:—7¢æw–ö&"ÖVvF÷GBV|:—7¢:—'L:–¼:–ì:–Ââ#¢°¢%–W2Â–bF†R'B—2Æ&vW"F†âF†Rv†öÆR–÷RVçFW&VBâ"À¢$¦ÂvVæâFW"FV–Âw,;l9öW"Ç2F2V–ævVvV&VæRvç¦R—7Bâ ¢ÒÀ¢$f÷&L:×F÷GB,:ç—B†öw–â7¬:ÖöÆ¦³ò#¢°¢$†÷rFò’6Æ7VÆFRF†R–çfW'6R&F–óò"À¢%v–R&W&V6†æR–6‚F2VÖvV¶V‡'FRfW&Œ:FÇFæ—3ò ¢ÒÀ¢$76W,:–ÆBfVÂ,:—7¢:—2V|:—7¢ÖW¬Y:—'L:–¼:—Bâ#¢°¢%7vF†RfÇVW2–âF†R'BæBv†öÆRf–VÆG2â"À¢%fW'FW66†RF–RvW'FR–âFVâfVÆFW&âFV–ÂVæBvç¦W2â ¢ÒÀ¢,8&VÖVÆ¶VL:—7&R—2¬;3ò#¢°¢$6â’W6R—Bf÷"&–6R–æ7&V6W3ò"À¢$V–væWB6–6‚FW"&V6†æW"l;Ç"&V—6W&Œ;f‡VævVãò ¢ÒÀ¢$¢;¦¢:—2,:–v’:",:çœ:BÖVvF¦ÂFRl:ÇF÷¬:27¬:¦Ì:–¼:†÷¢7¬:¦Ì:–¶¶Æ·VÌ:F÷"<:–Ç7¦W,[&"â#¢°¢$—Bv—fW2F†R&F–òöbF†RæWr&–6RFòF†RöÆB&–6RÂ'WBF†RW&6VçFvR6Æ7VÆF÷"—2Ö÷&R7V—F&ÆRf÷"f–æF–ærF†RW&6VçFvR6†ævRâ"À¢$W"¦V–wBF2fW&Œ:FÇFæ—2FW2æWVVâ§VÒÇFVâ&V—2âl;Ç"F–R&÷¦VçGVÆR8FæFW'VærV–væWB6–6‚FW"&÷¦VçG&V6†æW"&W76W"â ¢ÒÀ¢%F—¦VFW27¬:Öö¶BVÆfövCò#¢°¢$FöW2—B66WBFV6–ÖÂçVÖ&W'3ò"À¢$·¦WF–W'BFW"&V6†æW"FW¦–ÖÇ¦†ÆVãò ¢ÒÀ¢$–vVâÂöçGFÂfw’fW77¬YfVÂ—2ÖVvF†L;6²â#¢°¢%–W2Â–÷R6âW6RFV6–ÖÂö–çB÷"6öÖÖâ"À¢$¦ÂGR¶æç7BV–æVâFW¦–ÖÇVæ·BöFW"V–âFW¦–ÖÆ¶öÖÖfW'vVæFVââ ¢ÒÀ¢,8&¶VGfW¦Ü:–ç’#¢°¢$F—66÷VçB"À¢%&&GB ¢ÒÀ¢$,:ç’6¼:Ì:¬:6#¢°¢%66Æ–ær&F–ò"À¢%fW&Œ:FÇFæ—26¶Æ–W&Vâ ¢ÒÀ¢%,:—7®(	7,:—7¢,:ç–,;6Â¼:—7¬:×G2;¦¢ÖVæç–—<:–vWB#¢°¢%7Æ—BæWrF÷FÂW6–ær'B×Fò×'B&F–ò"À¢$V–æRæWVRvW6×FÖVævRæ6‚V–æVÒFV–ÂÕFV–ÂÕfW&Œ:FÇFæ—2VgFV–ÆVâ ¢ÒÀ¢$,:—7¢#¢°¢%'B"À¢%FV–Â ¢ÒÀ¢$",:—7¢#¢°¢%'B""À¢%FV–Â" ¢ÒÀ¢,9¦¢FVÆ¦W2ÖVæç–—<:–r#¢°¢$æWrF÷FÂVçF—G’"À¢$æWVRvW6×FÖVævR ¢ÒÀ¢$;¦¢ÖVæç–—<:–vR#¢°¢$æWrVçF—G’öb"À¢$æWVRÖVævRföâ ¢ÒÀ¢$";¦¢ÖVæç–—<:–vR#¢°¢$æWrVçF—G’öb""À¢$æWVRÖVævRföâ" ¢ÒÀ¢$,:—7¦W6VL:—6RFVÆ¦W6,YÂ#¢°¢$w26†&RöbF†RF÷FÂ"À¢$çFV–ÂföââFW"vW6×FÖVævR ¢ÒÀ¢$#£2,:ç’;gB;g77¦W2,:—7§&R÷7§F¦FVÆ¦W2ÖVæç–—<:–vWBâW¢Ü:2¼:—&L:—2ÂÖ–çB¢Â†öw’Œ:ç’7¬:¦Ì:–¶"ÖæV²â#¢°¢$#£2&F–ò7Æ—G2F†RF÷FÂ–çFòf—fRWVÂ'G2âF†—2F–ffW'2g&öÒ6¶–ærv†BW&6VçFvR—2öb"â"À¢$V–âfW&Œ:FÇFæ—2föâ#£2FV–ÇBF–RvW6×FÖVævR–âl;ÆæbvÆV–6†RFV–ÆRâF2—7BV–æRæFW&Rg&vRÇ2F–RÂv–Rf–VÂ&÷¦VçBföâ"W6Ö6‡Bâ ¢ÒÀ¢%7¬:¦Ì:–¶÷2l:ÇF÷¬:2#¢°¢%W&6VçFvR6†ævR"À¢%&÷¦VçGVÆR8FæFW'Vær ¢ÒÀ¢%7¬:¦Ì:–¶÷2l:ÇF÷¬:2¶Æ·VÌ:F÷"#¢°¢%W&6VçFvR6†ævR6Æ7VÆF÷""À¢%&V6†æW"l;Ç"&÷¦VçGVÆR8FæFW'Vær ¢ÒÀ¢,8×&B&R,:–v’:—2¢;¦¢:—'L:–¶WBÂ:—2¦öææÂÌ:FöBì;gfV¶VL:—7Bfw’7<;f¶¶Vì:—7Bâ#¢°¢$VçFW"F†RöÆBæBæWrfÇVW2Fò6VRF†R–æ7&V6R÷"FV7&V6R–ÖÖVF–FVÇ’â"À¢$v–"FVâÇFVâVæBFVâæWVVâvW'BV–âÂVÒF–R§RÒöFW"&æ†ÖR6öf÷'B§R6V†Vââ ¢ÒÀ¢%,:–v’:—'L:–²#¢°¢$öÆBfÇVR"À¢$ÇFW"vW'B ¢ÒÀ¢,9¦¢:—'L:–²#¢°¢$æWrfÇVR"À¢$æWVW"vW'B ¢ÒÀ¢$'7¦öÌ;§B¼;ÆÌ;fæ'<:–s¢#¢°¢$'6öÇWFRF–ffW&Væ6S¢"À¢$'6öÇWFRF–ffW&Vç£¢ ¢ÒÀ¢%7¬:¦Ì:–¶÷2l:ÇF÷¬:3¢#¢°¢%W&6VçFvR6†ævS¢"À¢%&÷¦VçGVÆR8FæFW'Væs¢ ¢ÒÀ¢$—,:ç“¢#¢°¢$F—&V7F–öã¢"À¢%&–6‡GVæs¢ ¢ÒÀ¢&ì;gfV¶VL:—2#¢°¢&–æ7&V6R"À¢%§Væ†ÖR ¢ÒÀ¢$Ö—B¦VÆVçB7¬:¦Ì:–¶÷2l:ÇF÷¬:3ò#¢°¢%v†BFöW2W&6VçFvR6†ævRÖVãò"À¢%v2&VFWWFWB&÷¦VçGVÆR8FæFW'Væsò ¢ÒÀ¢$7¬:¦Ì:–¶÷2l:ÇF÷¬:2§B×WFF¦ÖVrÂ†öw’Vw’;¦¢:—'L:–²¶÷,:&&’:—'L:–¶†W¢¼:—W7BÖV¶¶÷&&VÆL:×bì;gfV¶VL:—7Bfw’7<;f¶¶Vì:—7B¦VÆVçBâ†7¦æ÷2:&²Âf—¦WL:—6V²Âföw–7§L:2ÂÜ:—,:—6’W&VFÜ:–ç–V²ÂÌ:FövF÷GG<:v’FFö²fw’,:&Ö–Ç–Vâ÷¦—L:×b¶––æGVÌ;2:—'L:–²;g77¦V†6öæÌ:×L:<:ì:Ââ#¢°¢%W&6VçFvR6†ævR6†÷w2F†R&VÆF—fR–æ7&V6R÷"FV7&V6RöbæWrfÇVR6ö×&VBv—F‚F†R&Wf–÷W2fÇVRâ—B—2W6VgVÂf÷"&–6W2Â’Â6öç7V×F–öâÂÖV7W&VÖVçG2ÂG&ff–2f–wW&W2æB÷F†W"6ö×&—6öç2v—F‚÷6—F—fR7F'F–ærfÇVRâ"À¢$F–R&÷¦VçGVÆR8FæFW'Vær¦V–wBF–R&VÆF—fR§RÒöFW"&æ†ÖRV–æW2æWVVâvW'G2vVvVì;Æ&W"FVÒf÷&†W&–vVâvW'Bâ6–RV–væWB6–6‚l;Ç"&V—6RÂvVŒ:FÇFW"ÂfW&'&V6‚ÂÖW77vW'FRÂ&W7V6†W'¦†ÆVâVæBæFW&RfW&vÆV–6†RÖ—B÷6—F—fVÒW6væw7vW'Bâ ¢ÒÀ¢$¶Æ·VÌ:F÷"¼;ÆÌ;fâÖVv×WFF¦¢#¢°¢%F†R6Æ7VÆF÷"6W&FVÇ’6†÷w2F†R"À¢$FW"&V6†æW"¦V–wBvWG&VæçBF–R ¢ÒÀ¢&'7¦öÌ;§B¼;ÆÌ;fæ'<:–vWB#¢°¢&'6öÇWFRF–ffW&Væ6R"À¢&'6öÇWFRF–ffW&Vç¢ ¢ÒÀ¢,:—2#¢°¢&æBF†R"À¢'VæBF–R ¢ÒÀ¢'7¬:¦Ì:–¶÷2l:ÇF÷¬:7B#¢°¢'W&6VçFvR6†ævR"À¢'&÷¦VçGVÆR8FæFW'Vær ¢ÒÀ¢"âW¢¬:—'BföçF÷2ÂÖW'BVw–æ¢¢'7¦öÌ;§BVÇL:—,:—2V|:—7¦VâÜ:2¦VÆVçLY<:–|[ÆV†WBVÇL:—,Y¶––æGVÌ;2:—'L:–¶V²ÖVÆÆWGBâ#¢°¢"âF†R6ÖR'6öÇWFRF–ffW&Væ6R6â†fRfW'’F–ffW&VçB6–væ–f–6æ6RFWVæF–æröâF†R7F'F–ærfÇVRâ"À¢"âF–W6VÆ&R'6öÇWFRF–ffW&Vç¢¶æâ¦Ræ6‚W6væw7vW'BV–æRvç¢æFW&R&VFWWGVær†&Vââ ¢ÒÀ¢%7¬:¦Ì:–¶÷2l:ÇF÷¬:2ÒŒ;¦¢:—'L:–²(‰",:–v’:—'L:–²’ò,:–v’:—'L:–²9r#¢°¢%W&6VçFvR6†ævRÒ†æWrfÇVR(‰"öÆBfÇVR’òöÆBfÇVR9r"À¢%&÷¦VçGVÆR8FæFW'VærÒ†æWVW"vW'B(‰"ÇFW"vW'B’òÇFW"vW'B9r ¢ÒÀ¢"â,:–v’:—'L:–¶æV²æw–ö&&æ²¶VÆÂÆVææ–RçVÆÌ:ì:Ââ†¢W&VFÜ:–ç’÷¦—L:×bÂì;gfV¶VL:—2L;g'L:–çC²†æVvL:×bÂ7<;f¶¶Vì:—2â#¢°¢"âF†RöÆBfÇVR×W7B&Rw&VFW"F†â¦W&òâ÷6—F—fR&W7VÇBÖVç2â–æ7&V6S²æVvF—fR&W7VÇBÖVç2FV7&V6Râ"À¢"âFW"ÇFRvW'B×W72w,;l9öW"Ç2çVÆÂ6V–ââV–â÷6—F—fW2W&vV&æ—2&VFWWFWBV–æR§Væ†ÖRÂV–âæVvF—fW2V–æR&æ†ÖRâ ¢ÒÀ¢$Vw’FW&Ü:–²:&#gB×,;6Â#2gB×&ìYâ¼;ÆÌ;fæ'<:–r2gBÂ7¬:¦Ì:–¶÷2l:ÇF÷¬:2VF–r2ò#9rÒRRâ#¢°¢$&öGV7Bw2&–6R&—6W2g&öÒ…Tb#Fò…Tb#2âF†RF–ffW&Væ6R—2…Tb3æBF†RW&6VçFvR6†ævR—23ò#9rÒRRâ"À¢$FW"&V—2V–æW2&öGV·G27FV–wBföâ#…TbVb#2…TbâF–RF–ffW&Vç¢&WG,:FwB3…TbÂF–R&÷¦VçGVÆR8FæFW'Vær3ò#9rÒRRâ ¢ÒÀ¢%7¬:¦Ì:–²:—27¬:¦Ì:–·öçBæVÒVw–æ¢#¢°¢%W&6VçBæBW&6VçFvRö–çG2&RF–ffW&VçB"À¢%&÷¦VçBVæB&÷¦VçGVæ·FR6–æBfW'66†–VFVâ ¢ÒÀ¢$†Vw’,:ç—7¬:Ò#R×,;6Â#RR×&l:ÇF÷¦–²Â¢R#¢°¢$6†ævRg&öÒ#RFò#RR—2R"À¢$V–æR8FæFW'Værföâ#RVb#RRVçG7&–6‡BR ¢ÒÀ¢'7¬:¦Ì:–·öçF÷2#¢°¢'W&6VçFvRö–çB"À¢%&÷¦VçGVæ·FVâ ¢ÒÀ¢&VÖVÆ¶VL:—2ÂÖ–¼;g¦&Vâ&VÆL:×b:—'FVÆVÖ&Vâ#RRÖ÷2ì;gfV¶VL:—2âW¢¶Æ·VÌ:F÷"¼:—B7¬:Ü:—'L:–²&VÆL:×bl:ÇF÷¬:<:B7¬:ÖöÆ¦ÂæVÒ¼:—B7¬:¦Ì:–¶÷2,:ç’7¬:¦Ì:–·öçBÖ¼;ÆÌ;fæ'<:–|:—Bâ#¢°¢&–æ7&V6RÂ'WB&VÆF—fR–æ7&V6Röb#RRâF†—26Æ7VÆF÷"f–æG2F†R&VÆF—fR6†ævR&WGvVVâGvòçVÖ&W'2Âæ÷BF†RW&6VçFvR×ö–çBF–ffW&Væ6R&WGvVVâGvò&÷÷'F–öç2â"À¢%§Væ†ÖRÂ&VÆF—b¦VFö6‚#RRâF–W6W"&V6†æW"W&Ö—GFVÇBF–R&VÆF—fR8FæFW'Vær§vV–W"¦†ÆVâÂæ–6‡BF–RF–ffW&Vç¢§vV–W"&÷¦VçFæv&Vâ–â&÷¦VçGVæ·FVââ ¢ÒÀ¢$Ö–¶÷":—&FVÖW2Ü:2W7¦¼;g§B†7¦ì:Ææ“ò#¢°¢%v†Vâ6†÷VÆB’W6Ræ÷F†W"FööÃò"À¢%væâ6öÆÇFR–6‚V–æVâæFW&Vâ&V6†æW"fW'vVæFVãò ¢ÒÀ¢$†§B7¦W&WFì:–BGVFæ’Â†öw’Vw’,:—7¢¢V|:—7¦æV²Œ:ç’7¬:¦Ì:–¶Â†7¦ì:ÆB¢,:ç’Òfw’7¬:¦Ì:–¶¶Æ·VÌ:F÷'Bâ†¶6œ;72:&B7¬:ÖöÆì:ÂÂ¢:&¶VGfW¦Ü:–ç’¶Æ·VÌ:F÷"¼;g§fWFÆVæV&"âçVÆÆ¶––æGVÌ;2:—'L:–¶ì:–Â&VÆL:×b7¬:¦Ì:–¶÷2l:ÇF÷¬:2æVÒ:—'FVÆÖW¦†WLYÂÖW'BçVÆÌ:fÂ¶VÆÆVæR÷7§Fæ’â#¢°¢%Fòf–æBv†BW&6VçFvR'B&W&W6VçG2öbF†Rv†öÆRÂW6RF†R&F–ò÷"W&6VçFvR6Æ7VÆF÷"âf÷"6ÆR&–6W2ÂF†RF—66÷VçB6Æ7VÆF÷"—2Ö÷&RF—&V7Bâ&VÆF—fRW&6VçFvR6†ævR—2VæFVf–æVBv†VâF†R7F'F–ærfÇVR—2¦W&òÂ&V6W6RF†Rf÷&×VÆv÷VÆBF—f–FR'’¦W&òâ"À¢%VÒFVâ&÷¦VçFçFV–ÂV–æW2FV–Ç2Òvç¦Vâ§R&W7F–ÖÖVâÂçWG¦RFVâfW&Œ:FÇFæ—2ÒöFW"&÷¦VçG&V6†æW"âl;Ç"ævV&÷G7&V—6R—7BFW"&&GG&V6†æW"F—&V·FW"â&V’V–æVÒW6væw7vW'BföâçVÆÂ—7BF–R&VÆF—fR&÷¦VçGVÆR8FæFW'Væræ–6‡BFVf–æ–W'BÂFF–Rf÷&ÖVÂGW&6‚çVÆÂFV–ÆVâ|;Ç&FRâ ¢ÒÀ¢$Öœ:—'BæVÒÆV†WB,:–v’:—'L:–²çVÆÆò#¢°¢%v‡’6âwBF†RöÆBfÇVR&R¦W&óò"À¢%v'VÒF&bFW"ÇFRvW'Bæ–6‡BçVÆÂ6V–ãò ¢ÒÀ¢$¼:—ÆWB,:–v’:—'L:–¶¶VÂ÷7§BâçVÆÌ:,;6Â–æGVÌ;2l:ÇF÷¬:6æ²æ–æ72l:–vW2Â†w–öÜ:ç–÷27¬:¦Ì:–¶÷2ì;gfV¶VL:—6’:—'L:–¶Râ#¢°¢%F†Rf÷&×VÆF—f–FW2'’F†RöÆBfÇVRâ6†ævR7F'F–ærg&öÒ¦W&ò†2æòf–æ—FRW&6VçFvR–æ7&V6RVæFW"F†RW7VÂf÷&×VÆâ"À¢$F–Rf÷&ÖVÂFV–ÇBGW&6‚FVâÇFVâvW'Bâl;Ç"V–æR8FæFW'VærW6vV†VæBföâçVÆÂv–'BW2æ6‚FW";Æ&Æ–6†Vâf÷&ÖVÂ¶V–æRVæFÆ–6†R&÷¦VçGVÆR§Væ†ÖRâ ¢ÒÀ¢$7<;f¶¶Vì:—6ì:–ÂÖœ:—'BæVvL:×b7¬:¦Ì:–³ò#¢°¢%v‡’—2F†RW&6VçFvRæVvF—fRf÷"FV7&V6Sò"À¢%v'VÒ—7BFW"&÷¦VçG6G¢&V’V–æW"&æ†ÖRæVvF—cò ¢ÒÀ¢$ÖW'B¢;¦¢:—'L:–²¶—6V&",:–v–ì:–ÂÂ:Öw’¢;¦¢:—2,:–v’¼;ÆÌ;fæ'<:–vRæVvL:×bâ#¢°¢$&V6W6RF†RæWrfÇVR—26ÖÆÆW"F†âF†RöÆBfÇVRÂ6òF†V—"F–ffW&Væ6R—2æVvF—fRâ"À¢%vV–ÂFW"æWVRvW'B¶ÆV–æW"Ç2FW"ÇFR—7BVæB–‡&RF–ffW&Vç¢F†W"æVvF—bW6l:FÆÇBâ ¢ÒÀ¢$¢;¦¢:—'L:–²ÆV†WBçVÆÆò#¢°¢$6âF†RæWrfÇVR&R¦W&óò"À¢$F&bFW"æWVRvW'BçVÆÂ6V–ãò ¢ÒÀ¢$–vVââ÷¦—L:×b,:–v’:—'L:–·,YÂçVÆÌ:&7<;f¶¶Vì:—2öçF÷6â(‰#Râ#¢°¢%–W2âfÆÆ–ærg&öÒ÷6—F—fRöÆBfÇVRFò¦W&ò—2W†7FÇ’(‰#Râ"À¢$¦âV–â,;Æ6¶værföâV–æVÒ÷6—F—fVâÇFVâvW'BVbçVÆÂ&WG,:FwBvVæR(‰#Râ ¢ÒÀ¢###bâVwW7§GW2#â#¢°¢##VwW7B##b"À¢##âVwW7B##b ¢ÒÀ¢$7¬:Ü:×L:2†w–öÜ:ç–÷2&VÆL:×bl:ÇF÷¬:2¼:—ÆWL:—B†7¦ì:Æ¦÷¦—L:×b¶––æGVÌ;2:—'L:–·&Râ7¬:¦Ì:–·öçB×l:ÇF÷¬:7B¼;ÆÌ;fâ¶VÆÂ:—'FVÆÖW¦æ’â#¢°¢%F†R6Æ7VÆF–öâW6W2F†R7FæF&B&VÆF—fRÖ6†ævRf÷&×VÆv—F‚÷6—F—fR7F'F–ærfÇVRâ6†ævW2–âW&6VçFvRö–çG2æVVBFò&R–çFW'&WFVB6W&FVÇ’â"À¢$F–R&W&V6†çVærfW'vVæFWBF–R;Æ&Æ–6†Rf÷&ÖVÂl;Ç"&VÆF—fR8FæFW'VævVâÖ—B÷6—F—fVÒW6væw7vW'Bâ8FæFW'VævVâ–â&÷¦VçGVæ·FVâÜ;Ç76VâvW6öæFW'B&WG&6‡FWBvW&FVââ ¢ÒÀ¢$†–,:BFÌ:ÇL:Ãò¦VÆW¦Bâ#¢°¢$f÷VæBÖ—7F¶SòÆWBW2¶æ÷râ"À¢$fV†ÆW"vVgVæFVãò6rVç2&W66†V–Bâ ¢ÒÀ¢$&÷'&fÌ;2¶Æ·VÌ:F÷"#¢°¢%F—6Æ7VÆF÷""À¢%G&–æ¶vVÆG&V6†æW" ¢ÒÀ¢$÷7¦BVÂ7¬:ÖÌ:B:—27¬:ÖöÆB¶’&÷'&fÌ;7BL;f&"lY&Râ#¢°¢%7Æ—BF†R&–ÆÂæB6Æ7VÆFRF—2f÷"w&÷Wâ"À¢%FV–ÆRF–R&V6†çVærVbVæB&W&V6†æRF2G&–æ¶vVÆBl;Ç"V–æRw'WRâ ¢ÒÀ¢$&÷'&fÌ;2ÒÂ7¦W'f—¦L:Ö¢Ò:—27¬:ÖÆÖVv÷7§L;2#¢°¢%F—Â6W'f–6R6†&vRæB&–ÆÂ7Æ—GFW""À¢%&V6†æW"l;Ç"G&–æ¶vVÆBÂ6W'f–6VvV,;Æ‡"VæB&V6†çVæw7FV–ÇVær ¢ÒÀ¢$7¦W'f—¦L:Ö¦B¼;ÆÌ;fâ¶W¦VÆ’Â:—2Œ:&öÒ7¦VÜ:–Ç’VÇL:—,Yföw–7§L:<:B—2,:ç–÷6â÷7§F¦â#¢°¢$—BG&VG2F†R6W'f–6R6†&vR6W&FVÇ’æB7Æ—G2F†RF÷FÂ–â&÷÷'F–öâFòF‡&VRV÷ÆRw2–æF—f–GVÂ7VæF–ærâ"À¢$FW"&V6†æW"&W,;Æ6·6–6‡F–wBF–R6W'f–6VvV,;Æ‡"vWG&VæçBVæBfW'FV–ÇBFVâvW6×F&WG&ræ6‚FVÒ–æF—f–GVVÆÆVâfW'¦V‡"föâG&V’W'6öæVââ ¢ÒÀ¢,8—FVÆV²ö—FÆö²;g77¦VvR„gB’#¢°¢$fööBæBG&–æ²F÷FÂ„…Tb’"À¢%7V—6VâVæBvWG,:Fæ¶R–ç6vW6×B„…Tb’ ¢ÒÀ¢%7¦W'f—¦L:Ö¢‚R’#¢°¢%6W'f–6R6†&vR‚R’"À¢%6W'f–6VvV,;Æ‡"‚R’ ¢ÒÀ¢%F÷l:&&’&÷'&fÌ;2‚R’#¢°¢$FF—F–öæÂF—‚R’"À¢%§W<:GG¦Æ–6†W2G&–æ¶vVÆB‚R’ ¢ÒÀ¢#â7¦VÜ:–Ç’föw–7§L:6„gB’#¢°¢%W'6öâw27VæF–ær„…Tb’"À¢%fW'¦V‡"föâW'6öâ„…Tb’ ¢ÒÀ¢#"â7¦VÜ:–Ç’föw–7§L:6„gB’#¢°¢%W'6öâ"w27VæF–ær„…Tb’"À¢%fW'¦V‡"föâW'6öâ"„…Tb’ ¢ÒÀ¢#2â7¦VÜ:–Ç’föw–7§L:6„gB’#¢°¢%W'6öâ2w27VæF–ær„…Tb’"À¢%fW'¦V‡"föâW'6öâ2„…Tb’ ¢ÒÀ¢$&÷'&fÌ;2:—2fV¦Væ¼:–çF’f—¦WFVæLY;g77¦Vr#¢°¢%F—æBÖ÷VçB–&ÆRW"W'6öâ"À¢%G&–æ¶vVÆBVæB¦†Æ&WG&r&òW'6öâ ¢ÒÀ¢$¶Æ·VÌ:F÷"¢:—FVÂÒ:—2—FÆföw–7§L:2;g77¦V|:—&R7¦W'f—¦L:Ö¦B7¬:ÖöÂÂÖ¦B¢:Öw’ì;gfVÇB;g77¦Vv,YÂ†L:&÷§¦ÖVrF÷l:&&’&÷'&fÌ;7BâFVÆ¦W2f—¦WFVæLYBŒ:&öÒÖVvF÷GBföw–7§L:6’;g77¦Vr,:çœ:&â÷7§F¦VÂâ8—GFW&Ö’fw’¼;g¬;g2&VæFVÌ:—6’VÇ7¬:ÖöÌ:6ì:Â†7¦ì:Æ†L;2â#¢°¢%F†R6Æ7VÆF÷"FG2F†R6W'f–6R6†&vRFòF†RfööBæBG&–æ²F÷FÂÂF†Vâ6Æ7VÆFW2F†RFF—F–öæÂF—öâF†B7V'F÷FÂâ—B7Æ—G2F†Rf–æÂÖ÷VçB–â&÷÷'F–öâFòF†R7VæF–ærVçFW&VBf÷"F‡&VRV÷ÆRâ—B—2W6VgVÂf÷"&W7FW&çB&–ÆÇ2æB6†&VB÷&FW'2â"À¢$FW"&V6†æW"FF–W'BF–R6W'f–6VvV,;Æ‡"§VÒ&WG&rl;Ç"7V—6VâVæBvWG,:Fæ¶RVæB&W&V6†æWBF2§W<:GG¦Æ–6†RG&–æ¶vVÆBVbF–W6R§v—66†Vç7VÖÖRâFVâVæF&WG&rfW'FV–ÇBW"æ6‚FVÒævVvV&VæVâfW'¦V‡"föâG&V’W'6öæVââF2—7Bl;Ç"&W7FW&çG&V6†çVævVâVæBvVÖV–ç6ÖR&W7FVÆÇVævVâ†–Æg&V–6‚â ¢ÒÀ¢$VÆÆVìY&—¦BÂ†öw’7¬:ÖÆF'FÆÖ¢ÖRÜ:"7¦W'f—¦L:Ö¦Bâ7¦W'f—¦L:Ö¢:—2&÷'&fÌ;2æVÒfVÇL:—FÆVì;ÆÂVw–æ¢ÂFR†Ü:"fâ¼;gFVÆW¬Y7¦öÆ|:ÇFL:6’L:Ö¢ÂF÷l:&&’&÷'&fÌ;27¦VÜ:–Ç–W2L;fçL:—2â#¢°¢$6†V6²v†WF†W"F†R&–ÆÂÇ&VG’–æ6ÇVFW26W'f–6R6†&vRâ6W'f–6R6†&vW2æBF—2&Ræ÷BæV6W76&–Ç’F†R6ÖS²âFF—F–öæÂF——2W'6öæÂ6†ö–6Rv†VâÖæFF÷'’6W'f–6R6†&vR—2Ç&VG’–æ6ÇVFVBâ"À¢%,;ÆfRÂö"F–R&V6†çVær&W&V—G2V–æR6W'f–6VvV,;Æ‡"VçFŒ:FÇBâ6W'f–6VvV,;Æ‡"VæBG&–æ¶vVÆB6–æBæ–6‡B§væw6Ì:GVf–rF76VÆ&Râ—7B&W&V—G2V–æRfW'fÆ–6‡FVæFR6W'f–6VvV,;Æ‡"VçF†ÇFVâÂ&ÆV–'B§W<:GG¦Æ–6†W2G&–æ¶vVÆBV–æRW'<;fæÆ–6†RVçG66†V–GVærâ ¢ÒÀ¢%F÷l:&&’&÷'&fÌ;2ÒŒ:—FVÂÒ:—2—FÆföw–7§L:2²7¦W'f—¦L:Ö¢’9r&÷'&fÌ;27¬:¦Ì:–¶ò#¢°¢$FF—F–öæÂF—Ò†fööBæBG&–æ²F÷FÂ²6W'f–6R6†&vR’9rF—W&6VçFvRò"À¢%§W<:GG¦Æ–6†W2G&–æ¶vVÆBÒ…7V—6VâVæBvWG,:Fæ¶R²6W'f–6VvV,;Æ‡"’9rG&–æ¶vVÆG6G¢ò ¢ÒÀ¢"âFVÆ¦W2f—¦WFVæLY¢:—FVÂÒ:—2—FÆföw–7§L:2Â7¦W'f—¦L:Ö¢:—2F÷l:&&’&÷'&fÌ;2;g77¦VvRâfV¦Væ¼:–çF’,:—7¢ÖVvF÷GBföw–7§L:76Â,:ç–÷3²¦öæ÷2föw–7§L:6’;g77¦VvV²W6WL:–âVw–VæÌYâ#¢°¢"âF†Rf–æÂF÷FÂ–æ6ÇVFW2fööBæBG&–æ·2ÂF†R6W'f–6R6†&vRæBF†RFF—F–öæÂF—âV6‚W'6öâw26†&R—2&÷÷'F–öæÂFòF†V—"VçFW&VB7VæF–æs²WVÂ7VæF–ær&öGV6W2WVÂ6†&W2â"À¢"âFW"VæF&WG&rVÖf77B7V—6VâVæBvWG,:Fæ¶RÂ6W'f–6VvV,;Æ‡"VæB§W<:GG¦Æ–6†W2G&–æ¶vVÆBâFW"çFV–Â¦VFW"W'6öâ&–6‡FWB6–6‚æ6‚–‡&VÒV–ævVvV&VæVâfW'¦V‡#²vÆV–6†R&WG,:FvRW&vV&VâvÆV–6†RçFV–ÆRâ ¢ÒÀ¢##BgB:—FVÂÒ:—2—FÆföw–7§L:2ÂR7¦W'f—¦L:Ö¢ÂR&÷'&fÌ;2:—2Œ:&öÒÂVw–Væ¼:–çB‚gBÖ÷Bföw–7§L;2fVæL:–rW6WL:–â&÷'&fÌ;2"CgBÂFVÆ¦W2f—¦WFVæLY#bCgBÂfV¦Væ¼:–çB‚ƒgBâ#¢°¢$f÷"…Tb#B–âfööBæBG&–æ·2ÂR6W'f–6R6†&vRÂRF—æBF‡&VRV÷ÆRV6‚7VæF–ær…TbƒÂF†RF——2…Tb#CâF†RF÷FÂ—2…Tb#bCÂ÷"…TbƒƒW"W'6öââ"À¢$&V’#B…Tbl;Ç"7V—6VâVæBvWG,:Fæ¶RÂR6W'f–6VvV,;Æ‡"ÂRG&–æ¶vVÆBVæBG&V’W'6öæVâÖ—B¦WvV–Ç2ƒ…TbfW'¦V‡"&WG,:FwBF2G&–æ¶vVÆB#C…Tbâ–ç6vW6×B6–æB#bC…Tb§R¦†ÆVâÂÇ6òƒƒ…Tb&òW'6öââ ¢ÒÀ¢$Vw–VæÌYfw’föw–7§L:6,:ç–÷2ÖVv÷7§L:3ò#¢°¢$WVÂ6†&W2÷"6†&W2&6VBöâ7VæF–æsò"À¢$vÆV–6†Ü:L9ö–röFW"æ6‚fW'¦V‡"VgFV–ÆVãò ¢ÒÀ¢$¶Æ·VÌ:F÷"Œ:&öÒÖVvF÷GBföw–7§L:6’;g77¦Vr,:çœ:&â÷7§F¦VÂFVÆ¦W2f—¦WFVæLYBâVw–VæÌYÖVv÷7§L:6†÷¢¦öæ÷2föw–7§L:6’;g77¦VvV¶WBF¢ÖVs²VÇL:—,Yföw–7§L:6†÷¢7¦VÜ:–Ç–Væ¼:–çB6¬:B;g77¦VvWBâ#¢°¢%F†R6Æ7VÆF÷"7Æ—G2F†Rf–æÂF÷FÂ–â&÷÷'F–öâFòF†RF‡&VR7VæF–ærÖ÷VçG2âVçFW"WVÂÖ÷VçG2f÷"WVÂ6†&W2Â÷"–æF—f–GVÂ7VæF–ærÖ÷VçG2f÷"&÷÷'F–öæÂ6†&W2â"À¢$FW"&V6†æW"fW'FV–ÇBFVâVæF&WG&r–ÒfW&Œ:FÇFæ—2FW"G&V’fW'¦V‡&&WG,:FvRâl;Ç"vÆV–6†RçFV–ÆRv–"vÆV–6†R&WG,:FvRV–ã²l;Ç"V–æR&÷÷'F–öæÆRVgFV–ÇVærFVâ¦WvV–Æ–vVâ–æF—f–GVVÆÆVâfW'¦V‡"â ¢ÒÀ¢$7¦W'f—¦L:Ö¦2l:–|;g77¦Vw&Rl:–ÆWFÆVì;ÆÂÜ:–rVw—7¦W"Vw–æ§B7¬:¦Ì:–¶÷B7¬:ÖöÆ¬:²â#¢°¢$66–FVçFÆÇ’FF–ærF†R6ÖRW&6VçFvRv–âFòF÷FÂF†BÇ&VG’–æ6ÇVFW26W'f–6R6†&vRâ"À¢$VbV–æVâ&WG&rÖ—B&W&V—G2VçF†ÇFVæW"6W'f–6VvV,;Æ‡"fW'6V†VçFÆ–6‚FVç6VÆ&Vâ&÷¦VçG6G¢W&æWWBVg66†ÆvVââ ¢ÒÀ¢$Ì:—G7¬:Ö&æVÒ7¬:Ü:×Fæ²&VÆRÖ–æFVâf—¦WLYBâ#¢°¢$ÆVf–ær÷WBöæRöbF†RV÷ÆRv†òv–ÆÂ’â"À¢$V–æR¦†ÆVæFRW'6öâ&V’FW"VgFV–ÇVærfW&vW76Vââ ¢ÒÀ¢$&÷'&fÌ;27¬:¦Ì:–¼:BF—¦VFW6¼:–çBF¬:²ÖVrÂ:–ÆL=ºÛÍ­¢G§²ÚîÆ­yÛÇGVærl;Ç"9Æ&W'7GVæFVâ&W&V6†æWB6–6‚W2&VwVÌ:G&VÒ7GVæFVæÆö†â9r9Æ&W'7GVæFVâ9rf·F÷"â§W<:GG¦Æ–6‚¦V–wBFW"&V6†æW"FVâ§W66†ÆrvVvVì;Æ&W"FVÒ&VwVÌ:G&Vâ7GVæFVæÆö†ââ ¢ÒÀ¢#2gBÖ÷2;7&,:—"Â‚L;¦Ì;7&:—2ÃRÜ;g27¦÷'¬;2W6WL:–âL;¦Ì;7&;7&L:Ö¦BSgBÂFVÆ¦W2;g77¦Vr3bgBâæ÷&Ü:Â#BgBÖ÷2ç–öÆ<;7,:2L:Ö¦†÷¢¼:—W7BL;f&&ÆWB"gBâ#¢°¢%v—F‚…Tb2Ã†÷W&Ç’vvRÂ‚÷fW'F–ÖR†÷W'2æBãR×VÇF—Æ–W"ÂF†R÷fW'F–ÖR&FR—2…TbBÃSæBF÷FÂ’—2…Tb3bÃâF†R&VÖ—VÒ÷fW"F†R&VwVÆ"…Tb#BÃf÷"V–v‡B†÷W'2—2…Tb"Ãâ"À¢$&V’V–æVÒ7GVæFVæÆö†âföâ2ã…TbÂ‚9Æ&W'7GVæFVâVæBV–æVÒf·F÷"föâÃR&WG,:FwBFW"9Æ&W'7GVæFVæÆö†âBãS…TbVæBF–RvW6×GfW&|;ÇGVær3bã…TbâFW"§W66†ÆrvVvVì;Æ&W"FVâ&VwVÌ:G&Vâ#Bã…Tbl;Ç"6‡B7GVæFVâ&WG,:FwB"ã…Tbâ ¢ÒÀ¢$Öœ:—'B¶VÆÂ6¬:B7¦÷'¬;7BÖVvFæ“ò#¢²%v‡’Fò’æVVBFòVçFW"×’÷vâ×VÇF—Æ–W#ò"Â%v'VÒ×W72–6‚V–æVâV–vVæVâf·F÷"ævV&Vãò%ÒÀ¢$;7FÌ:–¶ö²:—2VÇ7¬:ÖöÌ:6ö²l;Ævv†WFæV²×Væ¶7¦W'¬YL:—7LYÂÂ¶öÆÆV·L:×b7¦W'¬YL:—7LYÂÂ×Væ¶&VæGLYÂÂL;¦Ì;7&–LYöçF¬:L;6Â:—2¢·G\:Æ—27¦,:Ç–ö·L;6Ââ7¦&FöâÖVvF†L;27¦÷'¬;2W¬:—'B:FÌ:F†L;6&"ÂÖ–çBVw’öÇ–âWFöÖF–·W2¦öv’fVÇL:—FVÆW¬:—2ÂÖVÇ’¼;fæç–Vâl:–Ç&WfW¦WLYÆV†WBâ#¢°¢%&VÖ—V×2æB’6Æ7VÆF–öç26âFWVæBöâF†RV×Æ÷–ÖVçB6öçG&7BÂ6öÆÆV7F—fRw&VVÖVçBÂ66†VGVÆRÂF–Ö–æröb÷fW'F–ÖRæB7W'&VçB'VÆW2ââF§W7F&ÆR×VÇF—Æ–W"—2Ö÷&RG&ç7&VçBF†ââWFöÖF–2ÆVvÂ77V×F–öâF†B6÷VÆBÖ—6ÆVBâ"À¢%§W66†Ì:FvRVæB'&V6†çVævVâ¼;fææVâföÒ&&V—G7fW'G&rÂF&–gfW'G&rÂ&&V—G7¦V—FÖöFVÆÂÂ¦V—GVæ·BFW"9Æ&W'7GVæFVâVæBFVâvVÇFVæFVâ&VvVÆâ&Œ:FævVââV–âg&V’|:F†Æ&&W"f·F÷"—7BG&ç7&VçFW"Ç2V–æRWFöÖF—66†R&V6‡FÆ–6†Rææ†ÖRÂF–R—'&Vl;Æ‡&Vâ¼;fæçFRâ ¢ÒÀ¢$Ö—B¦VÆVçB¢ÃRÜ;g27¦÷'¬;3ò#¢²%v†BFöW2ãR×VÇF—Æ–W"ÖVãò"Â%v2&VFWWFWBV–âf·F÷"föâÃSò%ÒÀ¢$§BÂ†öw’¢F÷GBL;¦Ì;7&;7&L:Ö¬:B¢Æ;7&,:—"SRÜ:fÂ7¬:ÖöÆöBâ#¢²$—BÖVç2–÷R6Æ7VÆFRF†R÷fW'F–ÖR†÷W&Ç’&FRBSRöbF†R&VwVÆ"vvRâ"Â$FÖ—B&W&V6†æW7BGRFVâ7GVæFVæÆö†âl;Ç"9Æ&W'7GVæFVâÖ—BSRFW2&VwVÌ:G&VâÆö†ç2â%ÒÀ¢$''WGL;2fw’æWGL;2;7&,:—'BF¦²ÖVsò#¢²%6†÷VÆB’VçFW"w&÷72÷"æWB†÷W&Ç’vvSò"Â%6öÆÂ–6‚V–æVâ''WGFòÒöFW"æWGF÷7GVæFVæÆö†âV–ævV&Vãò%ÒÀ¢$,:&ÖVÇ––¶¶VÂ7¬:ÖöÆ†G7¢ÂFR¢W&VFÜ:–ç’Vw–æ¦öâ¢ÆöâÆW7¢â''WGL;2&VÖVæWF,YÂ''WGL;2;g77¦VrÂæWGL;6,;6ÂæWGL;2;g77¦VrL;6F–²â#¢²$V—F†W"v÷&·2Â'WBF†R&W7VÇBW6W2F†R6ÖR&6—3¢w&÷72–çWBv—fW2w&÷72&W7VÇBÂæBæWB–çWBv—fW2æWB&W7VÇBâ"Â$&V–FW2—7BÜ;fvÆ–6ƒ²F2W&vV&æ—2&ÆV–'BVbFW'6VÆ&Vâw'VæFÆvS¢W2V–æVÒ''WGF÷vW'Bv—&BV–â''WGFòÒÂW2V–æVÒæWGF÷vW'BV–âæWGFö&WG&râ%ÒÀ¢$ÖVvÖöæF¦ÂÖ–Ç–Vâ;7FÌ:–²¬:"æV¶VÓò#¢²$FöW2—BFVÆÂÖRv†–6‚&VÖ—VÒ’ÒVçF—FÆVBFóò"Â%6wBFW"&V6†æW"ÂvVÆ6†W"§W66†ÆrÖ—"§W7FV‡Cò%ÒÀ¢$æVÒâ¶Æ·VÌ:F÷"ÖVvF÷GB7¦÷'¬;7fÂ7¬:ÖöÃ²,:BföæF¶÷¬;2VÇ7¬:ÖöÌ:6’7¦,:Ç—B¼;ÆÌ;fâ¶VÆÂVÆÆVìY&—¦æVBâ#¢²$æòâ—BW6W2F†R×VÇF—Æ–W"–÷RVçFW#²6†V6²F†R’'VÆW2F†BÇ’Fò–÷R6W&FVÇ’â"Â$æV–ââW"&V6†æWBÖ—BFVÒV–ævVvV&VæVâf·F÷"â,;ÆfRF–Rl;Ç"F–6‚vVÇFVæFVâ'&V6†çVæw7&VvVÆâvW6öæFW'Bâ%ÒÀ¢,8ÇFÌ:æ÷2,:—'7¬:Ü:×L:26¬:B7¦÷'¬;7fÂâæVÒ:ÆÆ:×BÖVr×Væ¶¦öv’¦öv÷7VÇG<:v÷BÂ;7FÌ:–¶÷Bfw’¼;gFVÆW¬YVÇ7¬:ÖöÌ:6’Ü;6F÷Bâ#¢²$vVæW&Â’6Æ7VÆF–öâW6–ær–÷W"÷vâ×VÇF—Æ–W"â—BFöW2æ÷BFWFW&Ö–æRV×Æ÷–ÖVçBÖÆrVçF—FÆVÖVçG2Â&VÖ—V×2÷"ÖæFF÷'’’'VÆW2â"Â$V–æRÆÆvVÖV–æRÆö†æ&W&V6†çVærÖ—BV–vVæVÒf·F÷"â6–R&W7F–Ö×B¶V–æR&&V—G7&V6‡FÆ–6†Vâç7,;Æ6†RÂ§W66†Ì:FvRöFW"fW&&–æFÆ–6†Vâ'&V6†çVæw7&VvVÆââ%ÒÀ¢&÷&&W"#¢²$†÷W&Ç’vvR"Â%7GVæFVæÆö†â%ÒÂ&×Væ¶–Fò#¢²%v÷&¶–ær†÷W'2"Â$&&V—G7¦V—B%ÒÂ&æWGFò''WGFò#¢²$æWN(	6w&÷726Æ'’"Â$æWGFş(	4''WGFò%Ğ¢Ò“°¢6öç7B†÷W&Ç•vvRÒö&¦V7Bæg&VW¦R‡°¢,97&,:—"¶Æ·VÌ:F÷"#¢²$†÷W&Ç’vvR6Æ7VÆF÷""Â%7GVæFVæÆö†ç&V6†æW"%ÒÀ¢$×Væ¶–LY¶Æ·VÌ:F÷"#¢²%v÷&¶–ær†÷W'26Æ7VÆF÷""Â$&&V—G7¦V—G&V6†æW"%ÒÀ¢$æWGL;>(	6''WGL;2#¢²$æWN(	6w&÷726Æ'’"Â$æWGFş(	4''WGFò%ÒÀ¢%7¬:ÖöÆB¶’¢;7&,:—&VB†f’,:—":—2×Væ¶;7&Æ¬:ââ#¢²$6Æ7VÆFR–÷W"†÷W&Ç’vvRg&öÒÖöçF†Ç’’æBv÷&¶–ær†÷W'2â"Â$&W&V6†æRFV–æVâ7GVæFVæÆö†âæ†æBföâÖöæG6vV†ÇBVæB&&V—G77GVæFVââ%ÒÀ¢,97&,:—"ÒÂL;¦Ì;7&Ò:—2;7FÌ:–¶¶Æ·VÌ:F÷"#¢²$†÷W&Ç’vvRÂ÷fW'F–ÖRæB&VÖ—VÒ6Æ7VÆF÷""Â%&V6†æW"l;Ç"7GVæFVæÆö†âÂ9Æ&W'7GVæFVâVæB§W66†Ì:FvR%ÒÀ¢$æWGL;2fw’''WGL;2†f’,:—&,YÂ&V7<;ÆÂÆ;7&,:—'BÂL;¦Ì;7,:BÂ;7FÌ:–¶÷B:—2f—¦WFWGBL:föÆÌ:—F’–LYBâ#¢²$W7F–ÖFRF†R&VwVÆ"†÷W&Ç’vvRÂ÷fW'F–ÖRÂ&VÖ—V×2æB–BÆVfRg&öÒw&÷72÷"æWBÖöçF†Ç’’â"Â%66Œ:GG¦R&VwVÌ:G&Vâ7GVæFVæÆö†âÂ9Æ&W'7GVæFVâÂ§W66†Ì:FvRVæB&W¦†ÇFR'vW6Væ†V—BW2V–æVÒ''WGFòÒöFW"æWGFòÔÖöæG6vV†ÇBâ%ÒÀ¢$ÖVvF÷GB,:—"L:×W6#¢²%’&6—2"Â$vV†ÇG6'B%ÒÂ$''WGL;2#¢²$w&÷72"Â$''WGFò%ÒÂ$æWGL;2#¢²$æWB"Â$æWGFò%ÒÀ¢$†f’Æ,:—"„gB’#¢²$&6RÖöçF†Ç’’„…Tb’"Â$ÖöæFÆ–6†W2w'VæFvV†ÇB„…Tb’%ÒÂ$†f’Æ;7,:²#¢²%&VwVÆ"†÷W'2W"ÖöçF‚"Â%&VwVÌ:G&R7GVæFVâ&òÖöæB%ÒÀ¢%L;¦Ì;7&Œ;7&’#¢²$÷fW'F–ÖR†÷W'2"Â,9Æ&W'7GVæFVâ%ÒÂ%L;¦Ì;7&7¦÷'¬;2#¢²$÷fW'F–ÖR×VÇF—Æ–W""Â,9Æ&W'7GVæFVæf·F÷"%ÒÀ¢%;7FÌ:–¶÷2;7,:²#¢²%&VÖ—VÒ†÷W'2"Â%§W66†Æw77GVæFVâ%ÒÂ%;7FÌ:–²‚R’#¢²%&VÖ—VÒ‚R’"Â%§W66†Ær‚R’%ÒÀ¢$f—¦WFWGB7¦&G<:r÷L:föÆÌ:—BŒ;7&’#¢²%–BÆVfRö'6Væ6R††÷W'2’"Â$&W¦†ÇFW"W&ÆV"ô'vW6Væ†V—B…7GVæFVâ’%ÒÀ¢$''WGL;2Æ;7&,:—"#¢²$w&÷72&VwVÆ"†÷W&Ç’vvR"Â$''WGFòÔw'VæG7GVæFVæÆö†â%ÒÀ¢$æWGL;2Æ;7&,:—"#¢²$æWB&VwVÆ"†÷W&Ç’vvR"Â$æWGFòÔw'VæG7GVæFVæÆö†â%ÒÀ¢%L;¦Ì;7&L:Ö¦#¢²$÷fW'F–ÖR’"Â,9Æ&W'7GVæFVçfW&|;ÇGVær%ÒÂ%;7FÌ:–²#¢²%&VÖ—VÒ"Â%§W66†Ær%ÒÀ¢$f—¦WFWGBL:föÆÌ:—B:—'L:–¶R#¢²%fÇVRöb–B'6Væ6R"Â%vW'B&W¦†ÇFW"'vW6Væ†V—B%ÒÀ¢$&V7<;ÆÇBFVÆ¦W2;g77¦Vr#¢²$W7F–ÖFVBF÷FÂ"Â$vW66Œ:GG§FW"vW6×F&WG&r%ÒÀ¢$†f’f—¦WL:—2:G7¬:Ü:×L:6;7&L:Ö§&#¢²$6öçfW'BÖöçF†Ç’’Fòâ†÷W&Ç’&FR"Â$ÖöæG6vV†ÇB–â7GVæFVæÆö†âV×&V6†æVâ%ÒÀ¢$¶Æ·VÌ:F÷"ÖVvF÷GB†f’,:—'BVÆ÷7§F¦†f’×Væ¶;7,:²7¬:Ü:fÂÂ:Öw’Vw’Vw—7¦W,[Â;g77¦V†6öæÌ:×F†L;2;7&L:Ö¦BBâW¢¼;ÆÌ;fì;g6Vâ†7¦æ÷2VÇL:—,Y;7&7¬:Ü;¢:ÆÌ:6¬:æÆFö²Â,:—7¦×Væ¶–LYfw’l:ÇF÷¬;2†f’×Væ¶–LY;g77¦WfWL:—<:–ì:–Ââ#¢°¢%F†R6Æ7VÆF÷"F—f–FW2F†RVçFW&VBÖöçF†Ç’’'’ÖöçF†Ç’v÷&¶–ær†÷W'2Fò&öGV6R6–×ÆRÂ6ö×&&ÆR†÷W&Ç’&FRâF†—2—2W6VgVÂf÷"6ö×&–ær¦ö"öffW'2v—F‚F–ffW&VçB†÷W'2Â'B×F–ÖRv÷&²÷"f'––ærÖöçF†Ç’66†VGVÆW2â"À¢$FW"&V6†æW"FV–ÇBF2V–ævVvV&VæRÖöæG6vV†ÇBGW&6‚F–RÖöæFÆ–6†Vâ&&V—G77GVæFVâVæBW&Ö—GFVÇB6òV–æVâV–æf6†VâÂfW&vÆV–6†&&Vâ7GVæFVæÆö†ââF2†–ÆgB&V–ÒfW&vÆV–6‚föâ7FVÆÆVæævV&÷FVâÖ—BVçFW'66†–VFÆ–6†Vâ7GVæFVâÂFV–Ç¦V—BöFW"vV6‡6VÆæFW"ÖöæG6&&V—G7¦V—Bâ ¢ÒÀ¢$¶Æ·VÌ:F÷"æVÒL;fçF’VÂÂ†öw’ÖVvF÷GB;g77¦Vr''WGL;2fw’æWGL;2â†''WGL;2†f’,:—'BG7¢ÖVrÂ''WGL;2;7&L:Ö¦B¶7£²æWGL;2,:—&,YÂæWGL;2;7&L:Ö¢¼:—7¬;ÆÂâ#¢°¢%F†R6Æ7VÆF÷"FöW2æ÷BFWFW&Ö–æRv†WF†W"–÷W"Ö÷VçB—2w&÷72÷"æWBâw&÷72ÖöçF†Ç’’&öGV6W2w&÷72†÷W&Ç’&FS²æWB’&öGV6W2æWB†÷W&Ç’&FRâ"À¢$FW"&V6†æW"VçG66†V–FWBæ–6‡BÂö"FW"V–ævVvV&VæR&WG&r''WGFòöFW"æWGFò—7BâW2V–æVÒ''WGFòÔÖöæG6vV†ÇBv—&BV–â''WGFòÒÂW2V–æVÒæWGFövV†ÇBV–âæWGFòÕ7GVæFVæÆö†ââ ¢ÒÀ¢$¼:—ÆWB#¢²%F†Rf÷&×VÆ"Â$F–Rf÷&ÖVÂ%ÒÂ,97&,:—"Ò†f’,:—"ò†f’×Væ¶;7&â#¢²$†÷W&Ç’vvRÒÖöçF†Ç’’òÖöçF†Ç’v÷&¶–ær†÷W'2â"Â%7GVæFVæÆö†âÒÖöæG6vV†ÇBòÖöæFÆ–6†R&&V—G77GVæFVââ%ÒÀ¢$ç–öÆ<;7,:2×Væ¶æVw—7¦W,[:—'L:–¶R¢;7&,:—"ç–öÆ77¦÷&÷6âW¢æVÒWFöÖF–·W6â¦öæ÷2×Væ¶¦öv’æ’,:—'&VÂfw’,:—'7¬:ÖfV§L:—2Ö–æFVâW6WF&Vâ†7¦ì:ÇBÆ¬:fÂâ#¢°¢%F†R6–×ÆRfÇVRöbâV–v‡BÖ†÷W"v÷&¶F’—2V–v‡BF–ÖW2F†R†÷W&Ç’vvRâF†—2—2æ÷BWFöÖF–6ÆÇ’F†R6ÖR2ÆVvÂF–Ç’vvR÷"F†R&6—2W6VB–âWfW'’—&öÆÂ6Æ7VÆF–öââ"À¢$FW"V–æf6†RvW'BV–æW26‡G7GVæFVçFw2VçG7&–6‡BFVÒ6‡Ff6†VâFW27GVæFVæÆö†ç2âF2—7Bæ–6‡BWFöÖF—66‚Ö—BV–æVÒvW6WG¦Æ–6†VâFvW6Æö†âöFW"FW"w'VæFÆvR¦VFW"Æö†æ'&V6†çVærvÆV–6‡§W6WG¦Vââ ¢ÒÀ¢#cgB†f’,:—":—2sB;7&ÖVÆÆWGB¢Vw—7¦W,[;7&L:Ö¢¼;g,;ÆÆ&VÌ;ÆÂ2CC‚gBâVw–æW¢c;7,:fÂ2sSgBü;7&ÂW¬:—'BVw–æ¢†f’;g77¦VrVÇL:—,Y×Væ¶–LYÖVÆÆWGBÜ:2;7&L:Ö¦B¦VÆVçBâ#¢°¢%v—F‚ÖöçF†Ç’’öb…TbcÃæBsB†÷W'2ÂF†R6–×ÆR†÷W&Ç’&FR—2&÷WB…Tb2ÃCC‚âBc†÷W'2ÂF†R6ÖR’v—fW2…Tb2ÃsSW"†÷W"Â6òF†R6ÖRÖöçF†Ç’Ö÷VçBÖVç2F–ffW&VçB†÷W&Ç’&FRv†Vâv÷&¶–ær†÷W'26†ævRâ"À¢$&V’V–æVÒÖöæG6vV†ÇBföâcã…TbVæBsB7GVæFVâ&WG,:FwBFW"V–æf6†R7GVæFVæÆö†âWGv2ãCC‚…Tbâ&V’c7GVæFVâW&vV&Vâ6–6‚2ãsS…Tb&ò7GVæFRâFW'6VÆ&RÖöæG6&WG&rl;Æ‡'B&V’æFW&W"&&V—G7¦V—BÇ6ò§RV–æVÒæFW&Vâ7GVæFVæÆö†ââ ¢ÒÀ¢$Öœ:—'BföçF÷2¢;7&7¬:Óò#¢²%v‡’Fòv÷&¶–ær†÷W'2ÖGFW#ò"Â%v'VÒ6–æBF–R&&V—G77GVæFVâv–6‡F–sò%ÒÀ¢$¼:—B¦öæ÷2†f’f—¦WL:—<[:ÆÌ:2æVÒfVÇL:—FÆVì;ÆÂ¦öæ÷2:—'L:–¼[Â†¢Vw––¶†W¢&VæG7¦W&W6VâL;f&"×Væ¶;7&F'F÷¦–²â¢;7&L:Ö¢W¬:—'B¬;2;g77¦V†6öæÌ:×L;2×WFL;2ÂFRÜ[7¦·;7FÌ:–²ÂL;¦Ì;7&Â,;6çW7¢Â6fWFW&–ÂWF¬:6’–LY:—2Vwœ:–"§WGFL:6ö²¼;ÆÌ;fâ—27¬:Ü:×Fæ²â#¢°¢%Gvò¦ö'2v—F‚F†R6ÖRÖöçF†Ç’’&Ræ÷BæV6W76&–Ç’WVÂ–âfÇVR–böæR&VwVÆ&Ç’&WV—&W2Ö÷&R†÷W'2âF†R†÷W&Ç’&FR—2W6VgVÂ6ö×&—6öâÂ'WB6†–gB&VÖ—V×2Â÷fW'F–ÖRÂ&öçW6W2Â&VæVf—G2ÂG&fVÂF–ÖRæB÷F†W"6ö×Vç6F–öâÇ6òÖGFW"â"À¢%§vV’7FVÆÆVâÖ—BvÆV–6†VÒÖöæG6vV†ÇB6–æBæ–6‡BVæ&VF–æwBvÆV–6‡vW'F–rÂvVæâV–æR&VvVÆÜ:L9ö–rÖV‡"&&V—G77GVæFVâW&f÷&FW'BâFW"7GVæFVæÆö†â—7BV–â†–Æg&V–6†W"fW&vÆV–6‡7vW'C²66†–6‡G§W66†Ì:FvRÂ9Æ&W'7GVæFVâÂ&öæ’Â§W6G¦ÆV—7GVævVâÂvVvW¦V—BVæBvV—FW&Rf÷'FV–ÆR¬:F†ÆVâV&VæfÆÇ2â ¢ÒÀ¢$''WGL;2:—2æWGL;2;7&,:—"#¢²$w&÷72æBæWB†÷W&Ç’vvW2"Â$''WGFòÒVæBæWGFòÕ7GVæFVæÆö†â%ÒÀ¢$''WGL;2;7&,:—"ÆWföì:6ö²VÌYGF’ÂæWGL;2;7&,:—"¼:—¦†W¢¶÷GB;g77¦Vv,YÂ7¬:Ü:×F÷GBVw—7¦W,[,:ç’â†¼:—B¬:æÆF÷B†6öæÌ:×F7¢;g77¦RÂÖ–æF–r¦öæ÷2Æöâ7¬:ÖöÆ¢âæWGL;2;g77¦VvV²W6WL:–â¢L;6¶VGfW¦Ü:–ç–V²Ö–GB¼:—BVÖ&W"W&VFÜ:–ç–RVÇL:—&†WBÜ:–r¦öæ÷2''WGL;2,:—"ÖVÆÆWGB—2â#¢°¢$w&÷72†÷W&Ç’vvR—26–×ÆR&F–ò&6VBöâ’&Vf÷&RFVGV7F–öç3²æWB†÷W&Ç’vvRW6W2F¶RÖ†öÖR’âW6RF†R6ÖR&6—2v†Vâ6ö×&–æröffW'2âF‚7&VF—G26âÖ¶RæWB&W7VÇG2F–ffW"&WGvVVâV÷ÆRWfVâv—F‚F†R6ÖRw&÷72’â"À¢$FW"''WGFòÕ7GVæFVæÆö†â&6–W'BVbFVÒvV†ÇBf÷"'¬;ÆvVâÂFW"æWGFòÕ7GVæFVæÆö†âVbFVÒW7¦†ÇVæw6&WG&râfW&vÆV–6†RævV&÷FR–ÖÖW"VbFW'6VÆ&Vâw'VæFÆvRâvVvVâ7FWVW'fW&|;Æç7F–wVævVâ¼;fææVâæWGFöW&vV&æ—76RG&÷G¢vÆV–6†Vâ''WGFövV†ÇG2VçFW'66†–VFÆ–6‚6V–ââ ¢ÒÀ¢$Æ¶ÆÖ¦÷GF’:—2l:ÆÆÆ¶÷¬;6’;7&L:Ö¢æVÒVw–æ¢#¢²$V×Æ÷–VRæB6öçG&7F÷"†÷W&Ç’&FW2&Ræ÷BF†R6ÖR"Â%7GVæFVæÆö†âÇ2ævW7FVÆÇFW"VæBÇ26VÆ'7G7L:FæF–vW"6–æBæ–6‡BF76VÆ&R%ÒÀ¢%l:ÆÆÆ¶÷¬;6¼:–çB¢;7&L:Ö¦æ²fVFW¦æ–R¶VÆÆ†WBæVÒ7¬:ÖÌ:¦†L;2–LYBÂL;6¶BÂFÖ–æ—7§G,:6œ;7BÂW7¦¼;g¬;f¶WBÂ7¦&G<:v÷B:—2;Ç¦ÆWF’¶ö6¼:¦F÷B—2âVÖ–GBVw’Æ¶ÆÖ¦÷GF’;7&L:Ö¢Vw—7¦W,[:Gl:—FVÆRl:ÆÆÆ¶÷¬;6’L:Ö¦æ²l:–Ç&WfW¦WLYÆV†WBâ#¢°¢$f÷"6öçG&7F÷"ÂF†R&FRÖ’Ç6òæVVBFò6÷fW"æöâÖ&–ÆÆ&ÆRF–ÖRÂF†W2ÂFÖ–æ—7G&F–öâÂWV—ÖVçBÂÆVfRæB'W6–æW72&—6²â6–×Ç’&WW6–ærâV×Æ÷–VR†÷W&Ç’vvR26öçG&7F÷"&FR6âF†W&Vf÷&R&RÖ—6ÆVF–ærâ"À¢$Ç26VÆ'7G7L:FæF–vW"×W72FW"7GVæFVç6G¢Ü;fvÆ–6†W'vV—6RV6‚æ–6‡B'&V6†Væ&&R¦V—BÂ7FWVW&âÂfW'vÇGVærÂW7,;Ç7GVærÂW&ÆV"VæBvW66Œ:FgG7&—6–¶Vâ&FV6¶VââV–æVâævW7FVÆÇFVâÕ7GVæFVæÆö†âV–æf6‚Ç2†öæ÷&'6G¢§R;Æ&W&æV†ÖVâÂ¶æâF†W"—'&Vl;Æ‡&VæB6V–ââ ¢ÒÀ¢$''WGL;2†f’,:—'BæWGL;2;7&L:Ö¦¼:–çB:—'FVÆÖW¦æV²â#¢²%G&VF–ærw&÷72ÖöçF†Ç’’2æWB†÷W&Ç’&FRâ"Â$''WGFòÔÖöæG6vV†ÇBÇ2æWGFòÕ7GVæFVæÆö†âfW'7FV†Vââ%ÒÀ¢,8FÆv÷2sB;7,:B†7¦ì:Ææ²Vw’¶öæ·,:—BÂWGLYÂ¦VÆVçLY6VâVÇL:—,YŒ;6æ†÷¢â#¢²%W6–ærâfW&vRöbsB†÷W'2f÷"7V6–f–2ÖöçF‚F†BF–ffW'27V'7FçF–ÆÇ’â"Â$FVâGW&6‡66†æ—GBföâsB7GVæFVâl;Ç"V–æVâ¶öæ·&WFVâÖöæBfW'vVæFVâÂFW"FWWFÆ–6‚Fföâ'vV–6‡Bâ%ÒÀ¢$L;¦Ì;7,:Bfw’;7FÌ:–¶÷B¼:—G7¦W"7¬:ÖöÆ¬:²&VÆRâ#¢²$6÷VçF–ær÷fW'F–ÖR÷"&VÖ—VÒGv–6Râ"Â,9Æ&W'7GVæFVâöFW"§W66†Ì:FvRF÷VÇBV–ç&V6†æVââ%ÒÀ¢$FVÆ¦W2×Væ¶†VÇ–VâL;fÇL;gGB–LYBWFöÖF–·W6âf—¦WFWGB×Væ¶;7,:æ²FV¶–çF–²â#¢²$WFöÖF–6ÆÇ’G&VF–ærÆÂF–ÖRBv÷&²2–B†÷W'2â"Â$F–RvW6×FRçvW6Væ†V—G7¦V—BWFöÖF—66‚Ç2&W¦†ÇFR&&V—G7¦V—Bç6V†Vââ%ÒÀ¢$Vw—7¦W&’,;6çW7§B:ÆÆæL;2†f’,:—&¼:–çB7¬:ÖöÆæ²â#¢²%G&VF–æröæRÖöfb&öçW22&VwVÆ"ÖöçF†Ç’’â"Â$V–æVâV–æÖÆ–vVâ&öçW2Ç2fW7FW2ÖöæG6vV†ÇBç6WG¦Vââ%ÒÀ¢$Öœ:—'BæVÒVw–W¦–²,:—':×'&Ãò#¢²%v‡’FöW2—BF–ffW"g&öÒ×’—6Æ—ò"Â%v'VÒvV–6‡BF2W&vV&æ—2föâÖV–æW"vV†ÇG6'&V6†çVær#ò%ÒÀ¢$,:—':×";7FÌ:–¶ö¶BÂL:föÆÌ:—FV¶WBÂL;6¶BÂ¶VGfW¦Ü:–ç–V¶WB:—2Vwœ:–"L:—FVÆV¶WB—2F'FÆÖ¦†Bâ#¢²$—6Æ—6â–æ6ÇVFR&VÖ—V×2Â'6Væ6W2ÂF†W2Â7&VF—G2æB÷F†W"—FV×2â"Â$V–æRvV†ÇG6'&V6†çVær¶æâ§W66†Ì:FvRÂ'vW6Væ†V—FVâÂ7FWVW&âÂfW&|;Æç7F–wVævVâVæBvV—FW&R÷7FVâVçF†ÇFVââ%ÒÀ¢%,:—7¦×Væ¶–LYì:–Â†7¦ì:Æ†L;3ò#¢²$6â’W6R—Bf÷"'B×F–ÖRv÷&³ò"Â$¶æâ–6‚FVâ&V6†æW"l;Ç"FV–Ç¦V—F&&V—BçWG¦Vãò%ÒÀ¢$–vVââL:–ç–ÆVvW2†f’,:—'B:—2†÷§¬:F'F÷¬;2L:–ç–ÆVvW2fw’FW'fW¦WGB×Væ¶;7,:BFBÖVrâ#¢²%–W2âVçFW"F†R7GVÂÖöçF†Ç’’æBF†R6÷'&W7öæF–ær7GVÂ÷"ÆææVB†÷W'2â"Â$¦âv–"F2FG<:F6†Æ–6†RÖöæG6vV†ÇBVæBF–RF§VvVŒ;g&–vVâFG<:F6†Æ–6†VâöFW"vWÆçFVâ&&V—G77GVæFVâV–ââ%ÒÀ¢%L;¦Ì;7&L:Ö¦B7¬:ÖöÃò#¢²$FöW2—B6Æ7VÆFR÷fW'F–ÖR“ò"Â$&W&V6†æWBFW"&V6†æW"9Æ&W'7GVæFVçfW&|;ÇGVæsò%ÒÀ¢$æVÒâ¢Æ;7&L:Ö¦B×WFF¦ÂL;¦Ì;7&:—2;7FÌ:–²¼;ÆÌ;fâ7¬:Ü:×L:2â#¢²$æòâ—B6†÷w2F†R&6R†÷W&Ç’&FS²÷fW'F–ÖRæB&VÖ—V×2&R6Æ7VÆFVB6W&FVÇ’â"Â$æV–ââW"¦V–wBFVâw'VæG7GVæFVæÆö†ã²9Æ&W'7GVæFVâVæB§W66†Ì:FvRvW&FVâvWG&VæçB&W&V6†æWBâ%ÒÀ¢$ÖVÇ––²†f’;7&7¬:Ö÷B†7¦ì:Æ¦Óò#¢²%v†–6‚ÖöçF†Ç’†÷W'26†÷VÆB’W6Sò"Â%vVÆ6†RÖöæFÆ–6†R7GVæFVç¦†Â6öÆÂ–6‚fW'vVæFVãò%ÒÀ¢,9g77¦V†6öæÌ:×L:6†÷¢†7¦ì:Æ†G7¢:FÆv÷BÂ¶öæ·,:—BŒ;6æ†÷¢f—7¦öçBL:–ç–ÆVvW2VÇ7¬:ÖöÇB;7&7¬:Ò¦ö&"Æâ#¢²$âfW&vRv÷&·2f÷"6ö×&—6öç2Â'WBf÷"7V6–f–2ÖöçF‚W6RF†R7GVÂ&V6÷&FVB†÷W'2â"Â$l;Ç"fW&vÆV–6†R¶æç7BGRV–æVâGW&6‡66†æ—GBfW'vVæFVââl;Ç"V–æVâ&W7F–Ö×FVâÖöæB6–æBF–RFG<:F6†Æ–6‚W&f77FVâ7GVæFVâF–R&W76W&Rw'VæFÆvRâ%ÒÀ¢,8ÆÌ:6¬:æÆFö²;g77¦WfWL:—<:—&RVÌ:–r¢;7&,:—#ò#¢²$—2F†R†÷W&Ç’&FRVæ÷Vv‚Fò6ö×&R¦ö"öffW'3ò"Â%&V–6‡BFW"7GVæFVæÆö†â§VÒfW&vÆV–6‚föâ7FVÆÆVæævV&÷FVãò%ÒÀ¢$æVÒ;fæÖ|:&ââ8—&FVÖW2f–w–VÆVÖ&RfVææ’×Væ¶–LYBÂ;7FÌ:–¶ö¶BÂ§WGFL:6ö¶BÂWF¬:7BÂ7¦&G<:v÷B:—2×Væ¶&VæB¶—7¬:Ü:×F†L;7<:|:B—2â#¢²$æ÷B'’—G6VÆbâÇ6ò6öç6–FW"v÷&¶–ær†÷W'2Â&VÖ—V×2Â&VæVf—G2Â6öÖ×WF–ærÂÆVfRæB66†VGVÆR&VF–7F&–Æ—G’â"Â$æ–6‡BÆÆV–ââ&W,;Æ6·6–6‡F–vRV6‚&&V—G7¦V—BÂ§W66†Ì:FvRÂ§W6G¦ÆV—7GVævVâÂ&&V—G7vVrÂW&ÆV"VæBÆæ&&¶V—BFW2&&V—G7¦V—FÖöFVÆÇ2â%ÒÀ¢$VffV·L:×b;7&,:—"#¢²$VffV7F—fR†÷W&Ç’vvR"Â$VffV·F—fW"7GVæFVæÆö†â%ÒÀ¢$f—¦WFWGB;7&,:—":—2¢–LYG&RfWL:×FWGB;7&,:—"VÇL:—&†WB#¢²$†÷W&Ç’’æB’W"†÷W"öb–÷W"F÷FÂF–ÖR6âF–ffW""Â%7GVæFVæÆö†âVæBfW&|;ÇGVær¦R7GVæFRFV–æW2vW6×FVâ¦V—FVgvæG2¼;fææVâ'vV–6†Vâ%ÒÀ¢$†f’æWGL;2fw’''WGL;2,:—"„gB’#¢²$ÖöçF†Ç’æWB÷"w&÷72’„…Tb’"Â$ÖöæFÆ–6†W2æWGFòÒöFW"''WGFövV†ÇB„…Tb’%ÒÀ¢$f—¦WFWGB†f’;7,:²#¢²%–B†÷W'2W"ÖöçF‚"Â$&W¦†ÇFR7GVæFVâ&òÖöæB%ÒÀ¢%L:–ç–ÆVvW2¦VÆVæÌ:—F’÷WF¬:76ÂVwœ;ÇGBl:ÆÆÇB;7,:²#¢²$7GVÂ†÷W'26öÖÖ—GFVBÂ–æ6ÇVF–ær&W6Væ6RæBG&fVÂ"Â%FG<:F6†Æ–6‚vV'VæFVæR7GVæFVâV–ç66†Æ–\9öÆ–6‚çvW6Væ†V—BVæB&&V—G7vVr%ÒÀ¢$f—¦WFWGB;7,:&fWL:×GfR#¢²%W"–B†÷W""Â$¦R&W¦†ÇFW"7GVæFR%ÒÀ¢%FVÆ¦W2–LY,:f÷&L:×L:7&fWL:×GfR#¢²%W"†÷W"öbF÷FÂF–ÖR"Â$¦R7GVæFRFW2vW6×FVâ¦V—FVgvæG2%ÒÂ$¼;ÆÌ;fæ'<:–r#¢²$F–ffW&Væ6R"Â$F–ffW&Vç¢%ÒÀ¢$(	çFVÆ¦W2–LY,:f÷&L:×L:>(	ÒæVÒ×Væ¶¦öv’,:—&fövÆöÓ²7¦VÜ:–Ç–W2;g77¦V†6öæÌ:×L:6†÷¢†7¦ì:Æ†L;2Â:–ÆL:VÂ¼:—B:ÆÌ:6¬:æÆB¼;g¬;gGBâ#¢°¢.(	ÅF÷FÂF–ÖR6öÖÖ—GFVN(	Ò—2æ÷BâV×Æ÷–ÖVçBÖÆr’6öæ6WC²—B6â&RW6VgVÂf÷"W'6öæÂ6ö×&—6öç2Â7V6‚2&WGvVVâGvò¦ö"öffW'2â"À¢.(	ävW6×FW"¦V—FVgvæN(	Â—7B¶V–â&&V—G7&V6‡FÆ–6†W"Æö†æ&Vw&–fbâW"¶æâl;Ç"W'<;fæÆ–6†RfW&vÆV–6†Rì;ÇG¦Æ–6‚6V–âÂWGv§v—66†Vâ§vV’7FVÆÆVæævV&÷FVââ ¢ÒÀ¢$Ö–,YÂ:ÆÂ;g77¦R¢;7&,:—"Ö&V76Ì:—3ò#¢²$†÷r—2F†R†÷W&Ç’vvRW7F–ÖFR6Æ7VÆFVCò"Â%v–R6WG§B6–6‚F–R7GVæFVæÆö†ç66Œ:GG§Vær§W6ÖÖVãò%ÒÀ¢$ÖVvF÷GB†f’,:—'B†f’Æ;7,:²7¬:Ü:fÂ÷7§F¦ÂÖ¦B¼;ÆÌ;fâÖVvF÷GBL;¦Ì;7&×7¦÷'¬;7BÂ;7FÌ:–·7¬:¦Ì:–¶÷B:—2;7&7¬:Öö¶BÆ¶ÆÖ§¦âæWGL;2Ü;6BÜ:"ÖVvF÷GBæWGL;2;g77¦Vv,YÂ7¬:ÖöÃ²æVÒl:–w¦’VÂ†VÇ–WGFVB¢L;2Ò:—2¬:'VÌ:–·7¬:Ü:×L:7BÂW¬:—'B,:—'7¬:ÖfV§L:—7&RæVÒ†7¦ì:Æ†L;2â#¢°¢$—BF—f–FW2ÖöçF†Ç’’'’&VwVÆ"ÖöçF†Ç’†÷W'2ÂF†VâÆ–W2F†RVçFW&VB÷fW'F–ÖR×VÇF—Æ–W"Â&VÖ—VÒW&6VçFvRæB†÷W'2âæWBÖöFRW6W2F†RæWBÖ÷VçB–÷R&÷f–FS²—BFöW2æ÷B6Æ7VÆFRF†W2÷"6öçG&–'WF–öç2æB—2æ÷B—&öÆÂFööÂâ"À¢$FW"&V6†æW"FV–ÇBF2ÖöæG6vV†ÇBGW&6‚F–RÖöæFÆ–6†Vâw'VæG7GVæFVâVæB&W,;Æ6·6–6‡F–wBç66†Æ–\9öVæBFVâV–ævVvV&VæVâ9Æ&W'7GVæFVæf·F÷"Â§W66†Æw7&÷¦VçG6G¢VæBF–R¦WvV–Æ–vVâ7GVæFVââ–ÒæWGFöÖöGW2v—&BFW"V–ævVvV&VæRæWGFö&WG&rfW'vVæFWC²7FWVW&âVæB&V—G,:FvRvW&FVâæ–6‡B&W&V6†æWBÂF†W"V–væWB6–6‚F2W&vV&æ—2æ–6‡Bl;Ç"F–RÆö†æ'&V6†çVærâ ¢Ğ¢Ò“°¢6öç7BWF–Æ—G•7Æ—BÒö&¦V7Bæg&VW¦R‡°¢%&W§6’ÖVv÷7§L:2¶Æ·VÌ:F÷"#¢²%6†&VB†÷W6V†öÆB6÷7G26Æ7VÆF÷""Â%&V6†æW"§W"VgFV–ÇVærvVÖV–ç6ÖW"†W6†ÇG6¶÷7FVâ%ÒÀ¢$÷7¦B7¬:—B¼;g¬;g2¼;fÇG<:–vV¶WBÆ¼;7L:'6²fw’76Ì:GFvö²¼;g¬;gGBâ#¢²%7Æ—B6†&VBW‡Vç6W2Ööær†÷W6VÖFW2÷"fÖ–Ç’ÖVÖ&W'2â"Â%FV–ÆRvVÖV–ç6ÖR¶÷7FVâVçFW"Ö—F&Wvö†æW&âöFW"fÖ–Æ–VæÖ—FvÆ–VFW&âVbâ%ÒÀ¢%&W§6’Ò:—2¼;g¬;g6¼;fÇG<:–rÖÖVv÷7§L;2#¢²%WF–Æ—F–W2æB6†&VB6÷7G27Æ—GFW""Â%&V6†æW"§W"VgFV–ÇVærföâæV&Væ¶÷7FVâVæBvVÖV–ç66†gG6¶÷7FVâ%ÒÀ¢$Vw–VæÌYÂæ,:ç–÷2Â7¦ö&Ü:—&WBÒfw’föw–7§L:6,:ç–÷2VÇ7¬:ÖöÌ:2Œ:&öÒ7¦VÜ:–Ç—&Râ#¢²%7Æ—B6÷7G2ÖöærF‡&VRV÷ÆRWVÆÇ’÷"'’F—2Â&ööÒ6—¦R÷"6öç7V×F–öââ"Â%FV–ÆR¶÷7FVâl;Ç"G&V’W'6öæVâ§RvÆV–6†VâFV–ÆVâöFW"æ6‚FvVâÂ¦–ÖÖW&w,;l9öRöFW"fW&'&V6‚Vbâ%ÒÀ¢$ÖVv÷7§FæL;2;g77¦Vr„gB’#¢²$Ö÷VçBFò7Æ—B„…Tb’"Â$Vg§WFV–ÆVæFW"&WG&r„…Tb’%ÒÂ$ÖVv÷7§L:2Ü;6F¦#¢²$ÆÆö6F–öâÖWF†öB"Â$VgFV–ÇVæw6ÖWF†öFR%ÒÀ¢$Vw–VæÌY#¢²$WVÂ"Â$vÆV–6‚%ÒÂ$&VçBL;fÇL;gGBæö²#¢²$F—2Æ—fVB–â"Â$ç¦†ÂFW"VfVçF†ÇG7FvR%ÒÀ¢%7¦ö&Ü:—&WB#¢²%&ööÒ6—¦R"Â%¦–ÖÖW&w,;l9öR%ÒÂ$Ü:—'Bföw–7§L:2#¢²$ÖV7W&VB6öç7V×F–öâ"Â$vVÖW76VæW"fW&'&V6‚%ÒÀ¢$7¦VÜ:–Ç’Æ¼;6æ¦’#¢²%W'6öâF—2B†öÖR"Â$VfVçF†ÇG7FvRW'6öâ%ÒÀ¢$"7¦VÜ:–Ç’Æ¼;6æ¦’#¢²%W'6öâ"F—2B†öÖR"Â$VfVçF†ÇG7FvRW'6öâ"%ÒÀ¢$27¦VÜ:–Ç’Æ¼;6æ¦’#¢²%W'6öâ2F—2B†öÖR"Â$VfVçF†ÇG7FvRW'6öâ2%ÒÀ¢$Æ¼;6æÖÆ;¢¼;fÇG<:–vÖVv÷7§L:2#¢²$6÷7B6†&–ær&6VBöâF—2Æ—fVB–â"Â$¶÷7FVæVgFV–ÇVæræ6‚VfVçF†ÇG7FvVâ%ÒÀ¢$†fÆ¶’76²Œ;6æfVÌ:–&VâÆ¶÷GB÷GBÂ¢Vw–VæÌY†&ÖFöÌ:2F÷'¬:×F†B#¢²$–b6öÖVöæRÆ—fVBF†W&Rf÷"öæÇ’†ÆbF†RÖöçF‚ÂâWVÂF‡&VR×v’7Æ—B6â&RÖ—6ÆVF–ær"Â%vVæâ¦VÖæBçW"FVâ†Æ&VâÖöæBF÷'BvWvö†çB†BÂ¶æâV–æRvÆV–6†Ü:L9ö–vRG&—GFVÇVærfW'¦W'&Vâ%ÒÀ¢$ÖVv÷7§FæL;2¼;fÇG<:–r„gB’#¢²$6÷7BFò7Æ—B„…Tb’"Â$Vg§WFV–ÆVæFR¶÷7FVâ„…Tb’%ÒÀ¢$W¢76²Vw’ÆV†WG<:–vW2–v§<:v÷7<:v’7¦,:Ç’âföw–7§L:6Ü:—,YÂ7¦ö&Ü:—&WBfw’f—‚ÆL:Ö¢W6WL:–âÜ:2ÖVv÷7§L:2ÆV†WB–æFö¶öÇBâ#¢²%F†—2—2öæÇ’öæR÷76–&ÆRf—&æW72'VÆRâF–ffW&VçB7Æ—BÖ’Ö¶R6Vç6Rv†VâF†W&R&RÖWFW'2ÂF–ffW&VçB&ööÒ6—¦W2÷"f—†VB&6RfVRâ"Â$F2—7BçW"V–æRÜ;fvÆ–6†Rf—&æW77&VvVÂâ&V’¬:F†ÆW&âÂVçFW'66†–VFÆ–6†Vâ¦–ÖÖW&w,;l9öVâöFW"fW7FVâw'VæFvV,;Æ‡&Vâ¶æâV–æRæFW&RVgFV–ÇVær6–æçföÆÂ6V–ââ%ÒÀ¢#â7¦VÜ:–Ç’<;¦Ç–öFF#¢²%W'6öâvV–v‡B÷fÇVR"Â$vWv–6‡BõvW'Bl;Ç"W'6öâ%ÒÀ¢#"â7¦VÜ:–Ç’<;¦Ç–öFF#¢²%W'6öâ"vV–v‡B÷fÇVR"Â$vWv–6‡BõvW'Bl;Ç"W'6öâ"%ÒÀ¢#2â7¦VÜ:–Ç’<;¦Ç–öFF#¢²%W'6öâ2vV–v‡B÷fÇVR"Â$vWv–6‡BõvW'Bl;Ç"W'6öâ2%ÒÀ¢#â7¦VÜ:–Ç’,:—7¦R#¢²%W'6öâ6†&R"Â$çFV–ÂW'6öâ%ÒÂ#"â7¦VÜ:–Ç’,:—7¦R#¢²%W'6öâ"6†&R"Â$çFV–ÂW'6öâ"%ÒÂ#2â7¦VÜ:–Ç’,:—7¦R#¢²%W'6öâ26†&R"Â$çFV–ÂW'6öâ2%ÒÀ¢$,:—7¦R#¢²%W'6öâ6†&R"Â$çFV–ÂW'6öâ%ÒÂ$",:—7¦R#¢²%W'6öâ"6†&R"Â$çFV–ÂW'6öâ"%ÒÂ$2,:—7¦R#¢²%W'6öâ26†&R"Â$çFV–ÂW'6öâ2%ÒÀ¢$VÆÆVìY'¬Y;g77¦Vr#¢²$6†V6²F÷FÂ"Â$¶öçG&öÆÇ7VÖÖR%ÒÀ¢$ÖVv÷7§L:6’<;¦Ç–ö²;g77¦VvRÆVw–Vâ÷¦—L:×bâ#¢²%F†R7VÒöbÆÆö6F–öâvV–v‡G2×W7B&R÷6—F—fRâ"Â$F–R7VÖÖRFW"VgFV–ÇVæw6vWv–6‡FR×W72÷6—F—b6V–ââ%ÒÀ¢$¼;g¬;g2Œ:§F'L:6’¼;fÇG<:–vV²Vw—7¦W,[VÆ÷7§L:6#¢²$6–×ÆRv’Fò7Æ—B6†&VB†÷W6V†öÆB6÷7G2"Â$vVÖV–ç6ÖR†W6†ÇG6¶÷7FVâV–æf6‚VgFV–ÆVâ%ÒÀ¢$&W§6–ÖVv÷7§L:2¶Æ·VÌ:F÷"¼;g¬;g6Vâf—¦WFVæLYFVÆ¦W2¼;fÇG<:–vWBVw–VæÌY,:—7¦V·&R÷7§F¦ÂÖ¦B6¬:B,:—7¦VF†W¢†÷§¬:GVBFæ’Vw’76²,:BföæF¶÷¬;2W‡G&L:—FVÇBâÆ,:—&ÆWF&VâÂ¼;g¬;g2ç–&Ì:6öâfw’L;f&&vVæW,:6œ;72Œ:§F'L:6&âw–÷'2¶––æGVÌ;7öçF÷BF†B¢VÇ7¬:ÖöÌ:6†÷¢â#¢°¢%F†R6†&VBÖ6÷7B6Æ7VÆF÷"F—f–FW2F†RF÷FÂ&–ÆÂWVÆÇ’ÂF†VâÆWG2–÷RFBâW‡G&—FVÒF†BÆ–W2öæÇ’Fò–÷Râ—B6â&÷f–FRV–6²7F'F–ærö–çBf÷"6WGFÆ–ærW‡Vç6W2–â6†&VB&VçFÂÂw&÷W†öÆ–F’÷"×VÇF–vVæW&F–öæÂ†÷W6V†öÆBâ"À¢$FW"&V6†æW"FV–ÇBF–RvVÖV–ç6ÖVâvW6×F¶÷7FVâvÆV–6†Ü:L9ö–rVbVæBW&Ü;fvÆ–6‡Bç66†Æ–\9öVæBV–æVâ§W<:GG¦Æ–6†Vâ÷7FVâÂFW"çW"F–6‚&WG&–fgBâF2&–WFWBV–æVâ66†æVÆÆVâW6væw7Væ·Bl;Ç"F–R'&V6†çVær–âV–æW"vö†ævVÖV–ç66†gBÂ–ÒvVÖV–ç6ÖVâW&ÆV"öFW"–ÒÖV‡&vVæW&F–öæVæ†W6†ÇBâ ¢ÒÀ¢$¢Vw–VæÌYfV¦Væ¼:–çF’VÆ÷7§L:2æVÒÖ–æFVâ†VÇ—¦WF&Vâ–v§<:v÷2âVÇL:—,Y7¦ö&Ü:—&WBÂ¼;ÆÌ;fâÜ:—,Y;7&Â¼;ÆÌ;fæ,;g¬Y&V¼;fÇL;g¬:—6’–LYÂ÷GF†öæ’×Væ¶l:–w¬:—2fw’Vw–VF’föw–7§L:2W6WL:–âÜ:2Ü;6G7¦W"ÆV†WB<:–Ç7¦W,[â#¢°¢$âWVÂ7Æ—B—2æ÷Bf—"–âWfW'’6—GVF–öââF–ffW&VçB&ööÒ6—¦W2Â6W&FRÖWFW'2ÂF–ffW&VçBÖ÷fRÖ–âFFW2Âv÷&¶–ærg&öÒ†öÖR÷"–æF—f–GVÂ6öç7V×F–öâÖ’6ÆÂf÷"æ÷F†W"ÖWF†öBâ"À¢$V–æRvÆV–6†Ü:L9ö–vRVgFV–ÇVær—7Bæ–6‡B–â¦VFW"6—GVF–öâvW&V6‡BâVçFW'66†–VFÆ–6†R¦–ÖÖW&w,;l9öVâÂ6W&FR¬:F†ÆW"ÂfW'66†–VFVæRV–ç§Vw6FFVâÂ†öÖVöff–6RöFW"–æF—f–GVVÆÆW"fW&'&V6‚¼;fææVâV–æRæFW&RÖWF†öFRW&f÷&FW&ââ ¢ÒÀ¢$7¬:Ü:×L:2ÖVæWFR#¢²$†÷rF†R6Æ7VÆF–öâv÷&·2"Â%6ògVæ·F–öæ–W'BF–R&W&V6†çVær%ÒÀ¢$¢Æ,:—7¢¼:—ÆWFS¢#¢²%F†R&6R6†&R—26Æ7VÆFVB3¢"Â$FW"w'VæFçFV–Â&W&V6†æWB6–6‚v–RföÆwC¢%ÒÀ¢'FVÆ¦W2¼;g¬;g2¼;fÇG<:–rò,:—7§GfWlY²7¬:Ö#¢²'F÷FÂ6†&VB6÷7G2òçVÖ&W"öb'F–6—çG2"Â&vW6×FRvVÖV–ç66†gG6¶÷7FVâòç¦†ÂFW"&WFV–Æ–wFVâ%ÒÀ¢"â6¬:Bf—¦WFVæLY;g77¦VrV††W¢†÷§¬:F¦(	ç6¬:BW‡G&¼;fÇG<:–~(	ÒÖW¬Y:—'L:–¼:—Bâ¢W‡G&L:—FVÂæVÒ÷7¦Æ–²ÖVrL;f&&–V²¼;g¬;gGBâ#¢²"â–÷W"Ö÷VçBGVRFG2F†RfÇVR–âF†R(	ÇW'6öæÂW‡G&6÷7N(	Òf–VÆBâF†RW‡G&—2æ÷B6†&VBv—F‚F†R÷F†W'2â"Â"âFV–â¦†Æ&WG&rW&Œ;f‡B6–6‚VÒFVâvW'B–ÒfVÆB(	æV–vVæR§W6G¦¶÷7FVî(	ÂâF–W6W"÷7FVâv—&Bæ–6‡BVbF–RæFW&VâfW'FV–ÇBâ%ÒÀ¢%:–ÆFŒ:&öÒÆ¼;7L:'76Â#¢²$W†×ÆRv—F‚F‡&VR†÷W6VÖFW2"Â$&V—7–VÂÖ—BG&V’Ö—F&Wvö†æW&â%ÒÀ¢$†¼;g¬;g2f–ÆÆç’ÒÂl:×¢Ò:—2–çFW&æWF¼;fÇG<:–r;g77¦W6Vâs"gBÂŒ:&öÒVÖ&W&ì:–Â¢Æ,:—7¢#BgBfV¦Væ¼:–çBâ†¢Vw––²Æ¼;6†÷¢F'F÷¦–²Ü:–r2SgB¼;ÆÌ;fâFVÆWl:×¦œ;7276öÖrÂ¢Yf—¦WFVæLY;g77¦VvR#rSgBâ#¢°¢$–b6†&VBVÆV7G&–6—G’ÂvFW"æB–çFW&æWB6÷7B…Tbs"Ã–âF÷FÂÂF†R&6R6†&Rf÷"F‡&VRV÷ÆR—2…Tb#BÃV6‚â–böæR†÷W6VÖFRÇ6ò†26W&FR…Tb2ÃSEb6¶vRÂF†V—"Ö÷VçBGVR—2…Tb#rÃSâ"À¢$&WG&vVâvVÖV–ç6ÖR7G&öÒÒÂv76W"ÒVæB–çFW&æWF¶÷7FVâ–ç6vW6×Bs"ã…TbÂVçFfÆÆVâ&V’G&V’W'6öæVâ#Bã…TbVb¦VFRW'6öââ†BV–æRW'6öâ§W<:GG¦Æ–6‚V–âV–vVæW2EbÕ¶WBl;Ç"2ãS…TbÂ¦†ÇB6–R#rãS…Tbâ ¢ÒÀ¢$Ü:2VÆ÷7§L:6’Ü;6G7¦W&V²#¢²$÷F†W"ÆÆö6F–öâÖWF†öG2"Â$æFW&RVgFV–ÇVæw6ÖWF†öFVâ%ÒÀ¢$¶Æ·VÌ:F÷"¢Vw—7¦W,[fV¦Væ¼:–çF’Ü;6G7¦W'B†7¦ì:Æ¦âföw–7§L:6,:ç–÷2VÇ7¬:ÖöÌ:6†÷¢ÆÜ:—,YÂæ,:ç–÷2VÇ7¬:ÖöÌ:6†÷¢¢F÷GB–LY7¦¶&âÆ¶÷GBæö²7¬:ÖÂ¬;gfVFVÆVÖ,:ç–÷2ÖVv÷7§L:6†÷¢VF–rVÌY&R,;fw¬:×FWGB7¬:¦Ì:–¶ö²7¬;Æ·<:–vW6V²âW¦V¶WB¼;g¬;g6Vâ:—2:FÌ:F†L;6â:—&FVÖW2ÖVv†L:&÷¦æ’â#¢°¢%F†R6Æ7VÆF÷"W6W26–×ÆRW"×W'6öâ7Æ—Bâ6öç7V×F–öâÖ&6VBÆÆö6F–öâæVVG27V"ÖÖWFW'2ÂF’Ö&6VBÆÆö6F–öâæVVG2F†RçVÖ&W"öbF—2Æ—fVBF†W&RÂæB–æ6öÖRÖ&6VBÆÆö6F–öâæVVG2w&VVBW&6VçFvW2âFV6–FRöâF†W6R÷VæÇ’FövWF†W"â"À¢$FW"&V6†æW"FV–ÇBV–æf6‚æ6‚W'6öæVâVbâl;Ç"V–æRfW&'&V6‡6&Œ:Fæv–vRVgFV–ÇVær'&V6‡BW2§v—66†Vç¬:F†ÆW"Âl;Ç"V–æRFvWvV—6RVgFV–ÇVærF–RVfVçF†ÇG7FvRVæBl;Ç"V–æRV–æ¶öÖÖVç6&Œ:Fæv–vRVgFV–ÇVærf÷&†W"fW&V–æ&'FR&÷¦VçG<:GG¦RâÆVwBF–W6RG&ç7&VçBvVÖV–ç6ÒfW7Bâ ¢ÒÀ¢$Ö–Ç–VâVÇbÆ¬:â÷7§F¦7¬:—B¼;g¬;g2¼;fÇG<:–vWCò#¢²$†÷rFöW2—BÆÆö6FR6†&VB6÷7G3ò"Â$æ6‚vVÆ6†VÒ&–ç¦—FV–ÇBFW"&V6†æW"vVÖV–ç6ÖR¶÷7FVâVcò%ÒÀ¢$Vw–VæÌYÖVv÷7§L:6ì:ÂÖ–æFVâ,:—7§GfWlY¦öæ÷2<;¦Ç—B¶²æÒÂÆFW,;ÆÆWBÒfw’föw–7§L:6,:ç–÷2Ü;6F&âŒ:&öÒÖVvF÷GB:—'L:–²,:ç–L;fçF’VÂ,:—7¦W6VL:—7Bâ¶Æ·VÌ:F÷"FVÆ¦W2;g77¦VvWBW¦V¶¶VÂ<;¦Ç–ö¶¶Â÷7§F¦fVÂÂ:—2VÆÆVìY'¬Y;g77¦VvvVÂ6V|:×B¶—7¬;§&æ’¢VÇL:—,:—7Bâ#¢°¢%v—F‚âWVÂ7Æ—BÂWfW'–öæRvWG2F†R6ÖRvV–v‡Bâ–âF’ÒÂfÆö÷"Ö&VÒ÷"6öç7V×F–öâÖ&6VBÖöFW2ÂV6‚W'6öâw26†&RföÆÆ÷w2F†R&F–òöbF†RF‡&VRVçFW&VBfÇVW2âF†R6Æ7VÆF÷"F—f–FW2F†RF÷FÂW6–ærF†÷6RvV–v‡G2æB6†÷w26†V6²F÷FÂFò†VÇ7÷BF—67&Wæ6–W2â"À¢$&V’vÆV–6†W"VgFV–ÇVærW&Œ:FÇB¦VFRW'6öâF76VÆ&RvWv–6‡Bâ–âFW"FvRÒÂfÌ:F6†VâÒöFW"fW&'&V6‡6&Œ:Fæv–vVâf&–çFR&–6‡FWB6–6‚FW"çFV–Âæ6‚FVÒfW&Œ:FÇFæ—2FW"G&V’V–ævVvV&VæVâvW'FRâFW"&V6†æW"FV–ÇBFVâvW6×F&WG&ræ†æBF–W6W"vWv–6‡FRVbVæB¦V–wBV–æR¶öçG&öÆÇ7VÖÖRâ ¢ÒÀ¢$öÇ–â7¦VÜ:–Ç—B—2&VÆW7¬:Ü:×Fæ²Â¶’¢F÷GB–LY7¦¶&âæVÒÆ¶÷GB÷GBâ#¢²$–æ6ÇVF–ær6öÖVöæRv†òF–Bæ÷BÆ—fRF†W&RGW&–ærF†RW&–öBâ"Â$V–æRW'6öâV–æ&W¦–V†VâÂF–R–Ò&WG&VffVæFVâ¦V—G&VÒæ–6‡BF÷'BvWvö†çB†Bâ%ÒÀ¢$6¬:BW‡G&¼;fÇG<:–vWBl:–ÆWFÆVì;ÆÂFVÆ¦W2¼;g¬;g2;g77¦Vv&R:—2¼;ÆÌ;fâ—2&\:×&¬:²â#¢²$66–FVçFÆÇ’–æ6ÇVF–ærW'6öæÂW‡G&–â&÷F‚F†R6†&VBF÷FÂæB6W&FVÇ’â"Â$V–vVæR§W6G¦¶÷7FVâfW'6V†VçFÆ–6‚–âF–RvVÖV–ç66†gG77VÖÖRVæBæö6†ÖÇ26W&BV–çG&vVââ%ÒÀ¢$¬;7l::×,:6ö¶Bfw’¶÷,:&&’L;¦Æf—¦WL:—7B¶–†w–¬:²â#¢²$ÆVf–ær÷WB7&VF—G2÷"&Wf–÷W2÷fW'–ÖVçG2â"Â$wWG66‡&–gFVâöFW"g,;Æ†W&R9Æ&W'¦†ÇVævVâæ–6‡B&W,;Æ6·6–6‡F–vVââ%ÒÀ¢$æ–æ72F—7§L:§fÂÖVÇ’¼;fÇG<:–vV²¼;g¬;g6V²:—2ÖVÇ–V²Vwœ:–æ–V²â#¢²$æ÷B6Æ&–g––ærv†–6‚6÷7G2&R6†&VBæBv†–6‚&R–æF—f–GVÂâ"Â$æ–6‡B¶Ì:G&VâÂvVÆ6†R¶÷7FVâvVÖV–ç6ÒVæBvVÆ6†R–æF—f–GVVÆÂ6–æBâ%ÒÀ¢$æVvL:×bW‡G&¼;fÇG<:–vWB—2ÖVvF†Fö³ò#¢²$6â’VçFW"æVvF—fRW‡G&6÷7Cò"Â$¶æâ–6‚æVvF—fR§W6G¦¶÷7FVâV–ævV&Vãò%ÒÀ¢%FV6†æ–¶–Ær†7¦ì:Æ†L;2¬;7l::×,:6¼:–çBÂFR¢VÇ7¬:ÖöÌ:7B:—&FVÖW2¼;ÆÌ;fâ—2Fö·VÖVçL:Ææ’â#¢²%FV6†æ–6ÆÇ’—B6â&RW6VB27&VF—BÂ'WBF†R6WGFÆVÖVçB6†÷VÆBÇ6ò&RFö7VÖVçFVB6W&FVÇ’â"Â%FV6†æ—66‚¶æâFW"vW'BÇ2wWG66‡&–gBF–VæVã²F–R'&V6†çVær6öÆÇFRG&÷G¦FVÒ6W&BFö·VÖVçF–W'BvW&FVââ%ÒÀ¢$æ,:ç–÷6â—27¬:ÖöÃò#¢²$6â—B7Æ—B6÷7G2'’F—3ò"Â$¶æâFW"&V6†æW"FvWvV—6RVgFV–ÆVãò%ÒÀ¢$æVÒâV††W¢VÌY&"¼;ÆÌ;fâ¶’¶VÆÂ7¬:ÖöÆæ’¢Vw–W27¦VÜ:–Ç–V²<;¦Çœ:Bfw’æ,:çœ:Bâ#¢²$æòâf—'7B6Æ7VÆFRV6‚W'6öâw2vV–v‡B÷"F’6†&R6W&FVÇ’â"Â$æV–ââ&W&V6†æR§VW'7BF2vWv–6‡BöFW"FVâFvW6çFV–Â¦VFW"W'6öâ6W&Bâ%ÒÀ¢$¶V6œ;7B—2÷77¦Ò—GCò#¢²%6†÷VÆB’7Æ—BF†RFW÷6—B†W&RFöóò"Â%6öÆÂ–6‚F–R¶WF–öâ†–W"V&VæfÆÇ2VgFV–ÆVãò%ÒÀ¢$¶V6œ;2æVÒ†f’&W§6’ÂW¬:—'B<:–Ç7¦W,[¼;ÆÌ;fâVÇ7¬:ÖöÆæ’â#¢²$FW÷6—B—2æ÷BÖöçF†Ç’WF–Æ—G’6÷7BÂ6ò—B—2&WGFW"Fò6WGFÆR—B6W&FVÇ’â"Â$V–æR¶WF–öâ—7B¶V–æRÖöæFÆ–6†RæV&Væ¶÷7FVç÷6—F–öâVæB6öÆÇFRF†W"6W&B&vW&V6†æWBvW&FVââ%ÒÀ¢$Ö—BFVwœ;Ææ²¶W&V¼:×L:—6’¼;ÆÌ;fæ'<:–vì:–Ãò#¢²%v†B6†÷VÆBvRFòv—F‚&÷VæF–ærF–ffW&Væ6W3ò"Â%v–RvV†Vâv—"Ö—B'VæGVæw6F–ffW&Vç¦VâVÓò%ÒÀ¢$ì:–Œ:ç’f÷&–çF÷2VÇL:—,:—7BVw’VÖ&W"l:ÆÆÆ†F¦Âfw’¼;gfWF¶W¬YŒ;6æ&â¶÷'&–|:Æ†F¬:Fö²â#¢²$öæRW'6öâ6â6÷fW"6ÖÆÂF–ffW&Væ6RöbfWrf÷&–çG2Â÷"–÷R6âF§W7B—BæW‡BÖöçF‚â"Â$V–æRW'6öâ¶æâV–æR¶ÆV–æRF–ffW&Vç¢föâvVæ–vVâf÷&–çB;Æ&W&æV†ÖVâöFW"–‡"vÆV–6‡B6–R–Òì:F6‡7FVâÖöæBW2â%ÒÀ¢$&÷'&fÌ;2:—27¬:ÖÆÖVv÷7§L:2#¢²%F—æB&–ÆÂ7Æ—GFW""Â%G&–æ¶vVÆBÒVæB&V6†çVæw6VgFV–ÇVær%ÒÀ¢$†f’¼;fÇG<:–wfWL:—2#¢²$ÖöçF†Ç’'VFvWB"Â$ÖöæG6'VFvWB%ÒÂ%7¬:¦Ì:–²¶Æ·VÌ:F÷"#¢²%W&6VçFvR6Æ7VÆF÷""Â%&÷¦VçG&V6†æW"%Ğ¢Ò“°¢6öç7B&V6—RÒö&¦V7Bæg&VW¦R‡°¢%&V6WBFr:G7¬:Ü:×L;2#¢²%&V6—R6W'f–ær6öçfW'FW""Â%&W¦WG÷'F–öæVâV×&V6†æVâ%ÒÀ¢%&V6WBFr:G7¬:Ü:×L;2¶Æ·VÌ:F÷"#¢²%&V6—R6W'f–ær6öçfW'6–öâ6Æ7VÆF÷""Â%&V6†æW"§VÒV×&V6†æVâföâ&W¦WG÷'F–öæVâ%ÒÀ¢%&V6WB†÷§¬:fÌ;6–æ²:G7¬:Ü:×L:6Ü:2Fw7¬:×&ÂL;f&"†÷§¬:fÌ;2Vw—7¦W'&RL;g'L:–ìY6¼:Ì:¬:<:fÂâ#¢²%66ÆR6WfW&Â&V6—R–æw&VF–VçG2Böæ6Rf÷"F–ffW&VçBçVÖ&W"öb6W'f–æw2â"Â%6¶Æ–W&RÖV‡&W&R&W¦WG§WFFVâvÆV–6‡¦V—F–rl;Ç"V–æRæFW&R÷'F–öç7¦†Ââ%ÒÀ¢$W&VFWF’Fw7¬:Ò#¢²$÷&–v–æÂ6W'f–æw2"Â%W'7,;ÆævÆ–6†R÷'F–öæVâ%ÒÂ$¼:×l:çBFw7¬:Ò#¢²$FW6—&VB6W'f–æw2"Â$vW|;Æç66‡FR÷'F–öæVâ%ÒÀ¢$†÷§¬:fÌ;6²#¢²$–æw&VF–VçG2"Â%§WFFVâ%ÒÀ¢%6÷&öæ¼:–çC¢ì:—c²ÖVæç–—<:–s²Vw—<:–râ:–ÆL:VÃ¢Æ—7§C³S¶r#¢²$öæRW"Æ–æS¢æÖS²Ö÷VçC²Væ—Bâf÷"W†×ÆS¢fÆ÷W#³S¶r"Â$V–æR§WFB&ò¦V–ÆS¢æÖS²ÖVævS²V–æ†V—Bâ&V—7–VÃ¢ÖV†Ã³S¶r%ÒÀ¢,8G7¬:Ü:×L:6’7¦÷'¬;2#¢²%66Æ–ærf7F÷""Â%V×&V6†çVæw6f·F÷"%ÒÂ,8G7¬:Ü:×L:6’7¦÷'¬;3¢#¢²%66Æ–ærf7F÷#¢"Â%V×&V6†çVæw6f·F÷#¢%ÒÀ¢$†öw–â6¼:Ì:§¦&V6WFWCò#¢²$†÷rFöW2—B66ÆRF†R&V6—Sò"Â%v–R6¶Æ–W'BFW"&V6†æW"F2&W¦WCò%ÒÀ¢$¶Æ·VÌ:F÷"VÌY7¬;g"¶—7¬:Ü:×F¦¼:×l:çB:—2¢W&VFWF’Fw7¬:Ò,:çœ:BâW§¦VÂ7¦÷'¬;7fÂÜ;6F÷<:×F¦Ö–æFVâÖVvF÷GB†÷§¬:fÌ;2ÖVæç–—<:–|:—BÂW¬:—'BVw–æ§B&V6WFWB¶—6V&"fw’æw–ö&"L:'6<:w&—2w–÷'6â:BÆV†WB7¬:Ü:×Fæ’â#¢°¢%F†R6Æ7VÆF÷"f—'7Bf–æG2F†R&F–ò&WGvVVâF†RFW6—&VBæB÷&–v–æÂçVÖ&W"öb6W'f–æw2â—B×VÇF—Æ–W2V6‚–æw&VF–VçBÖ÷VçB'’F†—2f7F÷"ÂÖ¶–ær—BV7’Fò66ÆRF†R6ÖR&V6—RW÷"F÷vââ"À¢$FW"&V6†æW"W&Ö—GFVÇB§VW'7BF2fW&Œ:FÇFæ—2§v—66†VâvW|;Æç66‡FW"VæBW'7,;ÆævÆ–6†W"÷'F–öç7¦†ÂâÖ—BF–W6VÒf·F÷"77BW"¦VFR§WFFVæÖVævRâÂ6öF726–6‚F76VÆ&R&W¦WB66†æVÆÂl;Ç"ÖV‡"öFW"vVæ–vW"W'6öæVâV×&V6†æVâÌ:G77Bâ ¢ÒÀ¢$†÷§¬:fÌ;6¶B¼;ÆÌ;fâ6÷&ö¶&âFBÖVrÂŒ:&öÒFGFÃ¢ì:—bÂÖVæç–—<:–r:—2Vw—<:–râ¢Vw—<:–vWBæVÒÆ¼:×F¦:BÂ76²7¬:×7¦W,[ÖVæç–—<:–vWB6¼:Ì:§¦â#¢°¢$VçFW"V6‚–æw&VF–VçBöâ6W&FRÆ–æRv—F‚F‡&VRf–VÆG3¢æÖRÂÖ÷VçBæBVæ—BâF†R6Æ7VÆF÷"FöW2æ÷B6öçfW'BVæ—G3²—BöæÇ’66ÆW2F†RçVÖW&–2Ö÷VçBâ"À¢$v–"¦VFR§WFB–âV–æW"V–vVæVâ¦V–ÆRÖ—BG&V’æv&VâV–ã¢æÖRÂÖVævRVæBV–æ†V—BâFW"&V6†æW"væFVÇBV–æ†V—FVâæ–6‡BVÒÂ6öæFW&â6¶Æ–W'BçW"FVâ¦†ÆVçvW'Bâ ¢ÒÀ¢$Vw’BFv÷2&V6WFWBbFw&ì;gfVÇfR7¦÷'¬;2bóBÒÃRâ8Öw’SrÆ—7§F,YÂsSrÂ3ÖÂFV¦,YÂCSÖÂÂ"Fö¬:6,;6ÂVF–rÖFVÖF–¶–Ær2F&"ÆW7¢â#¢°¢%66Æ–ær&V6—Rg&öÒBFòb6W'f–æw2v—fW2f7F÷"öbbóBÒãRâF†BGW&ç2SröbfÆ÷W"–çFòsSrÂ3ÖÂöbÖ–Æ²–çFòCSÖÂæB"Vvw2–çFòÖF†VÖF–6Â&W7VÇBöb2–V6W2â"À¢%v—&BV–â&W¦WBföâBVbb÷'F–öæVâW&Œ;f‡BÂ&WG,:FwBFW"f·F÷"bóBÒÃRâW2SrÖV†ÂvW&FVâsSrÂW23ÖÂÖ–Æ6‚CSÖÂVæBW2"V–W&â&V6†æW&—66‚27L;Æ6²â ¢ÒÀ¢$ÖVæç–—<:–v’,:ç–÷<:×L:2â#¢²%VçF—G’66Æ–ærâ"Â$ÖVævVæç77Værâ%ÒÀ¢$Ö–¶÷"¶VÆÂ¼:—§¦VÂ¶÷'&–|:Ææ“ò#¢²%v†Vâ6†÷VÆB’F§W7BF†R&W7VÇB'’†æCò"Â%væâ6öÆÇFR–6‚F2W&vV&æ—2ÖçVVÆÂç76Vãò%ÒÀ¢$<;ÇL:—2ÖlY¬:—2æVÒÖ–æF–rÆ–æ\:&—2âl[7¦W&V¶ì:–ÂÂ<;7¬:6ì:ÂÂ<[,:×LYç–vö¶ì:Âfw’Fö¬:6ì:Âw–·&â:—&FVÖW2¶W&V¼:×FVæ’:—2¼;77FöÌ:76Âf–æöÖ†ævöÆæ’âFW6’Ü:—&WFRÂ<;ÇL:—6’–LY:—2ŒY:FL:26VÒfVÇL:—FÆVì;ÆÂ6¼:Ì:¬;6F–²¢Fw7¬:ÖÖÂâ#¢°¢$6öö¶–ærFöW2æ÷BÇv—266ÆRÆ–æV&Ç’âf÷"7–6W2Â6ÇBÂF†–6¶Væ–ærvVçG2÷"Vvw2Â&÷VæF–æræBF§W7F–ærFòF7FR—2ögFVâ6Vç6–&ÆRââ6—¦RÂ6öö¶–ærF–ÖRæB†VBG&ç6fW"Ö’æ÷B66ÆRv—F‚F†RçVÖ&W"öb6W'f–æw2V—F†W"â"À¢$¶ö6†VâVæB&6¶Vâ6¶Æ–W&Vâæ–6‡B–ÖÖW"Æ–æV"â&V’vW|;Ç'¦VâÂ6Ç¢Â&–æFVÖ—GFVÆâöFW"V–W&â—7BW2ögB6–æçföÆÂÂ§R'VæFVâVæBæ6‚vW66†Ö6²ç§W76Vââ&ÆV6†w,;l9öRÂv'¦V—BVæB|:G&Ö\;Æ&W'G&wVærÆ76Vâ6–6‚V&VæfÆÇ2æ–6‡B§v–ævVæB&÷÷'F–öæÂ§W"÷'F–öç7¦†Â6¶Æ–W&Vââ ¢ÒÀ¢%F—¦VFW2ÖVæç–—<:–vWB—2VÆfövCò#¢²$FöW2—B66WBFV6–ÖÂÖ÷VçG3ò"Â$·¦WF–W'BFW"&V6†æW"FW¦–ÖÆÖVævVãò%ÒÀ¢$–vVâÂöçGFÂfw’F—¦VFW7fW77¬YfVÂ—2ÖVvF†G7¢ÖVæç–—<:–vWBâ#¢²%–W2âVçFW"Ö÷VçG2W6–ærFV6–ÖÂö–çB÷"6öÖÖâ"Â$¦âÖVævVâ¼;fææVâÖ—BFW¦–ÖÇVæ·BöFW"FW¦–ÖÆ¶öÖÖV–ævVvV&VâvW&FVââ%ÒÀ¢,8Gl:ÇF¦w&ÖÖ÷BFV¶w&Ö×&ò#¢²$FöW2—B6öçfW'Bw&×2FòFV6w&×3ò"Â%&V6†æWBW"w&ÖÒ–âFV¶w&ÖÒVÓò%ÒÀ¢$æVÒâÖVvF÷GBVw—<:–vWBl:ÇF÷¦FÆçVÂ†w–¦Â76²ÖVæç–—<:–vWB7¦÷&÷§¦fVÂfw’ÆRâ#¢²$æòâ—B¶VW2F†RVçFW&VBVæ—BæBöæÇ’66ÆW2F†RÖ÷VçBW÷"F÷vââ"Â$æV–ââF–RV–ævVvV&VæRV–æ†V—B&ÆV–'BvÆV–6ƒ²çW"F–RÖVævRv—&B†ö6‚ÒöFW"†W'VçFW'6¶Æ–W'Bâ%ÒÀ¢$Ö’L;g'L:–æ–²F&&÷2†÷§¬:fÌ;6¶¶Ãò#¢²%v†B†Vç2Fò–æw&VF–VçG26÷VçFVB–â–V6W3ò"Â%v276–W'B&V’§WFFVâÂF–R7L;Æ6·vV—6RvW¬:F†ÇBvW&FVãò%ÒÀ¢$ÖFVÖF–¶’W&VFÜ:–ç—B¶7¢ÂÖVÇ–WBw–¶÷&ÆF&â7¬;Æ·<:–rW6WL:–âV|:—7¢F&'&¶VÆÂ¶W&V¼:×FVæ’â#¢²%–÷RvWBÖF†VÖF–6Â&W7VÇBÂv†–6‚Ö’æVVBFò&R&÷VæFVBFòv†öÆR–V6W2–â&7F–6Râ"Â$GRW&Œ:FÇG7BV–âÖF†VÖF—66†W2W&vV&æ—2ÂF2–âFW"&†—2vVvV&VæVæfÆÇ2Vbvç¦R7L;Æ6²vW'VæFWBvW&FVâ×W72â%ÒÀ¢$ÖVæç–—<:–v’,:ç–÷<:×L:2â&V6WBFV6†æöÌ;6v–’GVÆ¦Föç<:v’Â<;ÇL:—6’–LY:—2:×¦W<:×L:—2æVÒfVÇL:—FÆVì;ÆÂl:ÇF÷¦–²Æ–æ\:&—6â¢Fw7¬:ÖÖÂâ#¢°¢%F†R6Æ7VÆF÷"66ÆW2VçF—F–W2&÷÷'F–öæÆÇ’â&V6—Rw2FV6†æ–6Â&÷W'F–W2Â6öö¶–ærF–ÖRæB6V6öæ–ærFòæ÷BæV6W76&–Ç’6†ævRÆ–æV&Ç’v—F‚F†RçVÖ&W"öb6W'f–æw2â"À¢$FW"&V6†æW"77BÖVævVâ&÷÷'F–öæÂââF–RV–vVç66†gFVâFW2&W¦WG2ÂF–Rv'¦V—BVæBF–R|;Ç'§VærfW,:FæFW&â6–6‚æ–6‡B§v–ævVæBÆ–æV"Ö—BFW"÷'F–öç7¦†Ââ ¢ÒÀ¢&Vw—6Vv"#¢²%Væ—B&–6R"Â$w'VæG&V—2%ÒÂ'FW&fövBGfÇFò#¢²%föÇVÖR6öçfW'FW""Â%föÇVÖVçV×&V6†æW"%ÒÂ'FöÖVrGfÇFò#¢²%vV–v‡B6öçfW'FW""Â$vWv–6‡G7V×&V6†æW"%ÒÀ¢$F¢ÖVrÆVvÌ:&"Vw’†÷§¬:fÌ;7Bâ#¢²$VçFW"BÆV7BöæR–æw&VF–VçBâ"Â$v–"Ö–æFW7FVç2V–æR§WFBV–ââ%ÒÀ¢$‡¢’â6÷"f÷&Ü:GVÖ†–,:2â#¢²$Æ–æR†2â–çfÆ–Bf÷&ÖBâ"Â%¦V–ÆR†BV–âVæ|;ÆÇF–vW2f÷&ÖBâ%Ğ¢Ò“°¢6öç7BVÆV7G&–6—G”6÷7BÒö&¦V7Bæg&VW¦R‡°¢%f–ÆÆç–föw–7§L:2¼;fÇG<:–r¶Æ·VÌ:F÷"#¢²$VÆV7G&–6—G’6öç7V×F–öâ6÷7B6Æ7VÆF÷""Â%&V6†æW"l;Ç"7G&ö×fW&'&V6‡6¶÷7FVâ%ÒÀ¢%f–ÆÆç–föw–7§L:2¼;fÇG<:–r#¢²$VÆV7G&–6—G’6öç7V×F–öâ6÷7B"Â%7G&ö×fW&'&V6‡6¶÷7FVâ%ÒÀ¢$&V7<;ÆÆBÖVrVw’VÆV·G&öÖ÷2¼:—7¬;ÆÌ:–²VæW&v–föw–7§L:<:B:—2¼;fÇG<:–|:—BFVÆ¦W<:×FÜ:–ç’Âæ’†7¦ì:ÆF’–LYÂ–LY7¦²:—2µv‚Ü:"Æ¬:ââ#¢²$W7F–ÖFRâÆ–æ6Rw2VæW&w’W6RæB6÷7Bg&öÒ—G2÷vW"ÂF–Ç’W6vRÂW&–öBæB&–6RW"µv‚â"Â%66Œ:GG¦R7G&ö×fW&'&V6‚VæB¶÷7FVâV–æW2vW,:GG2æ†æBföâÆV—7GVærÂL:FvÆ–6†W"çWG§Væw6FVW"Â¦V—G&VÒVæB&V—2&òµv‚â%ÒÀ¢$¼:—7¬;ÆÌ:–²FVÆ¦W<:×FÜ:–ç–R…r’#¢²$Æ–æ6R÷vW"…r’"Â$vW,:GFVÆV—7GVær…r’%ÒÂ$†7¦ì:ÆBæöçFŒ;7&’#¢²$F–Ç’W6R††÷W'2’"Â%L:FvÆ–6†RçWG§Vær…7GVæFVâ’%ÒÀ¢$–LY7¦²†æ’#¢²%W&–öB†F—2’"Â%¦V—G&VÒ…FvR’%ÒÂ%f–ÆÆÖ÷6VæW&v–:&„gBöµv‚’#¢²$VÆV7G&–6—G’&–6R„…Tböµv‚’"Â%7G&ö×&V—2„…Tböµv‚’%ÒÀ¢$æ’föw–7§L:2#¢²$F–Ç’6öç7V×F–öâ"Â%L:FvÆ–6†W"fW&'&V6‚%ÒÂ$æ’föw–7§L:3¢#¢²$F–Ç’6öç7V×F–öã¢"Â%L:FvÆ–6†W"fW&'&V6ƒ¢%ÒÀ¢$–LY7¦²föw–7§L:6#¢²$6öç7V×F–öâf÷"W&–öB"Â%fW&'&V6‚–Ò¦V—G&VÒ%ÒÂ$–LY7¦²föw–7§L:6¢#¢²$6öç7V×F–öâf÷"W&–öC¢"Â%fW&'&V6‚–Ò¦V—G&VÓ¢%ÒÀ¢$æ’&V7<;ÆÇB¼;fÇG<:–r#¢²$W7F–ÖFVBF–Ç’6÷7B"Â$vW66Œ:GG§FRFvW6¶÷7FVâ%ÒÂ$æ’&V7<;ÆÇB¼;fÇG<:–s¢#¢²$W7F–ÖFVBF–Ç’6÷7C¢"Â$vW66Œ:GG§FRFvW6¶÷7FVã¢%ÒÀ¢$–LY7¦²&V7<;ÆÇB¼;fÇG<:–vR#¢²$W7F–ÖFVB6÷7Bf÷"W&–öB"Â$vW66Œ:GG§FR¶÷7FVâ–Ò¦V—G&VÒ%ÒÂ$–LY7¦²&V7<;ÆÇB¼;fÇG<:–vS¢#¢²$W7F–ÖFVB6÷7Bf÷"W&–öC¢"Â$vW66Œ:GG§FR¶÷7FVâ–Ò¦V—G&VÓ¢%ÒÀ¢$†öw–â7¬:ÖöÆ†L;2Vw’¼:—7¬;ÆÌ:–²f–ÆÆç–¼;fÇG<:–vSò#¢²$†÷r6â–÷RW7F–ÖFRâÆ–æ6Rw2VÆV7G&–6—G’6÷7Cò"Â%v–RÆ76Vâ6–6‚F–R7G&öÖ¶÷7FVâV–æW2vW,:GG2&W&V6†æVãò%ÒÀ¢$ì:—fÆVvW2FVÆ¦W<:×FÜ:–ç—BvGF,;6Â¶–Æ÷vGG&¶VÆÂ:Gl:ÇFæ’ÂÖ¦BÖVr¶VÆÂ7¦÷&÷¦æ’†7¦ì:ÆF’–LYfVÂâVw’SrÖ÷2¼:—7¬;ÆÌ:–²";7,:2Ü[¼;fL:—2ÖVÆÆWGBVÆÜ:–ÆWF–ÆVrÃRµr9r"‚Ò2µv‚VæW&vœ:B†7¦ì:ÂæöçFâ¼;fÇG<:–v†W¢W§B¶VÆÂÖVw7¦÷&÷¦æ’L:–ç–ÆVvW2gBöµv‚:'&Ââ#¢°¢$6öçfW'BF†R&FVB÷vW"g&öÒvGG2Fò¶–Æ÷vGG2ÂF†Vâ×VÇF—Ç’—B'’F†RW6vRF–ÖRâÃSrÆ–æ6R'Vææ–ærf÷""†÷W'2F†V÷&WF–6ÆÇ’W6W2ãRµr9r"‚Ò2µv‚W"F’â×VÇF—Ç’F†—2'’–÷W"7GVÂ&–6RW"µv‚FòW7F–ÖFRF†R6÷7Bâ"À¢%&V6†æRF–RæVææÆV—7GVærföâvGB–â¶–Æ÷vGBVÒVæB×VÇF—Æ—¦–W&R6–RÖ—BFW"çWG§Væw6FVW"âV–âvW,:GBÖ—BãSrfW&'&V6‡B&V’§vV’7GVæFVâ&WG&–V"F†V÷&WF—66‚ÃRµr9r"‚Ò2µv‚&òFrâl;Ç"F–R¶÷7FVâ×VÇF—Æ—¦–W'7BGRF–W6VâvW'BÖ—BFV–æVÒFG<:F6†Æ–6†Vâ&V—2&òµv‚â ¢ÒÀ¢$¶Æ·VÌ:F÷"æ’föw–7§L:7BÂFVÆ¦W2–LY7¦²föw–7§L:<:BÂfÆÖ–çBæ’:—2;g77¦W2&V7<;ÆÇB¼;fÇG<:–vWB—2ÖVv×WFF¦â#¢²%F†R6Æ7VÆF÷"6†÷w2F–Ç’6öç7V×F–öâÂF÷FÂ6öç7V×F–öâf÷"F†RW&–öBÂæBW7F–ÖFVBF–Ç’æBF÷FÂ6÷7G2â"Â$FW"&V6†æW"¦V–wBFVâFvW7fW&'&V6‚ÂFVâvW6×GfW&'&V6‚–Ò¦V—G&VÒ6÷v–RF–RvW66Œ:GG§FVâFvW2ÒVæBvW6×F¶÷7FVââ%ÒÀ¢$ì:—fÆVvW2FVÆ¦W<:×FÜ:–ç’:—2fÌ;72föw–7§L:2#¢²%&FVB÷vW"æB7GVÂ6öç7V×F–öâ"Â$æVææÆV—7GVærVæBFG<:F6†Æ–6†W"fW&'&V6‚%ÒÀ¢%6ö²¼:—7¬;ÆÌ:–²æVÒföÇ–ÖF÷6âÜ[¼;fF–²ì:—fÆVvW2FVÆ¦W<:×FÜ:–çœ:–ââFW&Ö÷7§L:F÷2l[LYW7¦¼;g¢ÂŒ[LYÂ¶Ì:ÖÖfw’7¦,:Ç–÷¦÷GBÖ÷F÷"W6WL:–âL:–ç–ÆVvW2:FÆvföw–7§L:2Æ76öç–&"fw’l:ÇF÷¬;2ÆV†WBâöçF÷6&"&V76Ì:—6†W¢¶öææV·F÷&÷2föw–7§L:6Ü:—,Yfw’¼:—7¬;ÆÌ:–²Ü:—'BVæW&v–FF†7¦ì:Æ†L;2â#¢°¢$Öç’Æ–æ6W2Fòæ÷B'Vâ6öçF–çV÷W6Ç’BF†V—"&FVB÷vW"âf÷"F†W&Ö÷7FBÖ6öçG&öÆÆVB†VFW"Â&Vg&–vW&F÷"Â—"6öæF—F–öæW"÷"&VwVÆFVBÖ÷F÷"Â7GVÂfW&vR6öç7V×F–öâÖ’&RÆ÷vW"÷"f'’âÇVrÖ–âVæW&w’ÖWFW"÷"ÖV7W&VBFWf–6RFF6â&÷f–FRÖ÷&R67W&FRW7F–ÖFRâ"À¢%f–VÆRvW,:GFRÆVfVâæ–6‡BFVW&†gBÖ—B–‡&W"æVææÆV—7GVærâ&V’F†W&Ö÷7FF—66‚vW&VvVÇFVâ†V—¦vW,:GFVâÂ¼;Æ†Ç66‡,:Fæ¶VâÂ¶Æ–ÖæÆvVâöFW"vW&VvVÇFVâÖ÷F÷&Vâ¶æâFW"FG<:F6†Æ–6†RGW&6‡66†æ—GG7fW&'&V6‚æ–VG&–vW"6V–âöFW"66‡væ¶VââV–â7FV6¶F÷6VâÔVæW&v–V¶÷7FVæÖW76vW,:GBöFW"vVÖW76VæRvW,:GFVFFVâW&Ü;fvÆ–6†VâV–æRvVæVW&R66Œ:GG§Værâ ¢ÒÀ¢%:–ÆF#¢²$W†×ÆR"Â$&V—7–VÂ%ÒÀ¢#SrFVÆ¦W<:×FÜ:–ç’Âæ’";7&†7¦ì:ÆB:—23æW6WL:–â¢VÆÜ:–ÆWF’föw–7§L:2“µv‚âsgBöµv‚Vw—<:–|:'&ÂW¢¶"âc3gB¼;fÇG<:–vWB¦VÆVçBâ#¢²$BÃSrÂ"†÷W'2öbF–Ç’W6RæB3F—2ÂF†V÷&WF–6Â6öç7V×F–öâ—2“µv‚âB…Tbsöµv‚ÂF†B—2âW7F–ÖFVB6÷7Böb&÷WB…TbbÃ3â"Â$&V’ãSrÂ§vV’7GVæFVâL:FvÆ–6†W"çWG§VærVæB3FvVâ&WG,:FwBFW"F†V÷&WF—66†RfW&'&V6‚“µv‚â&V’s…Tböµv‚W&vV&Vâ6–6‚vW66Œ:GG§FR¶÷7FVâföâWGvbã3…Tbâ%ÒÀ¢$Ö–Ç–Vâ:&BF¢ÖVsò#¢²%v†–6‚&–6R6†÷VÆB’VçFW#ò"Â%vVÆ6†Vâ&V—26öÆÂ–6‚V–ævV&Vãò%ÒÀ¢$7¬:ÖÌ:Föâfw’7¦öÆ|:ÇFL;6’L:¬:–¶÷§FL;6&â7¦W&WÌYÂ6¬:Bföw–7§L:6öG&:—'l:–ç–W2Vw—<:–|:&B†7¦ì:ÆBâ¶Æ·VÌ:F÷"æVÒ—6ÖW&’WFöÖF–·W6âF&–l:FBÂ¶VGfW¦Ü:–ç–W2<:föFBÂ&VæG7¦W&†7¦ì:ÆF’L:Ö¦–FBfw’Vwœ:–"7¬:ÖÆL:—FVÆV–FWBâ#¢²%W6RF†RVæ—B&–6R6†÷vâöâ–÷W"&–ÆÂ÷"&÷f–FW"–æf÷&ÖF–öâF†BÆ–W2Fò–÷W"6öç7V×F–öââF†R6Æ7VÆF÷"FöW2æ÷BWFöÖF–6ÆÇ’¶æ÷r–÷W"F&–fbÂF—66÷VçFVBW6vR&æBÂæWGv÷&²fVW2÷"÷F†W"&–ÆÂ—FV×2â"Â%fW'vVæFRFVâVbFV–æW"&V6†çVæröFW"–âFVâæ&–WFW&–æf÷&ÖF–öæVâvVææçFVâ&V—2ÂFW"l;Ç"FV–æVâfW&'&V6‚v–ÇBâFW"&V6†æW"¶VæçBFV–æVâF&–bÂfW&|;Æç7F–wFRfW&'&V6‡77GVfVâÂæWG¦VçFvVÇFRöFW"æFW&R&V6†çVæw7÷6—F–öæVâæ–6‡BWFöÖF—66‚â%ÒÀ¢$Sr§B¦VÆVçF’Â†öw’Ö–æF–rVæç–—Bföw–7§Cò#¢²$FöW2ÃSrÖVâ—BÇv—2W6W2F†B×V6ƒò"Â$&VFWWFWBãSrÂF72F2vW,:GB–ÖÖW"6òf–VÂfW&'&V6‡Cò%ÒÀ¢$æVÒfVÇL:—FÆVì;ÆÂâW¢¦VÆÆV×¬YVâì:—fÆVvW2fw’Ö†–Ü:Æ—2FVÆ¦W<:×FÜ:–ç“²7¦,:Ç–÷¦÷GB¼:—7¬;ÆÌ:–¶V²:FÆv÷2föw–7§L:6VÇL:—&†WBâ#¢²$æ÷BæV6W76&–Ç’âF†—2—2W7VÆÇ’&FVB÷"Ö†–×VÒ÷vW#²&VwVÆFVBÆ–æ6W26â†fRF–ffW&VçBfW&vR6öç7V×F–öââ"Â$æ–6‡BVæ&VF–æwBâF&V’†æFVÇBW26–6‚ÖV—7BVÒæVæâÒöFW"Œ;f6‡7FÆV—7GVæs²FW"GW&6‡66†æ—GG7fW&'&V6‚vW&VvVÇFW"vW,:GFR¶æâ'vV–6†Vââ%ÒÀ¢$FVÆ¦W2f–ÆÆç—7¬:ÖÌ:BÖVv¶öÓò#¢²%v–ÆÂF†—2v—fRÖR×’gVÆÂVÆV7G&–6—G’&–ÆÃò"Â$W&†ÇFR–6‚FÖ—BFVâvW6×F&WG&rÖV–æW"7G&ö×&V6†çVæsò%ÒÀ¢$æVÒâW¢Vw’¼:—7¬;ÆÌ:–²VæW&v–Ö¼;fÇG<:–r&V76Ì:—6RÂ:—2æVÒF'FÆÖ¢Ö–æFVâf—‚fw’Vwœ:–"7¬:ÖÆL:—FVÇBâ#¢²$æòâ—BW7F–ÖFW2F†RVæW&w’6÷7BöböæRÆ–æ6RæBFöW2æ÷B–æ6ÇVFRWfW'’f—†VB÷"÷F†W"&–ÆÂ—FVÒâ"Â$æV–ââFW"&V6†æW"66Œ:GG§BF–RVæW&v–V¶÷7FVâV–æW2V–ç¦VÆæVâvW,:GG2VæB&W,;Æ6·6–6‡F–wBæ–6‡BÆÆRfW7FVâöFW"6öç7F–vVâ&V6†çVæw7÷6—F–öæVââ%ÒÀ¢%L;f&"¼:—7¬;ÆÌ:–¶WB†öw–â7¬:ÖöÆ¦³ò#¢²$†÷rFò’6Æ7VÆFR6WfW&ÂÆ–æ6W3ò"Â%v–R&W&V6†æR–6‚ÖV‡&W&RvW,:GFSò%ÒÀ¢%7¬:ÖöÆB¶’Y¶WB¼;ÆÌ;fâÂÖ¦BFB;g77¦R¢–LY7¦·&¶÷GBµv‚Ò:—2¼;fÇG<:–|:—'L:–¶V¶WBâ#¢²$6Æ7VÆFRV6‚öæR6W&FVÇ’ÂF†VâFBF†R6öç7V×F–öâæB6÷7BfÇVW2f÷"F†RW&–öBâ"Â$&W&V6†æR¦VFW2vW,:GBV–ç¦VÆâVæBFF–W&Rç66†Æ–\9öVæBfW&'&V6‚VæB¶÷7FVâl;Ç"FVâ¦V—G&VÒâ%ÒÀ¢'&W§6’ÖVv÷7§F2#¢²%6†&VB†÷W6V†öÆB6÷7G2"Â$æV&Væ¶÷7FVæVgFV–ÇVær%ÒÂ'FVÆ¦W6—FÖVç’GfÇFò#¢²%÷vW"6öçfW'FW""Â$ÆV—7GVæw7V×&V6†æW"%ÒÂ&VæW&v–GfÇFò#¢²$VæW&w’6öçfW'FW""Â$VæW&v–WV×&V6†æW"%ÒÀ¢$7¬:Ü:×L:2ì:—fÆVvW2FVÆ¦W<:×FÜ:–ç–,YÂ:—2ÖVvF÷GB†7¦ì:ÆF’–LY,YÂ¼:—7¬;ÆÂâL:–ç–ÆVvW2föw–7§L:27¦,:Ç–÷¦÷GB¼:—7¬;ÆÌ:–¶V¶ì:–Â:—2fÌ;72†7¦ì:ÆBÖVÆÆWGBVÇL:—&†WBâ#¢²%F†RW7F–ÖFRW6W2&FVB÷vW"æBF†RW6vRF–ÖR–÷RVçFW"â7GVÂ6öç7V×F–öâ6âF–ffW"f÷"&VwVÆFVBÆ–æ6W2æB–â&VÂ×v÷&ÆBW6Râ"Â$F–R66Œ:GG§Vær&6–W'BVbæVææÆV—7GVærVæBV–ævVvV&VæW"çWG§Væw6FVW"â&V’vW&VvVÇFVâvW,:GFVâVæB–ÒFG<:F6†Æ–6†Vâ&WG&–V"¶æâFW"fW&'&V6‚'vV–6†Vââ%Ğ¢Ò“°¢6öç7BvFW$6÷7BÒö&¦V7Bæg&VW¦R‡°¢%l:×¦föw–7§L:2¼;fÇG<:–r¶Æ·VÌ:F÷"#¢²%vFW"6öç7V×F–öâ6÷7B6Æ7VÆF÷""Â%&V6†æW"l;Ç"v76W&¶÷7FVâ%ÒÀ¢%l:×¦föw–7§L:2¼;fÇG<:–vR#¢²%vFW"6öç7V×F–öâ6÷7B"Â%v76W&¶÷7FVâ%ÒÀ¢%l:×¦föw–7§L:2¼;f&Ü:—FW&&Vâ:—2&V7<;ÆÇB¼;fÇG<:–r7¬:Ü:×L:6æ’Æ—FW&,YÂÂ–LY7¦¶,;6Â:—26¬:BÜ+2Ü:'&Ââ#¢²$6Æ7VÆFRvFW"W6R–â7V&–2ÖWG&W2æBW7F–ÖFR6÷7G2g&öÒF–Ç’Æ—G&W2ÂW&–öBæB–÷W"÷vâ&–6RW"Ü+2â"Â$&W&V6†æRFVâv76W'fW&'&V6‚–â·V&–¶ÖWFW&âVæB66Œ:GG¦RF–R¶÷7FVâæ†æBL:FvÆ–6†W"Æ—FW"ÂV–æW2¦V—G&V×2VæBFV–æW2&V—6W2&òÜ+2â%ÒÀ¢$æ’föw–7§L:2†Æ—FW"’#¢²$F–Ç’6öç7V×F–öâ†Æ—G&W2’"Â%L:FvÆ–6†W"fW&'&V6‚„Æ—FW"’%ÒÂ$–LY7¦²†æ’#¢²%W&–öB†F—2’"Â%¦V—G&VÒ…FvR’%ÒÂ%6¬:BL:Ö¢„gBöÜ+2’#¢²%–÷W"&–6R„…TböÜ+2’"Â$V–vVæW"&V—2„…TböÜ+2’%ÒÂ$f—‚L:Ö¢¢–LY7¦·&„gB’#¢²$f—†VB6†&vRf÷"W&–öB„…Tb’"Â$fW7FRvV,;Æ‡"l;Ç"FVâ¦V—G&VÒ„…Tb’%ÒÀ¢%FVÆ¦W2föw–7§L:2#¢²%F÷FÂ6öç7V×F–öâ"Â$vW6×GfW&'&V6‚%ÒÂ%FVÆ¦W2föw–7§L:3¢#¢²%F÷FÂ6öç7V×F–öã¢"Â$vW6×GfW&'&V6ƒ¢%ÒÀ¢$föw–7§L:2#¢²$6öç7V×F–öâ"Â%fW&'&V6‚%ÒÂ$föw–7§L:3¢#¢²$6öç7V×F–öã¢"Â%fW&'&V6ƒ¢%ÒÀ¢%l:ÇF÷¬;2L:Ö¢#¢²%f&–&ÆR6†&vR"Â%fW&'&V6‡6&Œ:Fæv–vR¶÷7FVâ%ÒÂ%l:ÇF÷¬;2L:Ö£¢#¢²%f&–&ÆR6†&vS¢"Â%fW&'&V6‡6&Œ:Fæv–vR¶÷7FVã¢%ÒÀ¢$&V7<;ÆÇB;g77¦W2¼;fÇG<:–r#¢²$W7F–ÖFVBF÷FÂ6÷7B"Â$vW66Œ:GG§FRvW6×F¶÷7FVâ%ÒÂ$&V7<;ÆÇB;g77¦W2¼;fÇG<:–s¢#¢²$W7F–ÖFVBF÷FÂ6÷7C¢"Â$vW66Œ:GG§FRvW6×F¶÷7FVã¢%ÒÀ¢$†öw–â7¬:ÖöÆ†L;2l:×¦föw–7§L:2¼;fÇG<:–vSò#¢²$†÷r6âvFW"6÷7G2&R6Æ7VÆFVCò"Â%v–RÆ76Vâ6–6‚v76W&¶÷7FVâ&W&V6†æVãò%ÒÀ¢$æ’Æ—FW&föw–7§L:7BÖVw7¦÷&÷§§V²¢–LY7¦²æ¦—fÂÂÖ¦BW¦W'&VÂ÷7§Gf¼;f&Ü:—FW'&Rl:ÇF§V²âl:ÇF÷¬;2¼;fÇG<:–r¼;f&Ü:—FW":—2¢:ÇFÆBÖVvF÷GBgBöÜ+2L:Ö¢7¦÷'¦Fâ†¢F÷GB7¬:ÖÌ:¬:6&âf—‚L:Ö¢—2fâÂ§B¼;ÆÌ;fâÖW¬Y&Vâ†÷§¬:F†FöBâ#¢²$×VÇF—Ç’F–Ç’Æ—G&W2'’F†RçVÖ&W"öbF—2ÂF†VâF—f–FR'’ÃFò6öçfW'BFò7V&–2ÖWG&W2âf&–&ÆR6÷7B—2F†R7V&–2ÖWG&W2×VÇF—Æ–VB'’–÷W"&–6RW"Ü+2â–bF†R&–ÆÂ–æ6ÇVFW2f—†VB6†&vRÂFB—B–âF†R6W&FRf–VÆBâ"Â$×VÇF—Æ—¦–W&RF–RL:FvÆ–6†VâÆ—FW"Ö—BFW"ç¦†ÂFW"FvRVæBFV–ÆRç66†Æ–\9öVæBGW&6‚ãÂVÒ–â·V&–¶ÖWFW"V×§W&V6†æVââF–Rf&–&ÆVâ¶÷7FVâW&vV&Vâ6–6‚W2·V&–¶ÖWFW&âÖÂFV–æVÒ&V—2&òÜ+2âV–æRfW7FRvV,;Æ‡"¶æç7BGR–Ò6W&FVâfVÆBW&|:Fç¦Vââ%ÒÀ¢$¢Vw—<:–|:"7¬:æL:–¶÷6â¼:—§¦VÂÖVvF†L;2âl:×¢Ò:—276F÷&æL:Ö¢FVÆW;ÆÌ:—2Â7¦öÆ|:ÇFL;2ÂfVÆ†7¦ì:Ì:6’Ü;6B:—2L:Ö§7G'V·L;§&7¦W&–çBVÇL:—&†WBÂW¬:—'B¢·G\:Æ—27¬:ÖÌ:G,;6Âfw’7¦öÆ|:ÇFL;6’L:¬:–¶÷§FL;6,;6Â:—&FVÖW2¶–öÇf6æ’6¬:B;g77¦WföçBfw’&VÆWl:ç2Vw—<:–|:&FBâ#¢²%F†R&–6R—2VçFW&VBÖçVÆÇ’&V6W6RvFW"æB6WvW"6†&vW2f'’'’Æö6F–öâÂ&÷f–FW"ÂW6RæBF&–fb7G'V7GW&Râ6†V6²–÷W"7W'&VçB&–ÆÂ÷"&÷f–FW"–æf÷&ÖF–öâf÷"F†R6öÖ&–æVB÷"&VÆWfçBVæ—B&–6Râ"Â$FW"&V—2v—&B&WwW77BÖçVVÆÂV–ævVvV&VâÂFv76W"ÒVæB'v76W&vV,;Æ‡&Vâ¦Ræ6‚÷'BÂæ&–WFW"ÂçWG§VærVæBF&–g7G'V·GW"f&––W&VââFVâÖ9övV&Æ–6†VâvW6×BÒöFW"V–ç¦VÇ&V—2f–æFW7BGRVbFV–æW"·GVVÆÆVâ&V6†çVæröFW"–âFVâæ&–WFW&–æf÷&ÖF–öæVââ%ÒÀ¢$æ’3Æ—FW"3æöâ:B’Æ—FW"Â¦¢’Ü+2âƒgBöÜ+26¬:BVw—<:–|:'&ÂW¢r#gBl:ÇF÷¬;2¼;fÇG<:–vWB¦VÆVçC²f—‚L:Ö¢ì:–Æ¼;ÆÂ¢;g77¦W2&V76Ì:—2—2r#gBâ#¢²$B3Æ—G&W2W"F’f÷"3F—2ÂW6vR—2’ÃÆ—G&W2Â÷"’Ü+2âB–÷W"&–6Röb…TbƒöÜ+2ÂF†Rf&–&ÆR6÷7B—2…TbrÃ#²v—F†÷WBf—†VB6†&vRÂF†RW7F–ÖFVBF÷FÂ—2Ç6ò…TbrÃ#â"Â$&V’3Æ—FW&âL:FvÆ–6‚;Æ&W"3FvR&WG,:FwBFW"fW&'&V6‚’ãÆ—FW"&W¦–V‡Væw7vV—6R’Ü+2â&V’V–æVÒV–vVæVâ&V—2föâƒ…TböÜ+2Æ–VvVâF–Rf&–&ÆVâ¶÷7FVâ&V’rã#…Tc²ö†æRfW7FRvV,;Æ‡"VçG7&–6‡BF–W2V6‚FVâvW66Œ:GG§FVâvW6×F¶÷7FVââ%ÒÀ¢$Ö—&R¬;2æ’Æ—FW&W2ÖVv¼;g¦VÌ:×L:—3ò#¢²%v†B—2F†RF–Ç’ÖÆ—G&RÖWF†öBW6VgVÂf÷#ò"Â%völ;Ç"V–væWB6–6‚F–R&W&V6†çVæræ†æBL:FvÆ–6†W"Æ—FW#ò%ÒÀ¢$†7¦ì:Æ†L;2Œ:§F'L:6’&V76Ì:—7&RÂVw’¼:—7¬;ÆÌ:–²fw’FWl:–¶Vç—<:–r†L:<:æ²ÖöFVÆÆW¬:—<:—&RÂ–ÆÆWGfR7;7&öÌ:6’f÷&vL;6¼;fç—fV²;g77¦V†6öæÌ:×L:<:&â†Ü:"—6ÖW&VBÜ:—,Y;7&7¦W&–çF’¼;f&Ü:—FW&föw–7§L:7BÂ&,;6Â¼;g§fWFÆVæV&"7¬:Ü:×L:2¼:—7¬:×F†WLYâ#¢²$—B6âW7F–ÖFR†÷W6V†öÆBW6RÂÖöFVÂF†RVffV7BöbâÆ–æ6R÷"7F—f—G’ÂæB6ö×&R6f–æw266Væ&–÷2â–b–÷RÇ&VG’¶æ÷r7V&–2ÖÖWG&RW6vRg&öÒÖWFW"Â–÷R6â6Æ7VÆFRÖ÷&RF—&V7FÇ’g&öÒF†Bf–wW&Râ"Â$F–RÖWF†öFRV–væWB6–6‚l;Ç"†W6†ÇG766Œ:GG§VævVâÂ§W"ÖöFVÆÆ–W'VærFW2V–æfÇW76W2V–æW2vW,:GG2öFW"V–æW"L:GF–v¶V—BVæB§VÒfW&vÆV–6‚föâ7'7¦Væ&–VââvVæâGRFVâ¬:F†ÆW'fW&'&V6‚–â·V&–¶ÖWFW&â¶Væç7BÂ¶æç7BGRF—&V·FW"FÖ—B&V6†æVââ%ÒÀ¢$76F÷&æL:Ö¢&VææRfãò#¢²$—2F†R6WvW"6†&vR–æ6ÇVFVCò"Â$—7BF–R'v76W&vV,;Æ‡"VçF†ÇFVãò%ÒÀ¢$76²¶¶÷"Â†6¬:BgBöÜ+2ÖW¬Y&VâöÇ–â;g77¦VvWBG7¢ÖVrÂÖVÇ’W§B—2F'FÆÖ§¦Âfw’f—‚L:Ö¦¦Â¶–V|:—7¬:×FVBÖöFVÆÇBâ#¢²$öæÇ’–b–÷W"…TböÜ+2&–6R–æ6ÇVFW2—BÂ÷"–÷RFB—BF‡&÷Vv‚F†Rf—†VBÖ6†&vRf–VÆBâ"Â$çW"vVæâFV–â&V—2&òÜ+2F–RvV,;Æ‡"V–ç66†Æ–\9÷BöFW"GR6–R;Æ&W"F2fVÆBl;Ç"fW7FRvV,;Æ‡&VâW&|:Fç§Bâ%ÒÀ¢$Öœ:—'Bæ–æ72&\:—:×FWGBF&–fò#¢²%v‡’—2F†W&Ræò'V–ÇBÖ–âF&–fcò"Â%v'VÒv–'BW2¶V–æVâ†–çFW&ÆVwFVâF&–cò%ÒÀ¢$L:Ö¦²7¦öÆ|:ÇFL;6æ¼:–çB:—2fVÆ†7¦ì:Ì;6æ¼:–çBVÇL:—&†WFæV²:—2l:ÇF÷¦†Fæ²ÂW¬:—'B¢W7¦¼;g¢6¬:B·G\:Æ—2Vw—<:–|:&öFFÂ7¬:ÖöÂâ#¢²$6†&vW2f'’æB6â6†ævR'’&÷f–FW"æBW6W"Â6òF†R6Æ7VÆF÷"W6W2–÷W"7W'&VçBVæ—B&–6Râ"Â$vV,;Æ‡&VâVçFW'66†V–FVâ6–6‚¦Ræ6‚æ&–WFW"VæBçWG¦W"VæB¼;fææVâ6–6‚:FæFW&ââFW6†Æ"&V6†æWBF2FööÂÖ—BFV–æVÒ·GVVÆÆVâV–æ†V—G7&V—2â%ÒÀ¢#Æ—FW"L:–ç–ÆVrÜ+3ò#¢²$&RÃÆ—G&W2&VÆÇ’Ü+3ò"Â$VçG7&V6†VâãÆ—FW"FG<:F6†Æ–6‚Ü+3ò%ÒÀ¢$–vVââVw’¼;f&Ü:—FW"L:—&fövBÆ—FW&æV²fVÆVÂÖVrâ#¢²%–W2âöæR7V&–2ÖWG&RöbföÇVÖRWVÇ2ÃÆ—G&W2â"Â$¦âV–â·V&–¶ÖWFW"VçG7&–6‡BãÆ—FW&ââ%ÒÀ¢'&W§6’ÖVv÷7§F2#¢²%6†&VB†÷W6V†öÆB6÷7G2"Â$æV&Væ¶÷7FVæVgFV–ÇVær%ÒÂ'f–ÆÆç–föw–7§F2¶öÇG6Vr#¢²$VÆV7G&–6—G’6öç7V×F–öâ6÷7B"Â%7G&ö×fW&'&V6‡6¶÷7FVâ%ÒÂ'FW&fövBGfÇFò#¢²%föÇVÖR6öçfW'FW""Â%föÇVÖVçV×&V6†æW"%ÒÀ¢$¼;fÇG<:–v&V76Ì:—26¬:BVw—<:–|:'&Ââ¢·G\:Æ—27¦öÆ|:ÇFL;6’L:Ö§7¦,:2ÂÆL:Ö¢Â76F÷&æL:Ö¢:—2Vwœ:–"L:—FVÆV²VÇL:—&†WFæV²ÖöFVÆÆ&VâÖVvF÷GF·L;6Ââ#¢²$6÷7BW7F–ÖFRW6–ær–÷W"÷vâVæ—B&–6Râ7W'&VçB&÷f–FW"&FW2Â&6R6†&vW2Â6WvW"fVW2æB÷F†W"—FV×2Ö’F–ffW"g&öÒF†RfÇVW2–âF†RÖöFVÂâ"Â$¶÷7FVç66Œ:GG§VærÖ—BV–vVæVÒV–æ†V—G7&V—2â·GVVÆÆRæ&–WFW'F&–fRÂw'VæFvV,;Æ‡&VâÂ'v76W&vV,;Æ‡&VâVæBvV—FW&R÷7FVâ¼;fææVâföâFVâÖöFVÆÇvW'FVâ'vV–6†Vââ%Ğ¢Ò“°¢6öç7B6f–æw4vöÂÒö&¦V7Bæg&VW¦R‡°¢$ÖVwF¶,:×L:6’<:–Â¶Æ·VÌ:F÷"#¢²%6f–æw2vöÂ6Æ7VÆF÷""Â%7'¦–VÂÕ&V6†æW"%ÒÀ¢$ÖVwF¶,:×L:6’<:–Â#¢²%6f–æw2vöÂ"Â%7'¦–VÂ%ÒÀ¢$&V7<;ÆÆBÖVrÂŒ:ç’Œ;6æÆGB:—&†WLYVÂVw’ÖVwF¶,:×L:6’<:–Â–æGVÌ;2;g77¦VvvVÂÂ†f’&Vf—¦WL:—76VÂ:—2fVÇL:—FVÆW¦WGB:—fW2†÷¦ÖÖÂâ#¢²$W7F–ÖFR†÷rÖç’ÖöçF‡2—BÖ’F¶RFò&V6‚6f–æw2vöÂW6–ærâ–æ—F–ÂÖ÷VçBÂÖöçF†Ç’6öçG&–'WF–öç2æBâ77VÖVBæçVÂ&WGW&ââ"Â%66Œ:GG¦RÂv–Rf–VÆRÖöæFRW2FVW&â¶æâÂV–â7'¦–VÂÖ—B7F'F¶—FÂÂÖöæFÆ–6†VâV–ç¦†ÇVævVâVæBV–æW"ævVæöÖÖVæVâ¦‡&W7&VæF—FR§RW'&V–6†Vââ%ÒÀ¢$<:–Ì;g77¦Vr„gB’#¢²%F&vWBÖ÷VçB„…Tb’"Â%¦–VÆ&WG&r„…Tb’%ÒÂ$¦VÆVæÆVv’ÖVwF¶,:×L:2„gB’#¢²$7W'&VçB6f–æw2„…Tb’"Â$&—6†W&–vRW'7&æ—76R„…Tb’%ÒÀ¢$†f’&Vf—¦WL:—2„gB’#¢²$ÖöçF†Ç’6öçG&–'WF–öâ„…Tb’"Â$ÖöæFÆ–6†RV–ç¦†ÇVær„…Tb’%ÒÂ$fVÇL:—FVÆW¦WGB:—fW2†÷¦Ò‚R’#¢²$77VÖVBæçVÂ&WGW&â‚R’"Â$ævVæöÖÖVæR¦‡&W7&VæF—FR‚R’%ÒÀ¢$&V7<;ÆÇB–LY#¢²$W7F–ÖFVBF–ÖR"Â$vW66Œ:GG§FRFVW"%ÒÂ$&V7<;ÆÇB–LY¢#¢²$W7F–ÖFVBF–ÖS¢"Â$vW66Œ:GG§FRFVW#¢%ÒÀ¢$&V7<;ÆÇBVw–VæÆVr#¢²$W7F–ÖFVB&Ææ6R"Â$vW66Œ:GG§FW"¶öçF÷7FæB%ÒÂ$&V7<;ÆÇBVw–VæÆVs¢#¢²$W7F–ÖFVB&Ææ6S¢"Â$vW66Œ:GG§FW"¶öçF÷7FæC¢%ÒÀ¢%6¬:B&Vf—¦WL:—2#¢²%–÷W"6öçG&–'WF–öç2"Â$V–vVæRV–ç¦†ÇVævVâ%ÒÂ%6¬:B&Vf—¦WL:—3¢#¢²%–÷W"6öçG&–'WF–öç3¢"Â$V–vVæRV–ç¦†ÇVævVã¢%ÒÀ¢$&V7<;ÆÇB†÷¦×,:—7¢#¢²$W7F–ÖFVBw&÷wF‚"Â$vW66Œ:GG§FW"vW'G§Wv6‡2%ÒÂ$&V7<;ÆÇB†÷¦×,:—7£¢#¢²$W7F–ÖFVBw&÷wFƒ¢"Â$vW66Œ:GG§FW"vW'G§Wv6‡3¢%ÒÀ¢$Ö—&R¬;2ÖVwF¶,:×L:6’<:–Â¶Æ·VÌ:F÷#ò#¢²%v†B—2F†R6f–æw2vöÂ6Æ7VÆF÷"W6VgVÂf÷#ò"Â%völ;Ç"V–væWB6–6‚FW"7'¦–VÂÕ&V6†æW#ò%ÒÀ¢$¢W7¦¼;g¢§B&V7<;ÆÆ’ÖVrÂ†öw’F÷GB–æGVÌ;2ÖVwF¶,:×L:2Â&VæG7¦W&W2†f’&Vf—¦WL:—2:—2fVÇL:—FVÆW¦WGB†÷¦ÒÖVÆÆWGB¼;g,;ÆÆ&VÌ;ÆÂÖVæç–’–LY7¬;Æ·<:–vW2Vw’<:–Ì;g77¦VrVÌ:—,:—<:–†W¢â†7¦ì:Æ†L;2:–ÆL:VÂl:—7§F'FÌ:–²Âæw–ö&"l:<:&Ì:2Â;fæW,Yfw’†÷77¦&"L:l;¢:–ç¬;Æw–’<:–ÂFW'fW¬:—<:–†W¢â#¢²%F†RFööÂW7F–ÖFW2†÷rÆöær—BÖ’F¶RFò&V6‚F&vWBv—F‚7F'F–ær&Ææ6RÂ&VwVÆ"ÖöçF†Ç’6öçG&–'WF–öç2æBâ77VÖVB&WGW&ââ—B6â†VÇÆââVÖW&vVæ7’gVæBÂÖ¦÷"W&6†6RÂ†öÖRFW÷6—B÷"æ÷F†W"Æöær×FW&ÒvöÂâ"Â$F2FööÂ66Œ:GG§BÂv–RÆævRW2Ö—B7F'FwWF†&VâÂ&VvVÆÜ:L9ö–vVâÖöæFÆ–6†VâV–ç¦†ÇVævVâVæBævVæöÖÖVæW"&VæF—FR&—2§RV–æVÒ¦–VÆ&WG&rFVW'BâW2¶æâ&V’FW"ÆçVærV–æW2æ÷Fw&÷66†Vç2ÂV–æW2w,;l9öW&Vâ¶Vg2ÂV–æW2V–vVæ¶—FÆçFV–Ç2öFW"V–æW2Æævg&—7F–vVâf–æç§¦–VÇ2†VÆfVââ%ÒÀ¢$ÖöFVÆÂ†f’Ì:—:—6V¶&Vâ7¬:ÖöÂâ¢:—fW2†÷¦Ö,;6ÂVffV·L:×b†f’†÷¦Ö÷B¼:—W¢ÂVÌY7¬;g"¬;7l::×&¦¢F÷GB†f’†÷¦Ö÷BÂÖ¦BŒ;6æl:–|:–â†÷§¬:F¦†f’&Vf—¦WL:—7BâW¢Vw’Vw—7¦W,[<:×FWGBFW'fW¬:—6’ÖöFVÆÂÂæVÒ&VfV·FWL:—6’VÌY&V¦VÇ¬:—2â#¢²%F†RÖöFVÂ6Æ7VÆFW2ÖöçF‚'’ÖöçF‚â—B6öçfW'G2F†RæçVÂ&WGW&â–çFòâVffV7F—fRÖöçF†Ç’&FRÂÆ–W2F†BÖöçF‚w2w&÷wF‚ÂF†VâFG2F†R6öçG&–'WF–öâBÖöçF‚VæBâF†—2—26–×Æ–f–VBÆææ–ærÖöFVÂÂæ÷Bâ–çfW7FÖVçBf÷&V67Bâ"Â$F2ÖöFVÆÂ&V6†æWBÖöæG7vV—6RâW2væFVÇBF–R¦‡&W7&VæF—FR–âV–æVâVffV·F—fVâÖöæG7¦–ç2VÒÂ&W,;Æ6·6–6‡F–wB§Vì:F6‡7BFVâvW'G§Wv6‡2VæBFF–W'BFæ6‚F–RV–ç¦†ÇVærÒÖöæG6VæFRâF–W2—7BV–âfW&V–æf6‡FW2ÆçVæw6ÖöFVÆÂÂ¶V–æRæÆvW&övæ÷6Râ%ÒÀ¢$Öœ:—'B76²&V76Ì:—3ò#¢²%v‡’—2—BöæÇ’âW7F–ÖFSò"Â%v'VÒ—7BW2çW"V–æR66Œ:GG§Væsò%ÒÀ¢$fÌ;72†÷¦ÒæVÒVw–VæÆWFW2Â&Vf—¦WL:—6V²–LY¬:×L:—6Rl:ÇF÷¦†BÂ:—2¼;fÇG<:–vV²ÂL;6²fw’–æfÌ:6œ;2—2Ü;6F÷<:×F†F¬:²L:–ç–ÆVvW2W&VFÜ:–ç—Bâ¶Æ·VÌ:F÷"W¬:—'BÖVvF÷GB:ÆÆæL;2†÷¦ÖÖÂ¼:—7¬:×Bf÷&vL;6¼;fç—fWBâ#¢²$7GVÂ&WGW&ç2&Ræ÷B7FVG’Â6öçG&–'WF–öâF–Ö–ær6âf'’ÂæBfVW2ÂF†W2÷"–æfÆF–öâ6â6†ævRF†R÷WF6öÖRâF†R6Æ7VÆF÷"F†W&Vf÷&RÖöFVÇ266Væ&–òW6–ærF†R6öç7FçB&WGW&â–÷RVçFW"â"Â%FG<:F6†Æ–6†R&VæF—FVâfW&ÆVfVâæ–6‡BvÆV–6†Ü:L9ö–rÂV–ç¦†ÇVæw7¦V—GVæ·FR¼;fææVâf&––W&VâVæBvV,;Æ‡&VâÂ7FWVW&âöFW"–æfÆF–öâ&VV–æfÇW76VâF2W&vV&æ—2âFW"&V6†æW"W'7FVÆÇBFW6†Æ"V–â7¦Væ&–òÖ—BFW"¶öç7FçFVâV–ævVvV&VæVâ&VæF—FRâ%ÒÀ¢%:–ÆF#¢²$W†×ÆR"Â$&V—7–VÂ%ÒÀ¢#SgB–æGVÌ;2;g77¦VvvVÂÂ†f’gB&Vf—¦WL:—76VÂ:—2RRÖ÷2fVÇL:—FVÆW¦WGB:—fW2†÷¦ÖÖÂ"gBÖ÷2<:–ÂÖöFVÆÂ7¦W&–çBRâŒ;6æ&â:—&†WLYVÂâ&V7<;ÆÇBVw–VæÆVrV¶¶÷"¶"â"ÃsRÖ–ÆÆœ;2gBâ#¢²%v—F‚…TbSÃFò7F'BÂ…TbÃ6öçG&–'WFVBÖöçF†Ç’æBâ77VÖVBRRæçVÂ&WGW&âÂF†RÖöFVÂ&V6†W2…Tb"ÃÃF&vWB–âÖöçF‚RâF†RW7F–ÖFVB&Ææ6R—2&÷WB…Tb"ãsRÖ–ÆÆ–öââ"Â$Ö—BSã…Tb7F'F¶—FÂÂÖöæFÆ–6†VâV–ç¦†ÇVævVâföâã…TbVæBævVæöÖÖVæW"¦‡&W7&VæF—FRföâRRv—&BF2¦–VÂföâ"ãã…TbÆWBÖöFVÆÂ–ÒRâÖöæBW'&V–6‡BâFW"vW66Œ:GG§FR¶öçF÷7FæB&WG,:FwBFæâWGv"ÃsRÖ–ÆÆ–öæVâ…Tbâ%ÒÀ¢$†öw–â†7¦ì:ÆBFW'fW¬:—6†W£ò#¢²$†÷r6†÷VÆB’W6R—Bf÷"Æææ–æsò"Â%v–RÌ:G77B6–6‚FW"&V6†æW"l;Ç"F–RÆçVærçWG¦Vãò%ÒÀ¢,8—&FVÖW2L;f&"f÷&vL;6¼;fç—fWB¶—,;6,:Ææ“¢RÖ÷2†÷¦Ö÷B¶öç¦W'fL:×bÆ¼:–çBÂÖ¦BÜ:—'<:–¶VÇFV&":—2÷F–Ö—7L:&"fVÇL:—FVÆW¬:—7Bâ8Öw’¦ö&&âÌ:F†L;2ÂÖVæç–—B7¬:Ü:×BÖv&VæG7¦W&W2&Vf—¦WL:—2Â:—2ÖVæç–—BfVÇL:—FVÆW¦WGB†÷¦Òâ#¢²%G'’6WfW&Â66Væ&–÷3¢7F'Bv—F‚6öç6W'fF—fRR&WGW&âÂF†VâFW7BÖ÷&RÖöFW&FRæB÷F–Ö—7F–277V×F–öç2âF†—2†VÇ26†÷r†÷r×V6‚6öÖW2g&öÒ&VwVÆ"6öçG&–'WF–öç2æB†÷r×V6‚g&öÒ77VÖVBw&÷wF‚â"Â%FW7FRÖV‡&W&R7¦Væ&–Vã¢§Vì:F6‡7BV–æRf÷'6–6‡F–vR&VæF—FVææ†ÖRföâRÂFæ6‚ÖöFW&FW&RVæB÷F–Ö—7F—66†W&RvW'FRâ6òv—&BFWWFÆ–6†W"ÂvVÆ6†VâçFV–Â&VvVÆÜ:L9ö–vRV–ç¦†ÇVævVâVæBvVÆ6†VâF–RævVæöÖÖVæR&VæF—FR†&Vââ%ÒÀ¢$w–¶÷&’¼:—&L:—6V²#¢²$g&WVVçFÇ’6¶VBVW7F–öç2"Â$Œ:GVf–vRg&vVâ%ÒÀ¢$v&çL:ÇB¢VÌ:—,:—6’–LYò#¢²$—2F†RF–ÖRFò&V6‚F†RvöÂwV&çFVVCò"Â$—7BF–RFVW"&—2§VÒ¦–VÂv&çF–W'Cò%ÒÀ¢$æVÒâ†÷¦Ò:—2&Vf—¦WL:—6’fVw–VÆVÒl:ÇF÷¦†BÂW¬:—'B¢W&VFÜ:–ç’76²FW'fW¬:—6’&V76Ì:—2â#¢²$æòâ&WGW&ç2æB6öçG&–'WF–öâ†&—G26â6†ævRÂ6òF†—2—2öæÇ’Æææ–ærW7F–ÖFRâ"Â$æV–ââ&VæF—FVâVæBV–ç¦†ÇVæw7fW&†ÇFVâ¼;fææVâ6–6‚:FæFW&ã²F2W&vV&æ—2—7BçW"V–æRÆçVæw766Œ:GG§Værâ%ÒÀ¢$Ö’L;g'L:–æ–²R†÷¦Öì:Ãò#¢²%v†B†Vç2v—F‚R&WGW&ãò"Â%v276–W'B&V’R&VæF—FSò%ÒÀ¢$<:–Â¶—¬:,;6Ær¦VÆVæÆVv’ÖVwF¶,:×L:6,;6Â:—2†f’&Vf—¦WL:—6V¶,YÂ:—;ÆÂfVÂâ#¢²%F†RF&vWB—2&V6†VBW6–æröæÇ’7W'&VçB6f–æw2æBÖöçF†Ç’6öçG&–'WF–öç2â"Â$F2¦–VÂv—&BW766†Æ–\9öÆ–6‚W2FVâ&—6†W&–vVâW'7&æ—76VâVæBÖöæFÆ–6†VâV–ç¦†ÇVævVâVfvV&WBâ%ÒÀ¢$¢–æfÌ:6œ;7B&VÆW7¬:ÖöÆ¦ò#¢²$FöW2—B66÷VçBf÷"–æfÆF–öãò"Â%v—&BF–R–æfÆF–öâ&W,;Æ6·6–6‡F–wCò%ÒÀ¢$æVÒâ<:–Ì;g77¦VræöÖ–ì:Æ—2f÷&–çL;g77¦Vs²&\:Ì:—'L:–¶†W¢¼;ÆÌ;fâ–æfÌ:6œ;727¬:Ü:×L:7B:—&FVÖW2†7¦ì:Ææ’â#¢²$æòâF†RF&vWB—2æöÖ–æÂ…TbÖ÷VçC²W6R6W&FR–æfÆF–öâ6Æ7VÆF–öâFòW7F–ÖFRW&6†6–ær÷vW"â"Â$æV–ââFW"¦–VÆ&WG&r—7BV–âæöÖ–æÆW"…TbÔ&WG&râl;Ç"FVâ&VÆVâvW'BV×f–V†ÇB6–6‚V–æR6W&FR–æfÆF–öç6&W&V6†çVærâ%ÒÀ¢&¶ÖF÷2¶ÖB#¢²$6ö×÷VæB–çFW&W7B"Â%¦–ç6W7¦–ç2%ÒÂ&Ö–ÆÆ–öÖ÷2#¢²$Ö–ÆÆ–öæ—&R"Â$Ö–ÆÆ–öì:G"%ÒÂ&†f’¶öÇG6VwfWFW2#¢²$ÖöçF†Ç’'VFvWB"Â$ÖöæG6'VFvWB%ÒÀ¢$Vw—7¦W,[<:×FWGBÂ:ÆÆæL;2†÷¦Ü;¢ÖVwF¶,:×L:6’ÖöFVÆÂâæVÒF'FÆÖ¢&VfV·FWL:—6’¼;fÇG<:–vWBÂL;7BÂ–æfÌ:6œ;7Bfw’†÷¦Ö–ævF÷¬:7BÂ:—2æVÒÖ–ìY<;ÆÂ&VfV·FWL:—6’Fì:76æ²â#¢²$6–×Æ–f–VB6f–æw2ÖöFVÂv—F‚6öç7FçB&WGW&ââ—BW†6ÇVFW2–çfW7FÖVçBfVW2ÂF†W2Â–æfÆF–öâæB&WGW&âföÆF–Æ—G’ÂæB—2æ÷B–çfW7FÖVçBGf–6Râ"Â$V–âfW&V–æf6‡FW27&ÖöFVÆÂÖ—B¶öç7FçFW"&VæF—FRâvV,;Æ‡&VâÂ7FWVW&âÂ–æfÆF–öâVæB&VæF—FW66‡væ·VævVâ6–æBæ–6‡B&W,;Æ6·6–6‡F–wC²W2†æFVÇB6–6‚æ–6‡BVÒæÆvV&W&GVærâ%Ğ¢Ò“°¢6öç7BVÖW&vVæ7•&W6W'fRÒö&¦V7Bæg&VW¦R‡°¢%l:—7§F'FÌ:–²¶Æ·VÌ:F÷"#¢²$VÖW&vVæ7’gVæB6Æ7VÆF÷""Â$æ÷Fw&÷66†VâÕ&V6†æW"%ÒÂ%l:—7§F'FÌ:–²#¢²$VÖW&vVæ7’gVæB"Â$æ÷Fw&÷66†Vâ%ÒÀ¢%l:—7§F'FÌ:–²<:–Ì;g77¦VrÂ¦VÆVæÆVv’fVFW¦WBÂ†œ:ç—¬;2;g77¦Vr:—2ÖVwF¶,:×L:6’–LY&V76Ì:—6R†f’Æ¶–L:6ö¶,;6Ââ#¢²$W7F–ÖFRâVÖW&vVæ7’gVæBF&vWBÂ7W'&VçB6÷fW&vRÂ6†÷'FfÆÂæB6f–æw2F–ÖRg&öÒW76VçF–ÂÖöçF†Ç’W‡Vç6W2â"Â%66Œ:GG¦Ræ†æBÖöæFÆ–6†W"w'VæFW6v&VâFVâæ÷Fw&÷66†VâÕ¦–VÆ&WG&rÂF–R·GVVÆÆRFV6·VærÂF–RÌ;Æ6¶RVæBF–Rç7'¦V—Bâ%ÒÀ¢%7¬;Æ·<:–vW2†f’Æ¶–L:2„gB’#¢²$W76VçF–ÂÖöçF†Ç’W‡Vç6W2„…Tb’"Â$ÖöæFÆ–6†Rw'VæFW6v&Vâ„…Tb’%ÒÂ$<:–Ç¦÷GBF'FÌ:–²†Œ;6æ’#¢²%F&vWB&W6W'fR†ÖöçF‡2’"Â$ævW7G&V'FW"VffW"„ÖöæFR’%ÒÀ¢$¦VÆVæÆVv’l:—7§F'FÌ:–²„gB’#¢²$7W'&VçBVÖW&vVæ7’gVæB„…Tb’"Â$·GVVÆÆW"æ÷Fw&÷66†Vâ„…Tb’%ÒÂ$†f’l:–Ç&WFV†WLY;g77¦Vr„gB’#¢²$Ö÷VçBf–Æ&ÆRFò6fRÖöçF†Ç’„…Tb’"Â$ÖöæFÆ–6‚Ü;fvÆ–6†W"7&&WG&r„…Tb’%ÒÀ¢$<:–Ì;g77¦Vr#¢²%F&vWBÖ÷VçB"Â%¦–VÆ&WG&r%ÒÂ$<:–Ì;g77¦Vs¢#¢²%F&vWBÖ÷VçC¢"Â%¦–VÆ&WG&s¢%ÒÀ¢$¦VÆVæÆVv’fVFW¦WB#¢²$7W'&VçB6÷fW&vR"Â$·GVVÆÆRFV6·Vær%ÒÂ$¦VÆVæÆVv’fVFW¦WC¢#¢²$7W'&VçB6÷fW&vS¢"Â$·GVVÆÆRFV6·Væs¢%ÒÀ¢$†œ:ç—¬;2;g77¦Vr#¢²$Ö÷VçB7F–ÆÂæVVFVB"Â$fV†ÆVæFW"&WG&r%ÒÂ$†œ:ç—¬;2;g77¦Vs¢#¢²$Ö÷VçB7F–ÆÂæVVFVC¢"Â$fV†ÆVæFW"&WG&s¢%ÒÀ¢$&V7<;ÆÇB–LY<:–Æ†÷¢#¢²$W7F–ÖFVBF–ÖRFòF&vWB"Â$vW66Œ:GG§FR¦V—B&—2§VÒ¦–VÂ%ÒÂ$&V7<;ÆÇB–LY<:–Æ†÷£¢#¢²$W7F–ÖFVBF–ÖRFòF&vWC¢"Â$vW66Œ:GG§FR¦V—B&—2§VÒ¦–VÃ¢%ÒÀ¢$ÖVvF÷GB†f’ÖVwF¶,:×L:76ÂæVÒ7¬:ÖöÆ†L;2#¢²$6ææ÷B&RW7F–ÖFVBv—F‚F†RÖöçF†Ç’6f–æw2VçFW&VB"Â$Ö—BFVÒV–ævVvV&VæVâÖöæFÆ–6†Vâ7&&WG&ræ–6‡B&W&V6†Væ&"%ÒÀ¢$Ö—B×WFBl:—7§F'FÌ:–²¶Æ·VÌ:F÷#ò#¢²%v†BFöW2F†RVÖW&vVæ7’gVæB6Æ7VÆF÷"6†÷sò"Â%v2¦V–wBFW"æ÷Fw&÷66†VâÕ&V6†æW#ò%ÒÀ¢$<:–Ì;g77¦Vr6¬:BÂ7¬;Æ·<:–vW2†f’Æ¶–L:6öB:—2¢:ÇFÆBl:Æ7§F÷GBŒ;6æ7¬:Ò7¦÷'¦Fâ¢Æ¶–L:6&¦VÆÆV×¬YVâ¦ö¶BL:—FVÆV¶WB:—&FVÖW2&VÆW7¬:Ü:×Fæ’ÂÖVÇ–V¶WB¬;gfVFVÆVÖ¶–W<:—2W6WL:–â—2f—¦WFæ’¶VÆÆVæS¢Æ¶†L:2Â:–ÆVÆÖ—7¦W"Â¼;g¦ÆV¶VL:—2Â&—§F÷<:×L:6ö²:—2¼;gFVÆW¬YL;g&ÆW7§L:—6V²â#¢²%F†RF&vWB—2–÷W"W76VçF–ÂÖöçF†Ç’W‡Vç6W2×VÇF—Æ–VB'’F†RçVÖ&W"öbÖöçF‡2–÷R6†ö÷6Râ–æ6ÇVFR6÷7G2–÷Rv÷VÆB7F–ÆÂæVVBFò’–b–æ6öÖR7F÷VBÂ7V6‚2†÷W6–ærÂfööBÂG&ç7÷'BÂ–ç7W&æ6RæB&WV—&VBFV'B–ÖVçG2â"Â$FW"¦–VÆ&WG&rW&v–'B6–6‚W2FV–æVâÖöæFÆ–6†Vâw'VæFW6v&Vâ×VÇF—Æ—¦–W'BÖ—BFW"vW|:F†ÇFVâÖöæG7¦†Ââ&W,;Æ6·6–6‡F–vR¶÷7FVâÂF–RV6‚&V’V–æ¶öÖÖVç6W6fÆÂvV—FW&ÆVfVâÂWGvvö†æVâÂÆV&Vç6Ö—GFVÂÂfW&¶V‡"ÂfW'6–6†W'VævVâVæBfW'fÆ–6‡FVæFR·&VF—G&FVââ%ÒÀ¢$¶Æ·VÌ:F÷"ÖVv×WFF¦Â†öw’¦VÆVæÆVv’F'FÌ:–²Œ:ç’–Ç–VâŒ;6æ÷BfVFW¢ÂÖVæç–’†œ:ç—¦–²<:–Æ†÷¢Â:—2l:ÇF÷¦FÆâ†f’ÖVwF¶,:×L:76Âæw–¬:,;6ÂŒ:ç’Œ;6æÆGB:—&†WLYVÂâ#¢²%F†R6Æ7VÆF÷"6†÷w2†÷rÖç’7V6‚ÖöçF‡2–÷W"7W'&VçB&W6W'fR6÷fW'2Â†÷r×V6‚&VÖ–ç2Fò&V6‚F†RF&vWBæB&÷Vv†Ç’†÷rÆöær—BÖ’F¶RBF†R6ÖRÖöçF†Ç’6f–æw2&FRâ"Â$FW"&V6†æW"¦V–wBÂv–Rf–VÆR6öÆ6†W"ÖöæFRFV–â·GVVÆÆW"VffW"&FV6·BÂv–Rf–VÂ&—2§VÒ¦–VÂfV†ÇBVæBv–RÆævRW2&V’vÆV–6†&ÆV–&VæFW"ÖöæFÆ–6†W"7'&FRVævVl:F‡"FVW'Bâ%ÒÀ¢#3SgBÆ¶–L:2:—2bŒ;6æ÷2<:–ÂW6WL:–â"ÃÖ–ÆÆœ;2gB<:–Ì;g77¦VrâSgBÖVvÌ:—lYF'FÌ:–²ÖVÆÆWGBÃbÖ–ÆÆœ;2gB†œ:ç—¦–²ÂÖVÇ’†f’gBl:–Ç&WL:—FVÆÆVÂbŒ;6æÆGBwœ[Æ†WB;g77¦Râ#¢²%v—F‚…Tb3SÃ–âW76VçF–ÂW‡Vç6W2æB6—‚ÖÖöçF‚F&vWBÂF†RvöÂ—2…Tb"ãÖ–ÆÆ–öââ–b–÷RÇ&VG’†fR…TbSÃÂF†R…TbãbÖ–ÆÆ–öâ6†÷'FfÆÂ6÷VÆB&R6fVB–âbÖöçF‡2B…TbÃW"ÖöçF‚â"Â$&V’w'VæFW6v&Vâföâ3Sã…TbVæBV–æVÒ¦–VÂföâ6V6‡2ÖöæFVâ&WG,:FwBFW"¦–VÆ&WG&r"ÃÖ–ÆÆ–öæVâ…Tbâ&V’Sã…Tb,;Æ6¶ÆvRfV†ÆVâÃbÖ–ÆÆ–öæVâ…TbÂF–R6–6‚Ö—BÖöæFÆ–6‚ã…Tb–âbÖöæFVâç7&VâÆ–\9öVââ%ÒÀ¢$ÖV¶¶÷&F'FÌ:–²¢–F\:Æ—3ò#¢²$†÷rÆ&vR6†÷VÆBF†R&W6W'fR&Sò"Â%v–Rw&ü9ò6öÆÇFRFW"æ÷Fw&÷66†Vâ6V–ãò%ÒÀ¢$æ–æ72Ö–æFVæ¶’7¬:Ü:&Vw–WFÆVâ†VÇ–W2Œ;6æ7¬:Òâ7F&–ÂÂL;f&"Ì:&öâ:ÆÌ;2Œ:§F'L:6ì:Â:—2&—¦öç—FÆæ&"¬;gfVFVÆVÖì:–ÂVÇL:—,Y&—§Föç<:v’7¦–çBÆV†WB–æFö¶öÇBâ¶Æ·VÌ:F÷"W¬:—'BæVÒ:×"VÌY<:–ÇBÂ†æVÒ¢:ÇFÆBl:Æ7§F÷GBŒ;6æ7¬:ÖÖÂ7¬:ÖöÂâ#¢²%F†W&R—2æò6–ævÆR–FVÂçVÖ&W"öbÖöçF‡2f÷"WfW'–öæRâ†÷W6V†öÆBv—F‚7F&ÆRÂF—fW'6–f–VB–æ6öÖRÖ’æVVBF–ffW&VçB6fWG’Ö&v–âg&öÒöæRv—F‚ÆW72&VF–7F&ÆRV&æ–æw2âF†R6Æ7VÆF÷"W6W2F†RF&vWB–÷R6†ö÷6Râ"Â$W2v–'B¶V–æRl;Ç"ÆÆR76VæFRÖöæG7¦†ÂâV–â†W6†ÇBÖ—B7F&–ÆVÒV–æ¶öÖÖVâ¶æâV–âæFW&W26–6†W&†V—G6æ—fVR&Vì;gF–vVâÇ2V–æW"Ö—BVç6–6†W&VÒV–æ¶öÖÖVââFW"&V6†æW"fW'vVæFWBFW6†Æ"FVâföâF—"vW|:F†ÇFVâ¦–VÇvW'Bâ%ÒÀ¢$FVÆ¦W2†f’¼;fÇL:—7B:×&¦Ò&Sò#¢²%6†÷VÆB’VçFW"ÆÂÖöçF†Ç’7VæF–æsò"Â%6öÆÂ–6‚ÆÆRÖöæFÆ–6†VâW6v&VâV–ævV&Vãò%ÒÀ¢$VÇ<Y6÷&&â¦ö¶B¶–L:6ö¶BÂÖVÇ–V¶WBVw’l:&FÆâ¬;gfVFVÆVÖ¶–W<:—2–FV¬:–â—2fVæâ¶VÆÆVæRF'FæöBâ#¢²$fö7W2öâ6÷7G2–÷Rv÷VÆB7F–ÆÂæVVBFò6÷fW"GW&–ærâVæW‡V7FVBÆ÷72öb–æ6öÖRâ"Â$v–"f÷"ÆÆVÒW6v&VââÂF–RGRV6‚&V’V–æVÒVæW'v'FWFVâV–æ¶öÖÖVç6W6fÆÂvV—FW"G&vVâÜ;Ç77FW7Bâ%ÒÀ¢%7¬:ÖöÂ†÷¦ÖÖÃò#¢²$FöW2—B–æ6ÇVFR–çfW7FÖVçB&WGW&ç3ò"Â$&W,;Æ6·6–6‡F–wBFW"&V6†æW"&VæF—FSò%ÒÀ¢$æVÒâl:—7§F'FÌ:–²<:–Æ¬:BVw—7¦W,[Â†÷¦Òì:–Æ¼;ÆÆ’&—§Föç<:v’¶W&WF¼:–çB¶W¦VÆ’â#¢²$æòâ—BG&VG2F†RVÖW&vVæ7’gVæB26–×ÆR6fWG’'VffW"v—F†÷WB–çfW7FÖVçB&WGW&ç2â"Â$æV–ââFW"æ÷Fw&÷66†Vâv—&BÇ2V–æf6†W"6–6†W&†V—G7VffW"ö†æR&VæF—FR&V†æFVÇBâ%ÒÀ¢$†f’ÖVwF¶,:×L:2çVÆÆÆV†WCò#¢²$6âÖöçF†Ç’6f–æw2&R¦W&óò"Â$¶æâF–RÖöæFÆ–6†R7'&FRçVÆÂ6V–ãò%ÒÀ¢$–vVââ–Ç–Væ¶÷"†œ:ç—¬;2;g77¦VvWB¶—7¬:ÖöÆ¦ÂFRæVÒBVÌ:—,:—6’Œ;6æ7¬:Ö÷BÂ†<:–ÂÜ:–ræ–æ72ÖVrâ#¢²%–W2â—Bv–ÆÂ7F–ÆÂ6Æ7VÆFRF†R6†÷'FfÆÂÂ'WB—B6ææ÷BW7F–ÖFR6ö×ÆWF–öâF–ÖR–bF†RF&vWB†2æ÷B–WB&VVâ&V6†VBâ"Â$¦âF–RfV†ÆVæFR7VÖÖRv—&B&W&V6†æWBâV–æRç7'¦V—B¶æâ&W"æ–6‡BvW66Œ:GG§BvW&FVâÂ6öÆævRF2¦–VÂæö6‚æ–6‡BW'&V–6‡B—7Bâ%ÒÀ¢&†f’¶öÇG6VwfWFW2#¢²$ÖöçF†Ç’'VFvWB"Â$ÖöæG6'VFvWB%ÒÂ&ÖVwF¶&—F6’6VÂ#¢²%6f–æw2vöÂ"Â%7'¦–VÂ%ÒÂ&¶ÖF÷2¶ÖB#¢²$6ö×÷VæB–çFW&W7B"Â%¦–ç6W7¦–ç2%ÒÀ¢%FW'fW¬:—6’6V|:–FW7¦¼;g¢ÂæVÒ7¦VÜ:–Ç—&R7¦&÷GB:–ç¬;Æw–’Fì:72âÖVvfVÆVÌYF'FÌ:–²Ü:—&WFRŒ:§F'L:2¶ö6¼:¦F—L;6Â:—2:–ç¬;Æw–’†VÇ—¦WL:—LYÂl;Ævrâ#¢²$Æææ–ær–BÂæ÷BW'6öæÆ—6VBf–ææ6–ÂGf–6RâF†R&–v‡B&W6W'fRFWVæG2öâ†÷W6V†öÆB&—6·2æBf–ææ6–Â6—&7V×7Fæ6W2â"Â$V–æRÆçVæw6†–ÆfRÂ¶V–æRW'<;fæÆ–6†Rf–æç¦&W&GVærâF–R76VæFR,;Æ6¶ÆvRŒ:FæwBföâFVâ&—6–¶VâVæBFW"f–æç¦–VÆÆVâÆvRFW2†W6†ÇG2"â%Ğ¢Ò“°¢6öç7BF–7F–öæ&–W2Òö&¦V7Bæg&VW¦R‡°¢&"Ö¶VGfW¦ÖVç’Ö¶Æ·VÆF÷"#¢F—66÷VçBÀ¢&Vw—6Vv"Ö¶Æ·VÆF÷"#¢Væ—BÀ¢&FÆrÖ¶Æ·VÆF÷"#¢fW&vRÀ¢&&ç’Ö¶Æ·VÆF÷"#¢ö&¦V7Bæg&VW¦R‡°¢$,:ç’¶Æ·VÌ:F÷"Â,:—7¢ÂV|:—7¢:—27¬:¦Ì:–²#¢²%&F–ò6Æ7VÆF÷"Â'BÂv†öÆRæBW&6VçFvR"Â%fW&Œ:FÇFæ—7&V6†æW"ÂFV–ÂÂvç¦W2VæB&÷¦VçG6G¢%ÒÀ¢$,:ç’¶Æ·VÌ:F÷"Vw’,:—7¢:—2¢V|:—7¢¶76öÆL:æ²ÖVv†L:&÷¬:<:†÷¢â7¬:Ü:×G27¬:¦Ì:–¶÷2,:ç—B¼:—BÖVvF÷GB:—'L:–¶,YÂâ#¢²$f–æBv†BW&6VçFvR'B&W&W6VçG2öbF†Rv†öÆRâVçFW"&÷F‚fÇVW2Fò6Æ7VÆFRF†V—"&F–ò2W&6VçFvRâ"Â$&W&V6†æRÂv–Rf–VÂ&÷¦VçBV–âFV–ÂföÒvç¦VâW6Ö6‡Bâv–"F§R&V–FRvW'FRV–ââ%ÒÀ¢Ò’À¢'7¦¦ÆV¶÷2×fÇF÷¦2Ö¶Æ·VÆF÷"#¢ö&¦V7Bæg&VW¦R‡°¢%7¬:¦Ì:–¶÷2l:ÇF÷¬:2¶Æ·VÌ:F÷"Âì;gfV¶VL:—2:—27<;f¶¶Vì:—2#¢²%W&6VçFvR6†ævR6Æ7VÆF÷"Â–æ7&V6RæBFV7&V6R"Â%&V6†æW"l;Ç"&÷¦VçGVÆRfW,:FæFW'VærÂç7F–VrVæB,;Æ6¶vær%ÒÀ¢%7¬:¦Ì:–¶÷2l:ÇF÷¬:2¶Æ·VÌ:F÷"ì;gfV¶VL:—2:—27<;f¶¶Vì:—2¶—7¬:Ü:×L:<:†÷¢â†6öæÌ:×G2;g77¦R,:–v’:—2;¦¢:—'L:–¶WBÂÌ:6B¼;ÆÌ;fæ'<:–vWB:—2l:ÇF÷¬:2—,:çœ:Bâ#¢²$6ö×&Râ÷&–v–æÂæBæWrfÇVRFò6VRF†RF–ffW&Væ6RÂF†RW&6VçFvR6†ævRæBv†WF†W"F†RfÇVR–æ7&V6VB÷"FV7&V6VBâ"Â%fW&vÆV–6†RW6væw2ÒVæBVæGvW'Bâ6–V‚F–RF–ffW&Vç¢VæB&W&V6†æRÂVÒv–Rf–VÂ&÷¦VçBFW"vW'BvW7F–VvVâöFW"vW7Væ¶Vâ—7Bâ%ÒÀ¢%7¬:ÖöÆB¶’ÂŒ:ç’7¬:¦Ì:–¶¶ÂìYGBfw’7<;f¶¶VçBVw’:—'L:–²â#¢²$6Æ7VÆFR'’v†BW&6VçFvRfÇVR–æ7&V6VB÷"FV7&V6VBâ"Â$&W&V6†æRÂVÒv–Rf–VÂ&÷¦VçBV–âvW'BvW7F–VvVâöFW"vW7Væ¶Vâ—7Bâ%ÒÀ¢%7¬:ÖöÆB¶’¼:—B:—'L:–²¼;g¬;gGF’ì;gfV¶VL:—7Bfw’7<;f¶¶Vì:—7B7¬:¦Ì:–¶&ââ#¢²$6Æ7VÆFRF†RW&6VçFvR–æ7&V6R÷"FV7&V6R&WGvVVâGvòfÇVW2â"Â$&W&V6†æRFVâ&÷¦VçGVÆVâç7F–VröFW",;Æ6¶vær§v—66†Vâ§vV’vW'FVââ%ÒÀ¢Ò’À¢&&÷'&fÆòÖ¶Æ·VÆF÷"#¢ö&¦V7Bæg&VW¦R‡°¢$&÷'&fÌ;2¶Æ·VÌ:F÷"Â7¬:ÖÆ:—2fV¦Væ¼:–çF’;g77¦Vr#¢²%F—6Æ7VÆF÷"Â&–ÆÂF÷FÂæBW"ÕW'6öâÖ÷VçB"Â%G&–æ¶vVÆG&V6†æW"Â&V6†çVærVæB&WG&r&òW'6öâ%ÒÀ¢$&÷'&fÌ;2¶Æ·VÌ:F÷":—GFW&Ö’7¬:ÖÌ:†÷¢âl:Æ77¢7¬:¦Ì:–¶÷BÂFBÖVrÌ:—G7¬:Ö÷BÂ:—27¬:ÖöÆB¶’FVÆ¦W2:—2fV¦Væ¼:–çBf—¦WFVæLY;g77¦VvWBâ#¢²%F—6Æ7VÆF÷"f÷"&W7FW&çB&–ÆÇ2â6†ö÷6RW&6VçFvRÂVçFW"V6‚W'6öâw27VæF–ærÂæB6Æ7VÆFRF†RF÷FÂæBÖ÷VçB–&ÆRW"W'6öââ"Â%G&–æ¶vVÆG&V6†æW"l;Ç"&W7FW&çG&V6†çVævVââ|:F†ÆRV–æVâ&÷¦VçG6G¢Âv–"FVâfW'¦V‡"&òW'6öâV–âVæB&W&V6†æRFVâvW6×F&WG&r6÷v–RFVâ¦†Æ&WG&r&òW'6öââ%ÒÀ¢Ò’À¢&'&W2Ö¶Æ·VÆF÷"#¢Ö&v–âÀ¢&†7¦öæ·VÆ72Ö¶Æ·VÆF÷"#¢Ö&·WÀ¢&fVFW¦WF’×öçBÖ¶Æ·VÆF÷"#¢'&V´WfVâÀ¢&FGVÒÖ†÷§¦F2Ö¶—föæ2Ö¶Æ·VÆF÷"#¢FFTFBÀ¢&VÆWF¶÷"Ö¶Æ·VÆF÷"#¢vRÀ¢&FGVÒÖ·VÆöæ'6VrÖ¶Æ·VÆF÷"#¢FFTF–ffW&Væ6RÀ¢&×Væ¶–FòÖ¶Æ·VÆF÷"#¢v÷&µF–ÖRÀ¢&×Væ¶æÖ¶Æ·VÆF÷"#¢v÷&¶F—2À¢'GVÆ÷&Ö¶Æ·VÆF÷"#¢÷fW'F–ÖRÀ¢&÷&&W"Ö¶Æ·VÆF÷"#¢†÷W&Ç•vvRÀ¢'&W§6’ÖÖVv÷7§F2Ö¶Æ·VÆF÷"#¢WF–Æ—G•7Æ—BÀ¢'&V6WBÖFrÖ¶Æ·VÆF÷"#¢&V6—RÀ¢'f–ÆÆç–föw–7§F2Ö¶öÇG6VrÖ¶Æ·VÆF÷"#¢VÆV7G&–6—G”6÷7BÀ¢'f—¦föw–7§F2Ö¶öÇG6VrÖ¶Æ·VÆF÷"#¢vFW$6÷7BÀ¢&ÖVwF¶&—F6’Ö6VÂÖ¶Æ·VÆF÷"#¢6f–æw4vöÂÀ¢'fW7§F'FÆV²Ö¶Æ·VÆF÷"#¢VÖW&vVæ7•&W6W'fP¢Ò“°¢6öç7BvW2Òö&¦V7Bæg&VW¦R„ö&¦V7Bæ¶W—2†F–7F–öæ&–W2’“°¢6öç7B7W÷'FVBÒö&¦V7Bæg&VW¦R…²&‡R"Â&Vâ"Â&FR%Ò“°¢6öç7BÖöçF‡2Òö&¦V7Bæg&VW¦R‡°¢&¦ç\:"#¢Â&fV''\:"#¢Â&Ü:&6—W2#¢"Â,:&–Æ—2#¢2Â&Ü:§W2#¢BÂ&¬;¦æ—W2#¢RÀ¢&¬;¦Æ—W2#¢bÂ&VwW7§GW2#¢rÂ'7¦WFVÖ&W"#¢‚Â&ö·L;6&W"#¢’Â&æ÷fVÖ&W"#¢Â&FV6VÖ&W"#¢¢Ò“°¢6öç7BvVV¶F—2Òö&¦V7Bæg&VW¦R…²&Œ:—FlY"Â&¶VFB"Â'7¦W&F"Â&7<;ÇL;g'L;f²"Â':–çFV²"Â'7¦öÖ&B"Â'f<:&æ%Ò“°¢gVæ7F–öâÆö6Æ—¦VDFFR‡–V"ÂÖöçF‚ÂF’ÂÆærÂ÷F–öç2’°¢6öç7BFFRÒæWrFFR„FFRåUD2‡–V"ÂÖöçF‚ÂF’’“°¢&WGW&âæWr–çFÂäFFUF–ÖTf÷&ÖB†ÆærÓÓÒ&Vâ"ò&VâÔt""¢&FRÔDR"Â²F–ÖU¦öæS¢%UD2"Âââæ÷F–öç2Ò’æf÷&ÖB†FFR“°¢Ğ¢gVæ7F–öâVæ—Ev÷&B†Ö÷VçBÂÆærÂVæ—B’°¢6öç7B6–æwVÆ"ÒæWr–çFÂåÇW&Å'VÆW2†Æær’ç6VÆV7B„çVÖ&W"†Ö÷VçBç&WÆ6R‚õµÇ2ÂåÒöwRÂ""’’’ÓÓÒ&öæR#°¢6öç7Bv÷&G2Ò°¢Vã¢²F“¢²&F’"Â&F—2%ÒÂvVV³¢²'vVV²"Â'vVV·2%ÒÂÖöçFƒ¢²&ÖöçF‚"Â&ÖöçF‡2%ÒÂ–V#¢²'–V""Â'–V'2%ÒÂ†÷W#¢²&†÷W""Â&†÷W'2%ÒÂÖ–çWFS¢²&Ö–çWFR"Â&Ö–çWFW2%ÒÒÀ¢FS¢²F“¢²%Fr"Â%FvR%ÒÂvVV³¢²%vö6†R"Â%vö6†Vâ%ÒÂÖöçFƒ¢²$ÖöæB"Â$ÖöæFR%ÒÂ–V#¢²$¦‡""Â$¦‡&R%ÒÂ†÷W#¢²%7GVæFR"Â%7GVæFVâ%ÒÂÖ–çWFS¢²$Ö–çWFR"Â$Ö–çWFVâ%ÒĞ¢Ó°¢&WGW&âv÷&G5¶ÆæuÕ·Væ—EÕ·6–æwVÆ"ò¢Ó°¢Ğ¢gVæ7F–öâG&ç6ÆFTFFUfÇVR‡fÇVRÂÆær’°¢6öç7BÆöætFFRÒõâ…ÆG³GÒ•ÂåÇ2¢…µÇ´ÇÕÒ²•Ç2²…ÆG³Ã'Ò•ÂãòB÷RæW†V2‡fÇVR“°¢–b†ÆöætFFRbbö&¦V7Bç&÷F÷G—Ræ†4÷vå&÷W'G’æ6ÆÂ†ÖöçF‡2ÂÆöætFFU³%ÒçFôÆö6ÆTÆ÷vW$66R‚&‡RÔ…R"’’’°¢&WGW&âÆö6Æ—¦VDFFR„çVÖ&W"†ÆöætFFU³Ò’ÂÖöçF‡5¶ÆöætFFU³%ÒçFôÆö6ÆTÆ÷vW$66R‚&‡RÔ…R"•ÒÂçVÖ&W"†ÆöætFFU³5Ò’ÂÆærÀ¢²F“¢&çVÖW&–2"ÂÖöçFƒ¢&Æöær"Â–V#¢&çVÖW&–2"Ò“°¢Ğ¢6öç7BçVÖW&–4FFRÒõâ…ÆG³GÒ•ÂåÇ2¢…ÆG³Ã'Ò•ÂåÇ2¢…ÆG³Ã'Ò•ÂãòB÷RæW†V2‡fÇVR“°¢–b†çVÖW&–4FFR’&WGW&âÆö6Æ—¦VDFFR„çVÖ&W"†çVÖW&–4FFU³Ò’ÂçVÖ&W"†çVÖW&–4FFU³%Ò’ÒÂçVÖ&W"†çVÖW&–4FFU³5Ò’ÂÆærÀ¢²F“¢#"ÖF–v—B"ÂÖöçFƒ¢#"ÖF–v—B"Â–V#¢&çVÖW&–2"Ò“°¢6öç7BvVV¶F”–æFW‚ÒvVV¶F—2æ–æFW„öb‡fÇVRçFôÆö6ÆTÆ÷vW$66R‚&‡RÔ…R"’“°¢–b‡vVV¶F”–æFW‚ãÒ’°¢6öç7BFFRÒæWrFFR„FFRåUD2ƒ##BÂÂ²vVV¶F”–æFW‚’“°¢&WGW&âæWr–çFÂäFFUF–ÖTf÷&ÖB†ÆærÓÓÒ&Vâ"ò&VâÔt""¢&FRÔDR"Â²vVV¶F“¢&Æöær"ÂF–ÖU¦öæS¢%UD2"Ò’æf÷&ÖB†FFR“°¢Ğ¢&WGW&âçVÆÃ°¢Ğ¢gVæ7F–öâG&ç6ÆFR‡vRÂfÇVRÂÆær’°¢–b‚²&Vâ"Â&FR%Òæ–æ6ÇVFW2†Æær’ÇÂF–7F–öæ&–W5·vUÒ’&WGW&âçVÆÃ°¢6öç7B–æFW‚ÒÆærÓÓÒ&Vâ"ò¢°¢6öç7BF–7BÒF–7F–öæ&–W5·vUÓ°¢–b„ö&¦V7Bç&÷F÷G—Ræ†4÷vå&÷W'G’æ6ÆÂ†F–7BÂfÇVR’’&WGW&âF–7E·fÇVUÕ¶–æFW…Ó°¢–b„ö&¦V7Bç&÷F÷G—Ræ†4÷vå&÷W'G’æ6ÆÂ‡6†&VBÂfÇVR’’&WGW&â6†&VE·fÇVUÕ¶–æFW…Ó°¢6öç7Bæ÷&ÖÆ—¦VBÒfÇVRç&WÆ6R‚õÇ2²öwRÂ""’çG&–Ò‚“°¢–b„ö&¦V7Bç&÷F÷G—Ræ†4÷vå&÷W'G’æ6ÆÂ†6öçFVçBÂæ÷&ÖÆ—¦VB’’&WGW&â6öçFVçE¶æ÷&ÖÆ—¦VEÕ¶–æFW…Ó°¢–b…²&FGVÒÖ†÷§¦F2Ö¶—föæ2Ö¶Æ·VÆF÷""Â&VÆWF¶÷"Ö¶Æ·VÆF÷""Â&FGVÒÖ·VÆöæ'6VrÖ¶Æ·VÆF÷""Â&×Væ¶–FòÖ¶Æ·VÆF÷""Â&×Væ¶æÖ¶Æ·VÆF÷""Â'GVÆ÷&Ö¶Æ·VÆF÷""Â&÷&&W"Ö¶Æ·VÆF÷""Â'f–ÆÆç–föw–7§F2Ö¶öÇG6VrÖ¶Æ·VÆF÷""Â'f—¦föw–7§F2Ö¶öÇG6VrÖ¶Æ·VÆF÷""Â&ÖVwF¶&—F6’Ö6VÂÖ¶Æ·VÆF÷""Â'fW7§F'FÆV²Ö¶Æ·VÆF÷"%Òæ–æ6ÇVFW2‡vR’’°¢6öç7BFFRÒG&ç6ÆFTFFUfÇVR†æ÷&ÖÆ—¦VBÂÆær“°¢–b†FFR’&WGW&âFFS°¢ÆWBÖF6‚Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¶æB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âG¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ&F’"—Ö°¢ÖF6‚Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¶Œ:—BB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âG¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ'vVV²"—Ö°¢ÖF6‚Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¶Œ;6æB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âG¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ&ÖöçF‚"—Ö°¢ÖF6‚Òõâ…ÆB²•Ç2¼:—eÇ2²…ÆB²•Ç2¶Œ;6æÇ2²…ÆB²•Ç2¶æB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âG¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ'–V""—ÒG¶ÖF6…³%×ÒG·Væ—Ev÷&B†ÖF6…³%ÒÂÆærÂ&ÖöçF‚"—ÒG¶ÖF6…³5×ÒG·Væ—Ev÷&B†ÖF6…³5ÒÂÆærÂ&F’"—Ö°¢ÖF6‚Òõâ…ÆB²’æl:Æ7§F÷GB7¬:Ü:×L:27¦W&–çEÂâB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âÆærÓÓÒ&Vâ"òG¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ&F’"—ÒW6–ærF†R6VÆV7FVB6÷VçF–ærÖWF†öBæ¢G¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ&F’"—Òæ6‚FW"vW|:F†ÇFVâ¬:F†ÇvV—6Ræ°¢ÖF6‚Òõä¬:,;6L:GVÒ¶÷,:&&’¶W¦LYæì:ÂÂ‚…ÆB²’æVÇL:—,:—5Â•ÂâB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âÆærÓÓÒ&Vâ"òF†RVæBFFR—2V&Æ–W"F†âF†R7F'BFFR†F–ffW&Væ6S¢G¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ&F’"—Ò’æ¢F2VæFFGVÒÆ–VwBf÷"FVÒ7F'FFGVÒ„'7FæC¢G¶ÖF6…³×ÒG·Væ—Ev÷&B†ÖF6…³ÒÂÆærÂ&F’"—Ò’æ°¢–b†æ÷&ÖÆ—¦VBÓÓÒ$F¢ÖVr:—'l:–ç–W2L:GVÖ÷Bâ"’&WGW&âÆærÓÓÒ&Vâ"ò$VçFW"fÆ–BFFRâ"¢$v–"V–â|;ÆÇF–vW2FGVÒV–ââ#°¢Ğ¢–b‡vRÓÓÒ&×Væ¶–FòÖ¶Æ·VÆF÷""’°¢6öç7BGW&F–öâÒõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¼;7&Ç2²…ÆB²•Ç2·W&2B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†GW&F–öâ’&WGW&âG¶GW&F–öå³×ÒG·Væ—Ev÷&B†GW&F–öå³ÒÂÆærÂ&†÷W""—ÒG¶GW&F–öå³%×ÒG·Væ—Ev÷&B†GW&F–öå³%ÒÂÆærÂ&Ö–çWFR"—Ö°¢6öç7B†÷W'2Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¼;7&B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b††÷W'2’&WGW&âG¶†÷W'5³×ÒG·Væ—Ev÷&B††÷W'5³ÒÂÆærÂ&†÷W""—Ö°¢Ğ¢–b‡vRÓÓÒ'GVÆ÷&Ö¶Æ·VÆF÷""’°¢6öç7B†÷W&Ç’Òõâ…ÆEµÆEÇ2âÅÒ¥Ç2´gB•Âü;7&B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b††÷W&Ç’’&WGW&âG¶†÷W&Ç•³×ÒòG¶ÆærÓÓÒ&Vâ"ò&†÷W""¢%7GVæFR'Ö°¢Ğ¢–b‡vRÓÓÒ&÷&&W"Ö¶Æ·VÆF÷""’°¢6öç7B†÷W&Ç’Òõâ…ÆEµÆEÇ2âÅÒ¥Ç2´gB•Âü;7&B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b††÷W&Ç’’&WGW&âG¶†÷W&Ç•³×ÒòG¶ÆærÓÓÒ&Vâ"ò&†÷W""¢%7GVæFR'Ö°¢Ğ¢–b‡vRÓÓÒ'f–ÆÆç–föw–7§F2Ö¶öÇG6VrÖ¶Æ·VÆF÷""’°¢6öç7BVæW&w’Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¶µv‚B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†VæW&w’’&WGW&âG¶VæW&w•³×Òµv†°¢Ğ¢–b‡vRÓÓÒ'f—¦föw–7§F2Ö¶öÇG6VrÖ¶Æ·VÆF÷""’°¢ÆWBÖF6‚Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¶Æ—FW"B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’°¢6öç7B6–æwVÆ"ÒæWr–çFÂåÇW&Å'VÆW2†Æær’ç6VÆV7B„çVÖ&W"†ÖF6…³Òç&WÆ6R‚õµÇ2ÂåÒöwRÂ""’’’ÓÓÒ&öæR#°¢&WGW&âG¶ÖF6…³×ÒG¶ÆærÓÓÒ&Vâ"ò‡6–æwVÆ"ò&Æ—G&R"¢&Æ—G&W2"’¢$Æ—FW"'Ö°¢Ğ¢ÖF6‚Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¶Ü+2B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âG¶ÖF6…³×ÒÜ+6°¢Ğ¢–b‡vRÓÓÒ'&V6WBÖFrÖ¶Æ·VÆF÷""’°¢ÆWBÖF6‚ÒõäÂ‡¥Â’…ÆB²•Ââ6÷"f÷&Ü:GVÖ†–,:5ÂâB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âÆærÓÓÒ&Vâ"òÆ–æRG¶ÖF6…³×Ò†2â–çfÆ–Bf÷&ÖBæ¢¦V–ÆRG¶ÖF6…³×Ò†BV–âVæ|;ÆÇF–vW2f÷&ÖBæ°¢ÖF6‚Òõâ‚â²’ÖVæç–—<:–vS¢F¢ÖVr:—'l:–ç–W27¬:Ö÷EÂâB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âÆærÓÓÒ&Vâ"òG¶ÖF6…³×Ó¢VçFW"fÆ–BÖ÷VçBæ¢G¶ÖF6…³×Ó¢v–"V–æR|;ÆÇF–vRÖVævRV–âæ°¢ÖF6‚Òõâ‚â²’ÖVæç–—<:–vS¢¢:—'L:–²ÆVw–Vâæw–ö&"çVÆÌ:ì:ÅÂâB÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b†ÖF6‚’&WGW&âÆærÓÓÒ&Vâ"òG¶ÖF6…³×Ó¢F†RÖ÷VçB×W7B&Rw&VFW"F†â¦W&òæ¢G¶ÖF6…³×Ó¢F–RÖVævR×W72w,;l9öW"Ç2çVÆÂ6V–âæ°¢Ğ¢–b‡vRÓÓÒ&fVFW¦WF’×öçBÖ¶Æ·VÆF÷""’°¢6öç7BVçF—G’Òõâ…ÆEµÆEÇ2âÅÒ¢•Ç2¶F"B÷RæW†V2†æ÷&ÖÆ—¦VB“°¢–b‡VçF—G’’&WGW&âVçF—G•³Ò²†ÆærÓÓÒ&Vâ"ò"Væ—G2"¢"7L;Æ6²"“°¢Ğ¢–b‡vRÓÓÒ&Vw—6Vv"Ö¶Æ·VÆF÷""’°¢6öç7BW%Væ—BÒõâ…µÆEÇ2âÅÒ²’gEÂöVw—<:–rB÷RæW†V2‡fÇVR“°¢–b‡W%Væ—B’&WGW&âW%Væ—E³Ò²†ÆærÓÓÒ&Vâ"ò"…Tb÷Væ—B"¢"…TbôV–æ†V—B"“°¢6öç7BÖF6‚Òõâ…ÆB²•ÂâFW&Ü:–²B÷RæW†V2‡fÇVR“°¢–b†ÖF6‚’&WGW&âÖF6…³Ò²†ÆærÓÓÒ&Vâ"ò"â&öGV7B"¢"â&öGV·B"“°¢6öç7B&–6VBÒõâƒ¥Ç2¥µÆEÇ2âÅÒµÇ2¤gB’…Ç2¥ÂòÖVvF÷GBVw—<:–r’…Ç2®(	2ÆVv¦ö&":"“òB÷RæW†V2‡fÇVR“°¢–b‡&–6VB’&WGW&â&–6VE³Ò²†ÆærÓÓÒ&Vâ"ò"ò6VÆV7FVBVçF—G’"¢"òfW&vÆV–6‡6ÖVævR"’°¢‡&–6VE³5Òò†ÆærÓÓÒ&Vâ"ò"(	2&W7B&–6R"¢"(	2|;Æç7F–w7FW"&V—2"’¢""“°¢Ğ¢&WGW&âçVÆÃ°¢Ğ¢&WGW&â²G&ç6ÆFRÂvW2Â7W÷'FVBÂF–7F–öæ&–W2Â6†&VBÂ6öçFVçBÓ°§Ò“° 

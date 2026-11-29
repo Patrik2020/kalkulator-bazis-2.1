@@ -83,6 +83,17 @@ test("average calculator metadata and schema copy have natural English and Germa
   assert.equal(api.translate(page, description, "hu"), null);
 });
 
+test("tip calculator metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "borravalo-kalkulator";
+  const title = "Borravaló kalkulátor | Számla és fejenkénti összeg";
+  const description = "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget.";
+  assert.equal(api.translate(page, title, "en"), "Tip Calculator | Bill Total and Per-Person Amount");
+  assert.equal(api.translate(page, title, "de"), "Trinkgeldrechner | Rechnung und Betrag pro Person");
+  assert.match(api.translate(page, description, "en"), /enter each person's spending/u);
+  assert.match(api.translate(page, description, "de"), /Verzehr pro Person/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
 test("dictionary entries are reviewed pairs and unknown text falls back to Hungarian", () => {
   for (const dictionary of [api.shared, api.content, ...Object.values(api.dictionaries)]) {
     for (const [source, pair] of Object.entries(dictionary)) {
