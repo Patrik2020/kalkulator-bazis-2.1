@@ -16,28 +16,20 @@ const normalizePath = (value) => {
   return pathname.replace(/\/+$/, "");
 };
 
-const fetchResponse = async (path, options = {}) => {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
-
-  try {
-    return await fetch(new URL(path, baseUrl), {
-      redirect: options.redirect || "follow",
-      signal: controller.signal,
-      headers: {
-        "user-agent": userAgent,
-        accept: options.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "accept-language": "hu-HU,hu;q=0.9,en-US;q=0.7,en;q=0.6",
-        "cache-control": "no-cache",
-        pragma: "no-cache",
-        "upgrade-insecure-requests": "1",
-        ...(process.env.KB_MONITOR_TOKEN ? { "x-kb-monitor-token": process.env.KB_MONITOR_TOKEN } : {}),
-      },
-    });
-  } finally {
-    clearTimeout(timeout);
-  }
-};
+const fetchResponse = (path, options = {}) =>
+  fetch(new URL(path, baseUrl), {
+    redirect: options.redirect || "follow",
+    signal: AbortSignal.timeout(requestTimeoutMs),
+    headers: {
+      "user-agent": userAgent,
+      accept: options.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "accept-language": "hu-HU,hu;q=0.9,en-US;q=0.7,en;q=0.6",
+      "cache-control": "no-cache",
+      pragma: "no-cache",
+      "upgrade-insecure-requests": "1",
+      ...(process.env.KB_MONITOR_TOKEN ? { "x-kb-monitor-token": process.env.KB_MONITOR_TOKEN } : {}),
+    },
+  });
 
 const fetchText = async (path, options = {}) => {
   const response = await fetchResponse(path, options);
