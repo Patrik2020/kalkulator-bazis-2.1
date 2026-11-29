@@ -2234,8 +2234,16 @@
     "ar-kedvezmeny-kalkulator": discount,
     "egysegar-kalkulator": unit,
     "atlag-kalkulator": average,
-    "arany-kalkulator": Object.freeze({}),
-    "szazalekos-valtozas-kalkulator": Object.freeze({}),
+    "arany-kalkulator": Object.freeze({
+      "Arány kalkulátor | Rész, egész és százalék": ["Ratio Calculator | Part, Whole and Percentage", "Verhältnisrechner | Teil, Ganzes und Prozentsatz"],
+      "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből.": ["Find what percentage a part represents of the whole. Enter both values to calculate their ratio as a percentage.", "Berechne, wie viel Prozent ein Teil vom Ganzen ausmacht. Gib dazu beide Werte ein."],
+    }),
+    "szazalekos-valtozas-kalkulator": Object.freeze({
+      "Százalékos változás kalkulátor | Növekedés és csökkenés": ["Percentage Change Calculator | Increase and Decrease", "Rechner für prozentuale Veränderung | Anstieg und Rückgang"],
+      "Százalékos változás kalkulátor növekedés és csökkenés kiszámításához. Hasonlíts össze régi és új értéket, lásd a különbséget és a változás irányát.": ["Compare an original and a new value to see the difference, the percentage change and whether the value increased or decreased.", "Vergleiche Ausgangs- und Endwert. Sieh die Differenz und berechne, um wie viel Prozent der Wert gestiegen oder gesunken ist."],
+      "Számold ki, hány százalékkal nőtt vagy csökkent egy érték.": ["Calculate by what percentage a value increased or decreased.", "Berechne, um wie viel Prozent ein Wert gestiegen oder gesunken ist."],
+      "Számold ki két érték közötti növekedést vagy csökkenést százalékban.": ["Calculate the percentage increase or decrease between two values.", "Berechne den prozentualen Anstieg oder Rückgang zwischen zwei Werten."],
+    }),
     "borravalo-kalkulator": Object.freeze({}),
     "arres-kalkulator": margin,
     "haszonkulcs-kalkulator": markup,
