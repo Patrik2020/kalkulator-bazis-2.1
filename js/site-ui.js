@@ -360,13 +360,18 @@
     if (!input || !results) return;
 
     const basePath = getBasePath();
+    const submit = document.getElementById("heroSearchSubmit");
+    const translate = (text) => {
+      const language = document.documentElement.dataset.language;
+      if (!submit || (language !== "en" && language !== "de")) return text;
+      const key = String(text || "").replace(/\s+/gu, " ").trim();
+      return window.KB_SUPPORT_PAGE_LOCALE?.dictionary?.[key]?.[language === "de" ? 1 : 0] || text;
+    };
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-controls", results.id);
     input.setAttribute("aria-expanded", "false");
-    results.setAttribute("role", "listbox");
     let activeIndex = -1;
-    let visibleMatches = [];
 
     const closeResults = () => {
       results.innerHTML = "";
@@ -374,7 +379,6 @@
       input.setAttribute("aria-expanded", "false");
       input.removeAttribute("aria-activedescendant");
       activeIndex = -1;
-      visibleMatches = [];
     };
 
     const scoreCalculator = (calculator, query, queryTokens) => {
@@ -418,14 +422,17 @@
       }
 
       const queryTokens = query.split(/\s+/).filter((token) => token.length >= 2);
+      activeIndex = -1;
+      input.removeAttribute("aria-activedescendant");
       if (!queryTokens.length) {
+        results.removeAttribute("role");
         results.innerHTML = '<p class="search-empty" role="status">Írj be legalább két karaktert.</p>';
         results.classList.add("is-visible");
-        input.setAttribute("aria-expanded", "true");
+        input.setAttribute("aria-expanded", "false");
         return;
       }
 
-      visibleMatches = data.calculators
+      const visibleMatches = data.calculators
         .filter((calculator) => !calculator.hidden)
         .map((calculator) => ({
           calculator,
@@ -450,35 +457,51 @@
       }
 
       results.classList.add("is-visible");
-      input.setAttribute("aria-expanded", "true");
-      activeIndex = -1;
-      input.removeAttribute("aria-activedescendant");
+      input.setAttribute("aria-expanded", String(visibleMatches.length > 0));
 
       if (!visibleMatches.length) {
+        results.removeAttribute("role");
         results.innerHTML =
           '<p class="search-empty" role="status">Nincs találat. Próbálj másik kifejezést vagy válassz kategóriát.</p>';
         return;
       }
 
+      results.setAttribute("role", "listbox");
       results.innerHTML = visibleMatches
         .map((calculator, index) => {
           const category = getCategory(calculator.category);
 
           return `
-            <a class="search-result" id="calculatorSearchResult${index}" role="option" aria-selected="false" href="${escapeAttribute(buildInternalHref(basePath, calculator.url))}">
+            <a class="search-result" id="calculatorSearchResult${index}" role="option" aria-selected="false" tabindex="-1" href="${escapeAttribute(buildInternalHref(basePath, calculator.url))}">
               <span>
-                <strong>${escapeHtml(calculator.title)}</strong>
-                <small>${escapeHtml(calculator.description)}</small>
+                <strong>${escapeHtml(translate(calculator.title))}</strong>
+                <small>${escapeHtml(translate(calculator.description))}</small>
               </span>
-              <em>${escapeHtml(category ? category.shortTitle : "Kalkulátor")}</em>
+              <em>${escapeHtml(translate(category ? category.shortTitle : "Kalkulátor"))}</em>
             </a>
           `;
         })
         .join("");
     };
 
+    const selectedLink = (links) => links[Math.max(0, activeIndex)];
+
     input.addEventListener("input", renderResults);
+    if (submit) {
+      document.addEventListener("kb:language-changed", renderResults);
+      submit.addEventListener("click", () => {
+        const links = results.querySelectorAll(".search-result");
+        const selected = selectedLink(links);
+        if (selected) selected.click();
+        else {
+          input.focus();
+          renderResults();
+        }
+      });
+    }
+
     input.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
       const links = [...results.querySelectorAll(".search-result")];
 
       if (event.key === "ArrowDown" && links.length) {
@@ -489,14 +512,15 @@
         setActiveResult(activeIndex <= 0 ? links.length - 1 : activeIndex - 1);
       } else if (event.key === "Enter" && links.length) {
         event.preventDefault();
-        links[activeIndex >= 0 ? activeIndex : 0].click();
-      } else if (event.key === "Escape") {
+        selectedLink(links).click();
+      } else if (event.key === "Escape" && results.classList.contains("is-visible")) {
+        event.preventDefault();
         closeResults();
       }
     });
 
     document.addEventListener("click", (event) => {
-      if (!event.target.closest(".search-box")) closeResults();
+      if (!event.target.closest(submit ? ".hero-search" : ".search-box")) closeResults();
     });
   };
 

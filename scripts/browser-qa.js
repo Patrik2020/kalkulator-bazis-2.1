@@ -851,20 +851,33 @@ const run = async () => {
     const ranked = await run('etf');
     const empty = await run('nincsilyenkereses123');
     const emptyText = document.querySelector('.search-empty')?.textContent.trim() || '';
-    input.value = 'netto';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    const list = document.getElementById('calculatorSearchResults');
+    let renders = 0;
+    const observer = new MutationObserver((records) => { renders += records.length; });
+    observer.observe(list, { childList: true });
+    await run('hitel');
+    observer.disconnect();
+    const key = (value) => input.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true }));
+    key('ArrowDown');
+    const first = input.getAttribute('aria-activedescendant');
+    key('ArrowDown');
     const active = input.getAttribute('aria-activedescendant');
+    const selected = document.getElementById(active);
+    const selectedHref = selected?.getAttribute('href');
+    const secondSelected = active !== first && selected?.getAttribute('aria-selected') === 'true';
+    const expanded = input.getAttribute('aria-expanded');
     let enterTarget = '';
-    document.getElementById('calculatorSearchResults').addEventListener('click', (event) => {
+    list.addEventListener('click', (event) => {
       const link = event.target.closest('a');
       if (!link) return;
       event.preventDefault();
       enterTarget = link.getAttribute('href');
     }, { capture: true });
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    return { accentless, ranked, empty, emptyText, active, enterTarget, expanded: input.getAttribute('aria-expanded') };
+    key('Enter');
+    key('Escape');
+    const closed = input.getAttribute('aria-expanded') === 'false'
+      && !input.hasAttribute('aria-activedescendant') && input.value === 'hitel';
+    return { accentless, ranked, empty, emptyText, active, enterTarget, expanded, selectedHref, secondSelected, closed, renders };
   })()`);
 
   console.log("Browser QA: homepage search complete; testing interactions");
@@ -1057,7 +1070,10 @@ const run = async () => {
   }
 
   const interactionFailures = [
-    [Boolean(search.enterTarget) && search.enterTarget.includes('kalkulatorok/'), "A kereső Enter billentyűje nem választott kalkulátort."],
+    [search.renders === 1, "A főoldali kereső egy bevitelnél többször rajzolta ki a találatokat."],
+    [search.secondSelected && search.expanded === "true", "A kereső nyílbillentyűje nem jelölte ki a második találatot."],
+    [Boolean(search.enterTarget) && search.enterTarget === search.selectedHref, "A kereső Enter billentyűje nem a kijelölt találatot nyitotta meg."],
+    [search.closed, "Az Escape nem zárta be a keresési találatokat a keresőkifejezés megtartásával."],
     [interactions.menuOpened === "true", "A mobilmenü nem nyílt ki."],
     [interactions.menuClosed === "false", "A mobilmenü nem zárult be Escape-re."],
     [!interactions.faqPresent || interactions.openFaqCount === 1, "A GYIK harmonika egyszerre több elemet hagyott nyitva."],
