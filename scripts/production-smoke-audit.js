@@ -16,6 +16,16 @@ const normalizePath = (value) => {
   return pathname.replace(/\/+$/, "");
 };
 
+function redirectDestinationMatches(rule, location, siteBase = baseUrl) {
+  const sourceUrl = new URL(rule.from, siteBase);
+  const expected = new URL(rule.to, siteBase);
+  const actual = new URL(location, sourceUrl);
+  return actual.origin === expected.origin &&
+    normalizePath(actual) === normalizePath(expected) &&
+    actual.search === expected.search &&
+    actual.hash === expected.hash;
+}
+
 const fetchResponse = (path, options = {}) =>
   fetch(new URL(path, baseUrl), {
     redirect: options.redirect || "follow",
@@ -128,7 +138,7 @@ const runAudit = async () => {
 
   for (const check of pageChecks) {
     const { response, body } = await fetchText(check.path);
-    assert(response.url.startsWith(baseUrl.origin), `${check.path}: unexpected final host ${response.url}`);
+    assert(new URL(response.url).origin === baseUrl.origin, `${check.path}: unexpected final host ${response.url}`);
     for (const marker of check.markers) {
       assert(body.includes(marker), `${check.path}: missing production marker: ${marker}`);
     }
@@ -166,7 +176,7 @@ const runAudit = async () => {
     assert(response.status === rule.status, `${rule.from}: expected HTTP ${rule.status}, got ${response.status}`);
     const location = response.headers.get("location");
     assert(location, `${rule.from}: missing Location header`);
-    assert(normalizePath(location) === normalizePath(rule.to), `${rule.from}: expected redirect to ${rule.to}, got ${location}`);
+    assert(redirectDestinationMatches(rule, location), `${rule.from}: expected redirect to ${rule.to}, got ${location}`);
     assert(!sitemapPathSet.has(normalizePath(rule.from)), `${rule.from}: retired redirect source is still present in sitemap`);
   }
 
@@ -205,4 +215,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { pageChecks };
+module.exports = { pageChecks, redirectDestinationMatches };

@@ -7,7 +7,7 @@ const http = require("node:http");
 const path = require("node:path");
 const { test } = require("node:test");
 const { promisify } = require("node:util");
-const { pageChecks } = require("./production-smoke-audit");
+const { pageChecks, redirectDestinationMatches } = require("./production-smoke-audit");
 
 const root = path.resolve(__dirname, "..");
 const sourceByPublicPath = {
@@ -76,4 +76,25 @@ test("production smoke times out when response headers arrive but the body stall
     return true;
   });
   assert.equal(requests, 2);
+});
+
+
+test("redirect audit checks the complete destination, including the time converter section", () => {
+  const base = "https://kalkulatorbazis.hu";
+  const target = "/kalkulatorok/mertekegyseg-atvalto-kalkulator";
+  const rule = { from: "/kalkulatorok/ido-atvalto-kalkulator.html", to: target + "#ido" };
+
+  for (const location of [rule.to, base + rule.to, "mertekegyseg-atvalto-kalkulator#ido", target + "/#ido"]) {
+    assert.equal(redirectDestinationMatches(rule, location, base), true, location);
+  }
+
+  for (const location of [
+    target,
+    target + "#hossz",
+    target + "?type=length#ido",
+    "/kalkulatorok/atlag-kalkulator#ido",
+    "https://example.test" + rule.to,
+  ]) {
+    assert.equal(redirectDestinationMatches(rule, location, base), false, location);
+  }
 });
