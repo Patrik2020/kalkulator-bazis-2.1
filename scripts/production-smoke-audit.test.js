@@ -1,9 +1,12 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { execFile } = require("node:child_process");
 const fs = require("node:fs");
+const http = require("node:http");
 const path = require("node:path");
 const { test } = require("node:test");
+const { promisify } = require("node:util");
 const { pageChecks } = require("./production-smoke-audit");
 
 const root = path.resolve(__dirname, "..");
@@ -36,4 +39,41 @@ test("every required live marker is present in the canonical committed HTML", ()
         `${check.path}: known stale content pattern returned to committed source`);
     }
   }
+});
+
+
+test("production smoke times out when response headers arrive but the body stalls", async (t) => {
+  let requests = 0;
+  const server = http.createServer((request, response) => {
+    requests += 1;
+    response.writeHead(200, { "Content-Type": "application/javascript" });
+    response.write("const KB_SW_VERSION = ");
+  });
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+
+  await assert.rejects(promisify(execFile)(process.execPath, ["scripts/production-smoke-audit.js"], {
+    cwd: root,
+    env: {
+      ...process.env,
+      KB_PRODUCTION_BASE_URL: `http://127.0.0.1:${server.address().port}`,
+      KB_PRODUCTION_ATTEMPTS: "2",
+      KB_PRODUCTION_RETRY_DELAY_MS: "0",
+      KB_PRODUCTION_REQUEST_TIMEOUT_MS: "1000",
+      KB_MONITOR_TOKEN: "",
+    },
+    timeout: 8_000,
+  }), (error) => {
+    assert.equal(error.code, 1, error.message);
+    assert.match(error.stderr, /Production smoke attempt 1\/2 failed: .*abort/i);
+    assert.match(error.stderr, /Production smoke attempt 2\/2 failed: .*abort/i);
+    return true;
+  });
+  assert.equal(requests, 2);
 });
