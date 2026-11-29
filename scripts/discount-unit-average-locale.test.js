@@ -53,6 +53,22 @@ test("average calculator errors translate and values stay source-formatted", () 
   assert.equal(api.translate("atlag-kalkulator", "1,05; 0,98; 1,12", "en"), null);
 });
 
+test("average calculator metadata and schema copy have natural English and German translations", () => {
+  const page = "atlag-kalkulator";
+  const description = "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal.";
+  const applicationName = "Átlag kalkulátor központ";
+  const applicationDescription = "Számtani, súlyozott és mértani átlag számítása egy közös eszközben.";
+  assert.match(api.translate(page, description, "en"), /median and supporting statistics/u);
+  assert.match(api.translate(page, description, "de"), /inklusive Median und Kontrollwerten/u);
+  assert.equal(api.translate(page, applicationName, "en"), "Average calculator hub");
+  assert.equal(api.translate(page, applicationName, "de"), "Mittelwert-Rechner");
+  assert.equal(api.translate(page, applicationDescription, "en"),
+    "Calculate arithmetic, weighted and geometric means in one tool.");
+  assert.equal(api.translate(page, applicationDescription, "de"),
+    "Berechne arithmetische, gewichtete und geometrische Mittelwerte in einem gemeinsamen Tool.");
+  assert.equal(api.translate(page, description, "hu"), null);
+});
+
 test("dictionary entries are reviewed pairs and unknown text falls back to Hungarian", () => {
   for (const dictionary of [api.shared, api.content, ...Object.values(api.dictionaries)]) {
     for (const [source, pair] of Object.entries(dictionary)) {

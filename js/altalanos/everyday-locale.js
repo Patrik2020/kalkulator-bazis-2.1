@@ -248,6 +248,15 @@
       "Average calculator – arithmetic, weighted and geometric means",
       "Durchschnittsrechner – arithmetisches, gewichtetes und geometrisches Mittel"
     ],
+    "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal.": [
+      "Arithmetic, weighted and geometric means in one place. Calculate from a list of numbers, weights or positive growth factors, with the median and supporting statistics.",
+      "Arithmetisches, gewichtetes und geometrisches Mittel an einem Ort. Rechne mit Zahlenlisten, Gewichten oder positiven Wachstumsfaktoren – inklusive Median und Kontrollwerten."
+    ],
+    "Átlag kalkulátor központ": ["Average calculator hub", "Mittelwert-Rechner"],
+    "Számtani, súlyozott és mértani átlag számítása egy közös eszközben.": [
+      "Calculate arithmetic, weighted and geometric means in one tool.",
+      "Berechne arithmetische, gewichtete und geometrische Mittelwerte in einem gemeinsamen Tool."
+    ],
     "Válaszd ki, milyen átlagot szeretnél számolni. Az eszköz az egyszerű számlistát, az eltérő súlyokat és a pozitív növekedési tényezőket külön kezeli.": [
       "Choose which type of average you want. The calculator handles number lists, weighted values and positive growth factors separately.",
       "Wähle die Art des Mittelwerts. Der Rechner verarbeitet Zahlenlisten, gewichtete Werte und positive Wachstumsfaktoren getrennt."

@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 186,
-  "schemaCopyGaps": 94,
+  "metadataGaps": 180,
+  "schemaCopyGaps": 88,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -105,70 +105,8 @@
     {
       "path": "kalkulatorok/atlag-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "schema[0].@graph[1].name",
-          "language": "en",
-          "source": "Átlag kalkulátor központ"
-        },
-        {
-          "field": "schema[0].@graph[1].name",
-          "language": "de",
-          "source": "Átlag kalkulátor központ"
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag számítása egy közös eszközben."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag számítása egy közös eszközben."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
