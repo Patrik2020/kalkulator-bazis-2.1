@@ -60,12 +60,31 @@ async function checkRetailLocales({ navigate, evaluate, setViewport }) {
     assert.equal(await evaluate("document.getElementById('kbInternalLanguage').value"), "de");
 
     await navigate("/kalkulatorok/atlag-kalkulator");
+    assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /inklusive Median und Kontrollwerten/u);
+    assert.deepEqual(await evaluate(`(() => {
+      const graph = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'];
+      return [graph[0].inLanguage, graph[0].description, graph[1].name, graph[1].description];
+    })()`), [
+      "de",
+      "Arithmetisches, gewichtetes und geometrisches Mittel an einem Ort. Rechne mit Zahlenlisten, Gewichten oder positiven Wachstumsfaktoren – inklusive Median und Kontrollwerten.",
+      "Mittelwert-Rechner",
+      "Berechne arithmetische, gewichtete und geometrische Mittelwerte in einem gemeinsamen Tool."
+    ]);
     assert.deepEqual(await evaluate("[...document.querySelectorAll('#averageMode option')].map(e => [e.value, e.textContent])"), [
       ["simple", "Arithmetisches Mittel + Median"], ["weighted", "Gewichtetes Mittel"], ["geometric", "Geometrisches Mittel"]
     ]);
     await edit({ '#averageValues': '10; 20; 30' });
     assert.equal(await result("#averageHubResult"), "Arithmetisches Mittel: 20 Median: 20 Summe: 60 Anzahl: 3");
     await choose("en");
+    assert.match(await evaluate("document.querySelector('meta[property=\"og:description\"]').content"), /median and supporting statistics/u);
+    assert.deepEqual(await evaluate(`(() => {
+      const graph = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'];
+      return [graph[0].inLanguage, graph[1].name, graph[1].description];
+    })()`), [
+      "en",
+      "Average calculator hub",
+      "Calculate arithmetic, weighted and geometric means in one tool."
+    ]);
     await edit({ '#averageMode': 'weighted', '#weightedValuesHub': '10; 20', '#weightedWeightsHub': '1; 3' });
     assert.equal(await result("#averageHubResult"), "Weighted mean: 17,5 Sum of weights: 4 Count: 2");
     await edit({ '#weightedWeightsHub': '0; 0' });
@@ -75,6 +94,15 @@ async function checkRetailLocales({ navigate, evaluate, setViewport }) {
     await edit({ '#averageMode': 'geometric', '#geometricValuesHub': '2; 8' });
     assert.equal(await result("#averageHubResult"), "Geometrisches Mittel: 4 Anzahl: 2");
     await choose("hu");
+    assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /^Számtani, súlyozott és mértani átlag egy helyen/u);
+    assert.deepEqual(await evaluate(`(() => {
+      const graph = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'];
+      return [graph[0].inLanguage, graph[1].name, graph[1].description];
+    })()`), [
+      "hu-HU",
+      "Átlag kalkulátor központ",
+      "Számtani, súlyozott és mértani átlag számítása egy közös eszközben."
+    ]);
     assert.equal(await result("#averageHubResult"), "Mértani átlag: 4 Elemszám: 2");
     assert.equal(await evaluate("document.querySelector('#averageMode').value"), "geometric");
 
