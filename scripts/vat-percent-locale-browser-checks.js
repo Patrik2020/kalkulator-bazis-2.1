@@ -37,6 +37,42 @@ async function checkVatPercentLocales({ navigate, evaluate, setViewport }) {
       await choose('hu');
       assert.equal(await read('main'), original, slug + ': exact Hungarian restoration');
     }
+    for (const [slug, english, german] of [
+      ['arany', 'Ratio Calculator | Part, Whole and Percentage', 'Verhältnisrechner | Teil, Ganzes und Prozentsatz'],
+      ['szazalekos-valtozas', 'Percentage Change Calculator | Increase and Decrease', 'Rechner für prozentuale Veränderung | Anstieg und Rückgang'],
+      ['szazalek', 'Percentage Calculator | Discounts, Increases and Ratios', 'Prozentrechner | Rabatte, Steigerungen und Anteile']
+    ]) {
+      await navigate('/kalkulatorok/' + slug + '-kalkulator');
+      const seo = () => evaluate(`(() => {
+        const metadata = (selectors) => selectors.map(selector => document.querySelector(selector)?.content).filter(Boolean);
+        const [page, app] = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'];
+        return {
+          titles: [document.title, ...metadata(['meta[property="og:title"]', 'meta[name="twitter:title"]']), page.name],
+          descriptions: [...metadata(['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']), page.description],
+          language: page.inLanguage,
+          appDescription: app.description
+        };
+      })()`);
+      await choose('hu');
+      const original = await seo();
+      for (const [language, title] of [['en', english], ['de', german]]) {
+        await choose(language);
+        const localized = await seo();
+        assert.deepEqual(localized.titles, original.titles.map(() => title), slug + ': ' + language);
+        assert.equal(localized.language, language);
+        assert.equal(localized.descriptions.length, original.descriptions.length);
+        for (const [index, description] of localized.descriptions.entries()) {
+          assert.ok(description && description !== original.descriptions[index], slug + ': localized description');
+        }
+        if (slug === 'szazalekos-valtozas') {
+          assert.equal(localized.appDescription, language === 'en'
+            ? 'Calculate the percentage increase or decrease between two values.'
+            : 'Berechne den prozentualen Anstieg oder Rückgang zwischen zwei Werten.');
+        }
+      }
+      await choose('hu');
+      assert.deepEqual(await seo(), original, slug + ': Hungarian metadata restoration');
+    }
     await navigate('/kalkulatorok/afa-kalkulator');
     await choose('en');
     assert.equal(await evaluate("document.title"), 'VAT Calculator | Net Price, Gross Price and VAT');
