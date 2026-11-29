@@ -2,6 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
+const { checkPwaOffline } = require("./pwa-offline-browser-check");
 const { toExtensionlessHref } = require("./url-paths");
 const { adsenseProbeSource, tcfCheckpointFailures } = require("./browser-qa-consent");
 const { loadAdsensePolicy } = require("./adsense-policy");
@@ -150,6 +151,7 @@ const createClient = async (webSocketUrl) => {
 
 const run = async () => {
   await waitForDebugger();
+  await checkPwaOffline({ debuggerPort: port, createClient });
   const consoleErrors = [];
   let client;
   let currentViewport = null;
