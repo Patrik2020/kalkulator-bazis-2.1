@@ -234,7 +234,7 @@
 
 if (document.body.classList.contains("home-page")) {
   const currentScript = document.createElement("script");
-  currentScript.src = "js/home-current.js?v=bfca4e61f6df";
+  currentScript.src = "js/home-current.js?v=a05fe77ced76";
   currentScript.defer = true;
   document.body.appendChild(currentScript);
 }

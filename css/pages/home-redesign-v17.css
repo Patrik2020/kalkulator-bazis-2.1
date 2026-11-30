@@ -135,16 +135,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-20;pointer-events:none;o
 .season-orb{position:absolute;width:clamp(190px,22vw,340px);aspect-ratio:1;border-radius:50%;right:6%;top:10%;opacity:.8;box-shadow:0 0 90px rgba(var(--season-rgb),.22);transition:.55s ease}
 .season-horizon{position:absolute;left:-5%;right:-5%;bottom:-1px;height:28%;opacity:.82;transition:.55s ease}
 .season-detail{position:absolute;inset:0;opacity:.75;transition:.55s ease}
-html[data-season="spring"] .hero{background:linear-gradient(135deg,#103a31 0%,#2f725a 48%,#d99cb2 100%)}
-html[data-season="spring"] .season-orb{background:radial-gradient(circle at 35% 35%,#fffbe3 0 18%,#f5d7a2 40%,rgba(245,215,162,.15) 68%,transparent 70%)}
 
 /* === Themes and seasonal states === */
-html[data-season="spring"] .season-horizon{background:radial-gradient(75% 100% at 18% 100%,#284f3d 0 58%,transparent 59%),radial-gradient(72% 105% at 62% 100%,#3d7352 0 62%,transparent 63%),linear-gradient(to top,#183e32 0 28%,transparent 29%)}
-html[data-season="spring"] .season-detail{background:radial-gradient(circle at 18% 24%,rgba(255,210,225,.22) 0 2px,transparent 3px),radial-gradient(circle at 42% 18%,rgba(255,235,244,.20) 0 2px,transparent 3px),radial-gradient(circle at 72% 35%,rgba(255,215,229,.18) 0 2px,transparent 3px);background-size:110px 110px,140px 140px,125px 125px}
 html[data-season="spring"] .season-particle{filter:drop-shadow(0 4px 10px rgba(0,0,0,.08))}
-html[data-season="summer"] .hero{background:linear-gradient(135deg,#04385f 0%,#087cab 46%,#eba44a 100%)}
-html[data-season="summer"] .season-orb{background:radial-gradient(circle,#fff8cf 0 22%,#ffd56f 46%,rgba(255,204,80,.20) 69%,transparent 71%);box-shadow:0 0 130px rgba(255,205,90,.38)}
-html[data-season="summer"] .season-horizon{background:repeating-radial-gradient(ellipse at 50% 115%,rgba(255,255,255,.23) 0 3px,transparent 4px 18px),linear-gradient(to top,#075b80 0 45%,rgba(15,140,181,.62) 46% 100%)}
 html[data-season="summer"] .season-detail{background:linear-gradient(115deg,transparent 0 54%,rgba(255,244,190,.12) 55% 56%,transparent 57% 100%)}
 html[data-season="summer"] .season-particle{opacity:.48;text-shadow:0 0 18px rgba(255,229,135,.45)}
 html[data-season="autumn"] .hero{background:linear-gradient(135deg,#24191d 0%,#603a31 46%,#b8652d 100%)}
