@@ -94,6 +94,17 @@ test("tip calculator metadata and WebPage schema copy have natural English and G
   assert.equal(api.translate(page, title, "hu"), null);
 });
 
+test("age calculator metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "eletkor-kalkulator";
+  const title = "Életkor kalkulátor | Pontos kor évben, hónapban, napban";
+  const description = "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban.";
+  assert.equal(api.translate(page, title, "en"), "Age Calculator | Exact Age in Years, Months and Days");
+  assert.equal(api.translate(page, title, "de"), "Altersrechner | Genaues Alter in Jahren, Monaten und Tagen");
+  assert.match(api.translate(page, description, "en"), /completed years and exact age/u);
+  assert.match(api.translate(page, description, "de"), /vollendeten Jahre sowie dein genaues Alter/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
 test("dictionary entries are reviewed pairs and unknown text falls back to Hungarian", () => {
   for (const dictionary of [api.shared, api.content, ...Object.values(api.dictionaries)]) {
     for (const [source, pair] of Object.entries(dictionary)) {
