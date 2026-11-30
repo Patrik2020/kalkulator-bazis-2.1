@@ -7,7 +7,7 @@ const rateSelect=$('heroSalaryTaxRate'),rateLabel=$('heroSalaryTaxRateLabel'),ra
 if(!widget||!input||!result||!rateSelect)return;
 if(window.KB_SITE_RUNTIME?.claimInitialization(widget,'home-redesign-salary.js')===false)return;
 const API='https://api.kalkulatorbazis.hu/api/v1/calculators/salary';
-let direction='gross-to-net',timer=0,request=0,lastOutput=NaN;
+let direction='gross-to-net',timer=0,request=0,lastOutput=NaN,lastStatus=null;
 const locale=()=>root.dataset.language==='de'?'de-DE':root.dataset.language==='en'?'en-GB':'hu-HU';
 const dict=()=>window.KB_HOME_I18N?.[root.dataset.language||'hu']||window.KB_HOME_I18N?.hu||{};
 const copy={
@@ -31,7 +31,10 @@ function labels(){
  if(rateNote)rateNote.textContent=t.note;
  document.querySelectorAll('[data-salary-direction]').forEach(b=>{const active=b.dataset.salaryDirection===direction;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
 }
-function setStatus(key){const d=dict();if(status)status.textContent=d[key]||'';}
+function setStatus(key){
+ lastStatus=key;
+ if(status)status.textContent=key?(text()[key]||dict()[key]||''):'';
+}
 async function calculate(){
  clearTimeout(timer);
  const raw=input.value;if(!/\d/.test(raw)){result.textContent='—';return}
@@ -51,11 +54,12 @@ async function calculate(){
   if(!Number.isFinite(value))throw new Error('invalid');
   if(id!==request)return;
   lastOutput=value;result.textContent=format(value);
-  if(selectedRate===9){if(status)status.textContent=text().simStatus}else setStatus('salaryApiLive');
+  if(selectedRate===9)setStatus('simStatus');
+  else setStatus('salaryApiLive');
  }catch(_){
   if(id!==request)return;
   lastOutput=NaN;result.textContent='—';
-  if(status)status.textContent=selectedRate===9?text().unavailable:text().apiUnavailable;
+  setStatus(selectedRate===9?'unavailable':'apiUnavailable');
  }finally{if(id===request)widget.classList.remove('is-calculating')}
 }
 input.addEventListener('focus',()=>{const n=parse(input.value);if(Number.isFinite(n))input.value=String(Math.round(n))});
@@ -64,7 +68,7 @@ input.addEventListener('blur',()=>{const n=parse(input.value);if(Number.isFinite
 rateSelect.addEventListener('change',calculate);
 form?.addEventListener('submit',e=>{e.preventDefault();calculate()});
 document.querySelectorAll('[data-salary-direction]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.salaryDirection===direction)return;direction=b.dataset.salaryDirection;if(Number.isFinite(lastOutput))input.value=formatInput(lastOutput);labels();calculate()}));
-document.addEventListener('kb:language-changed',()=>{labels();const n=parse(input.value);if(Number.isFinite(n))input.value=formatInput(n);if(Number.isFinite(lastOutput))result.textContent=format(lastOutput)});
+document.addEventListener('kb:language-changed',()=>{labels();setStatus(lastStatus);const n=parse(input.value);if(Number.isFinite(n))input.value=formatInput(n);if(Number.isFinite(lastOutput))result.textContent=format(lastOutput)});
 labels();calculate();
 };
 if(window.KB_SITE_RUNTIME)window.KB_SITE_RUNTIME.registerHomeInitializer('home-redesign-salary.js',initialize);else initialize();

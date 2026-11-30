@@ -62,15 +62,17 @@ test('homepage salary preserves integer amounts and displays localized API outag
  assert.equal(ids.heroSalaryResult.textContent,'Adj meg egy érvényes egész forintösszeget');
  assert.equal(requests.length,7);
  apiAvailable=false;
+ ids.heroSalaryAmount.value='650000';
+ ids.heroSalaryForm.submit({preventDefault(){}});await new Promise(setImmediate);
+ const requestCount=requests.length;
  for(const [language,status] of [
   ['hu','A bérszámítás most nem érhető el. Próbáld újra később.'],
   ['en','Salary calculation is temporarily unavailable. Try again later.'],
   ['de','Die Gehaltsberechnung ist vorübergehend nicht verfügbar. Versuche es später erneut.'],
  ]){
-  root.dataset.language=language;ids.heroSalaryAmount.value='650000';
-  events['kb:language-changed']();
-  ids.heroSalaryForm.submit({preventDefault(){}});await new Promise(setImmediate);
+  root.dataset.language=language;events['kb:language-changed']();
   assert.equal(ids.heroSalaryResult.textContent,'—');
   assert.equal(ids.heroSalaryApiStatus.textContent,status);
  }
+ assert.equal(requests.length,requestCount);
 });
