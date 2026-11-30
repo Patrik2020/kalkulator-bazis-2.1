@@ -34,6 +34,7 @@ on:
       - "js/site-language-inner.js"
       - "js/shared-ui-locale.js"
       - "js/home-redesign-core.js"
+      - "js/home-redesign-salary.js"
       - "js/decision-tools.js"
       - "js/home-decision-v2.js"
       - "js/site-ui.js"

@@ -45,9 +45,9 @@
 </form>
 <div aria-atomic="true" aria-live="polite" class="salary-result">
 <span class="salary-result-label" data-i18n="salaryResultNet" id="heroSalaryResultLabel">Becsült nettó</span>
-<strong class="salary-result-value" id="heroSalaryResult">432 250 Ft</strong>
+<strong class="salary-result-value" id="heroSalaryResult">—</strong>
 </div>
-<div class="salary-widget-footer"><span id="heroSalaryApiStatus"><i class="pulse"></i><span data-i18n="salaryApiReady">Salary API kész</span></span><span data-i18n="salaryNoAllowances" id="heroSalaryNote">Kedvezmény nélkül</span></div>
+<div class="salary-widget-footer"><span id="heroSalaryApiStatus" role="status"></span><span data-i18n="salaryNoAllowances" id="heroSalaryNote">Kedvezmény nélkül</span></div>
 </div>
 </div>
 </div>
