@@ -42,14 +42,15 @@ test('reviewed final-page templates preserve numeric readouts and reject arbitra
   assert.equal(pair.length,2);assert.ok(pair.every(s=>typeof s==='string'&&s.trim()),source);
  }
 });
-test('homepage salary preserves integer amounts through HU EN DE formatting and rejects fractions',async()=>{
+test('homepage salary preserves integer amounts and displays localized API outages without a calculation',async()=>{
  const vm=require('node:vm');
  const root={dataset:{language:'hu'}},events={},requests=[];
+ let apiAvailable=true;
  const element=()=>({value:'',textContent:'',dataset:{},classList:{add(){},remove(){}},addEventListener(name,handler){this[name]=handler;}});
  const ids=Object.fromEntries(['heroSalaryWidget','heroSalaryForm','heroSalaryAmount','heroSalaryInputLabel','heroSalaryResultLabel','heroSalaryResult','heroSalaryApiStatus','heroSalaryTaxRate','heroSalaryTaxRateLabel','heroSalaryRateNote'].map(id=>[id,element()]));
  ids.heroSalaryAmount.value='650 000';ids.heroSalaryTaxRate.value='15';ids.heroSalaryTaxRate.options=[{},{}];
  const document={documentElement:root,getElementById:id=>ids[id],querySelectorAll:()=>[],addEventListener:(name,fn)=>{events[name]=fn;}};
- vm.runInNewContext(fs.readFileSync(require.resolve('../js/home-redesign-salary'),'utf8'),{document,window:{},Intl,setTimeout,clearTimeout,fetch:async(_url,options)=>{requests.push(JSON.parse(options.body));return{ok:true,json:async()=>({data:{net:432250}})};}});
+ vm.runInNewContext(fs.readFileSync(require.resolve('../js/home-redesign-salary'),'utf8'),{document,window:{},Intl,setTimeout,clearTimeout,fetch:async(_url,options)=>{requests.push(JSON.parse(options.body));return{ok:apiAvailable,json:async()=>({data:{net:432250}})};}});
  await new Promise(setImmediate);
  for(const language of ['en','de','hu','de','en','hu']){
   root.dataset.language=language;events['kb:language-changed']();
@@ -60,4 +61,16 @@ test('homepage salary preserves integer amounts through HU EN DE formatting and 
  ids.heroSalaryAmount.value='650000,5';await ids.heroSalaryForm.submit({preventDefault(){}});
  assert.equal(ids.heroSalaryResult.textContent,'Adj meg egy érvényes egész forintösszeget');
  assert.equal(requests.length,7);
+ apiAvailable=false;
+ for(const [language,status] of [
+  ['hu','A bérszámítás most nem érhető el. Próbáld újra később.'],
+  ['en','Salary calculation is temporarily unavailable. Try again later.'],
+  ['de','Die Gehaltsberechnung ist vorübergehend nicht verfügbar. Versuche es später erneut.'],
+ ]){
+  root.dataset.language=language;ids.heroSalaryAmount.value='650000';
+  events['kb:language-changed']();
+  ids.heroSalaryForm.submit({preventDefault(){}});await new Promise(setImmediate);
+  assert.equal(ids.heroSalaryResult.textContent,'—');
+  assert.equal(ids.heroSalaryApiStatus.textContent,status);
+ }
 });

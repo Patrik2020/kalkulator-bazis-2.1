@@ -7,13 +7,13 @@ const rateSelect=$('heroSalaryTaxRate'),rateLabel=$('heroSalaryTaxRateLabel'),ra
 if(!widget||!input||!result||!rateSelect)return;
 if(window.KB_SITE_RUNTIME?.claimInitialization(widget,'home-redesign-salary.js')===false)return;
 const API='https://api.kalkulatorbazis.hu/api/v1/calculators/salary';
-let direction='gross-to-net',timer=0,request=0,lastOutput=432250;
+let direction='gross-to-net',timer=0,request=0,lastOutput=NaN;
 const locale=()=>root.dataset.language==='de'?'de-DE':root.dataset.language==='en'?'en-GB':'hu-HU';
 const dict=()=>window.KB_HOME_I18N?.[root.dataset.language||'hu']||window.KB_HOME_I18N?.hu||{};
 const copy={
-  hu:{label:'SZJA-kulcs',normal:'15% – 2026-os szabály',simulation:'9% – összehasonlítás',note:'A 9% csak összehasonlító számítás, nem hatályos 2026-os adókulcs.',simStatus:'9%-os összehasonlító számítás · Salary API',unavailable:'A 9%-os számítás most nem érhető el az API-ban.'},
-  en:{label:'Income tax rate',normal:'15% – 2026 rules',simulation:'9% – comparison',note:'The 9% option is a comparison only, not the 2026 statutory rate.',simStatus:'9% comparison · Salary API',unavailable:'The 9% option is not yet available from the API.'},
-  de:{label:'Einkommensteuersatz',normal:'15 % – Regeln 2026',simulation:'9 % – Vergleich',note:'Die Option mit 9 % dient nur zum Vergleich und gilt 2026 nicht als gesetzlicher Steuersatz.',simStatus:'9-%-Vergleich · Salary API',unavailable:'Die 9-%-Berechnung ist derzeit über die API nicht verfügbar.'}
+  hu:{label:'SZJA-kulcs',normal:'15% – 2026-os szabály',simulation:'9% – összehasonlítás',note:'A 9% csak összehasonlító számítás, nem hatályos 2026-os adókulcs.',simStatus:'9%-os összehasonlító számítás · Salary API',unavailable:'A 9%-os számítás most nem érhető el az API-ban.',apiUnavailable:'A bérszámítás most nem érhető el. Próbáld újra később.'},
+  en:{label:'Income tax rate',normal:'15% – 2026 rules',simulation:'9% – comparison',note:'The 9% option is a comparison only, not the 2026 statutory rate.',simStatus:'9% comparison · Salary API',unavailable:'The 9% option is not yet available from the API.',apiUnavailable:'Salary calculation is temporarily unavailable. Try again later.'},
+  de:{label:'Einkommensteuersatz',normal:'15 % – Regeln 2026',simulation:'9 % – Vergleich',note:'Die Option mit 9 % dient nur zum Vergleich und gilt 2026 nicht als gesetzlicher Steuersatz.',simStatus:'9-%-Vergleich · Salary API',unavailable:'Die 9-%-Berechnung ist derzeit über die API nicht verfügbar.',apiUnavailable:'Die Gehaltsberechnung ist vorübergehend nicht verfügbar. Versuche es später erneut.'}
 };
 const text=()=>copy[root.dataset.language]||copy.hu;
 const rate=()=>rateSelect.value==='9'?9:15;
@@ -32,7 +32,6 @@ function labels(){
  document.querySelectorAll('[data-salary-direction]').forEach(b=>{const active=b.dataset.salaryDirection===direction;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});
 }
 function setStatus(key){const d=dict();if(status)status.textContent=d[key]||'';}
-function fallback(amount){return direction==='gross-to-net'?amount*.665:amount/.665}
 async function calculate(){
  clearTimeout(timer);
  const raw=input.value;if(!/\d/.test(raw)){result.textContent='—';return}
@@ -53,15 +52,10 @@ async function calculate(){
   if(id!==request)return;
   lastOutput=value;result.textContent=format(value);
   if(selectedRate===9){if(status)status.textContent=text().simStatus}else setStatus('salaryApiLive');
-  widget.dataset.fallback='false';
  }catch(_){
   if(id!==request)return;
-  if(selectedRate===9){
-   lastOutput=NaN;result.textContent='—';if(status)status.textContent=text().unavailable;
-  }else{
-   const value=fallback(amount);lastOutput=value;result.textContent=format(value);setStatus('salaryPreviewFallback');
-  }
-  widget.dataset.fallback='true';
+  lastOutput=NaN;result.textContent='—';
+  if(status)status.textContent=selectedRate===9?text().unavailable:text().apiUnavailable;
  }finally{if(id===request)widget.classList.remove('is-calculating')}
 }
 input.addEventListener('focus',()=>{const n=parse(input.value);if(Number.isFinite(n))input.value=String(Math.round(n))});
