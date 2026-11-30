@@ -4,6 +4,13 @@
   const API_BASE = "https://api.kalkulatorbazis.hu";
   const TIMEOUT_MS = 6000;
   const DEBOUNCE_MS = 300;
+  const inputIds = [
+    "gross", "net-input", "salary-tax-rate", "under25", "first-married",
+    "first-married-tax-base", "mother-benefit", "personal-allowance",
+    "family-dependants", "family-eligible", "family-disabled", "family-claim-mode",
+    "family-claim-percent", "family-claimed-tax-base", "family-omit-contribution",
+  ];
+  const fields = Object.fromEntries(inputIds.map((id) => [id, document.getElementById(id)]));
 
   let timer = null;
   let sequence = 0;
@@ -20,39 +27,28 @@
   const resultEmployer = document.getElementById("result-employer");
   const resultDiff = document.getElementById("result-diff");
 
-  function ensureFamilyGuidance() {
-    const familyBox = document.querySelector(".family-box");
-    if (!familyBox) return null;
-    let guidance = document.getElementById("family-guidance");
-    if (!guidance) {
-      guidance = document.createElement("p");
-      guidance.id = "family-guidance";
-      guidance.className = "family-guidance";
-      guidance.setAttribute("role", "status");
-      guidance.setAttribute("aria-live", "polite");
-      guidance.hidden = true;
-      familyBox.appendChild(guidance);
-    }
-    return guidance;
-  }
-
-  const familyGuidance = ensureFamilyGuidance();
+  const resultMother = document.getElementById("result-mother");
+  const resultPersonal = document.getElementById("result-personal");
+  const familyGuidance = document.getElementById("family-guidance");
 
   function format(value) {
     return new Intl.NumberFormat("hu-HU").format(Math.round(Number(value) || 0));
   }
 
-  function parseAmount(value) {
-    const digits = String(value || "").replace(/[^0-9]/g, "");
-    const parsed = Number.parseInt(digits, 10);
-    return Number.isFinite(parsed) ? parsed : 0;
+  function numberValue(id, emptyValue) {
+    const field = fields[id];
+    if (!field.validity.valid) return NaN;
+    return field.value === "" ? emptyValue : Number(field.value);
   }
 
   function parseCount(id) {
-    const raw = document.getElementById(id)?.value;
-    if (raw === undefined || raw === null || raw === "") return 0;
-    const value = Number(raw);
-    return Number.isInteger(value) && value >= 0 && value <= 20 ? value : null;
+    const value = numberValue(id, 0);
+    return Number.isInteger(value) && value >= 0 && value <= 20 ? value : NaN;
+  }
+
+  function showField(fieldId, visible) {
+    document.getElementById(fieldId + "-field").hidden = !visible;
+    fields[fieldId].disabled = !visible;
   }
 
   function setFamilyGuidance(message = "", invalidIds = []) {
@@ -60,8 +56,8 @@
       familyGuidance.textContent = message;
       familyGuidance.hidden = !message;
     }
-    ["family-dependants", "family-eligible"].forEach((id) => {
-      const element = document.getElementById(id);
+    inputIds.forEach((id) => {
+      const element = fields[id];
       if (!element) return;
       if (invalidIds.includes(id)) element.setAttribute("aria-invalid", "true");
       else element.removeAttribute("aria-invalid");
@@ -69,7 +65,7 @@
   }
 
   function clearDetails() {
-    [resultGross, resultSzja, resultTb, resultFamily, resultMarried, resultUnder25, resultEmployer]
+    [resultGross, resultSzja, resultTb, resultFamily, resultMarried, resultUnder25, resultMother, resultPersonal, resultEmployer]
       .forEach((element) => { element.textContent = ""; });
   }
 
@@ -102,49 +98,81 @@
 
   function currentJob() {
     const direction = document.querySelector("input[name='calc-type']:checked")?.value || "gross-to-net";
-    const amountElement = direction === "gross-to-net"
-      ? document.getElementById("gross")
-      : document.getElementById("net-input");
-    const amount = parseAmount(amountElement?.value);
-    if (amount <= 0) return null;
+    const amountId = direction === "gross-to-net" ? "gross" : "net-input";
+    const rawAmount = fields[amountId].value.replace(/\s/gu, "");
+    const firstMarried = fields["first-married"].checked;
+    const claimByTaxBase = fields["family-claim-mode"].value === "tax-base";
+    showField("first-married-tax-base", firstMarried);
+    document.getElementById("family-percent-field").hidden = claimByTaxBase;
+    fields["family-claim-percent"].disabled = claimByTaxBase;
+    showField("family-claimed-tax-base", claimByTaxBase);
+    if (!rawAmount) return null;
+    const amount = Number(rawAmount);
 
     const dependants = parseCount("family-dependants");
     const eligibleDependants = parseCount("family-eligible");
+    const disabledEligibleDependants = parseCount("family-disabled");
+    const claimId = claimByTaxBase ? "family-claimed-tax-base" : "family-claim-percent";
+    const claim = numberValue(claimId, claimByTaxBase ? 0 : 100);
+    const marriedClaim = firstMarried ? numberValue("first-married-tax-base", undefined) : undefined;
 
-    if (dependants === null || eligibleDependants === null) {
-      return { validationError: "Az eltartottak száma 0 és 20 közötti egész szám legyen." };
+    const invalidCountFields = [
+      ["family-dependants", dependants],
+      ["family-eligible", eligibleDependants],
+      ["family-disabled", disabledEligibleDependants],
+    ].filter(([, value]) => !Number.isFinite(value)).map(([id]) => id);
+    if (invalidCountFields.length) {
+      return {
+        validationError: "Az eltartottak száma 0 és 20 közötti egész szám legyen.",
+        invalidFields: invalidCountFields,
+      };
     }
 
+    const invalidFields = [
+      [amountId, /^\d+$/u.test(rawAmount) && amount <= 1_000_000_000],
+      [claimId, Number.isSafeInteger(claim) || (!claimByTaxBase && Number.isFinite(claim))],
+      ["first-married-tax-base", marriedClaim === undefined || Number.isFinite(marriedClaim)],
+    ].filter(([, valid]) => !valid).map(([id]) => id);
+    if (invalidFields.length) {
+      return { validationError: "Ellenőrizd a megjelölt mezők értékét és a megengedett tartományt.", invalidFields };
+    }
     if (eligibleDependants > dependants) {
       return {
-        validationError:
-          `A kedvezményezett eltartottak száma nem lehet több az összes eltartott számánál. ` +
-          `Állítsd az „Eltartottak száma” mezőt legalább ${eligibleDependants}-re, vagy csökkentsd a kedvezményezett eltartottak számát ${dependants}-re.`,
+        validationError: "A kedvezményezett eltartottak száma nem lehet több az összes eltartott számánál.",
         invalidFields: ["family-dependants", "family-eligible"],
+      };
+    }
+    if (disabledEligibleDependants > eligibleDependants) {
+      return {
+        validationError: "Az emelt kedvezményre jogosultak száma legfeljebb annyi lehet, mint a kedvezményezett eltartottaké.",
+        invalidFields: ["family-disabled", "family-eligible"],
       };
     }
 
     const common = {
-      szjaRatePercent: Number(document.getElementById("salary-tax-rate")?.value) === 9 ? 9 : 15,
-      under25: Boolean(document.getElementById("under25")?.checked),
-      firstMarried: Boolean(document.getElementById("first-married")?.checked),
-      motherBenefit: "none",
-      personalAllowance: false,
+      taxYear: 2026,
+      szjaRatePercent: Number(fields["salary-tax-rate"].value),
+      under25: fields.under25.checked,
+      firstMarried,
+      motherBenefit: fields["mother-benefit"].value,
+      personalAllowance: fields["personal-allowance"].checked,
     };
+    if (marriedClaim !== undefined) common.firstMarriedClaimedTaxBase = marriedClaim;
 
-    if (dependants > 0 || eligibleDependants > 0) {
+    const omitContributionAllowance = fields["family-omit-contribution"].checked;
+    if (dependants || claimByTaxBase || claim !== 100 || omitContributionAllowance) {
       common.family = {
         dependants,
         eligibleDependants,
-        disabledEligibleDependants: 0,
-        claimPercent: 100,
+        disabledEligibleDependants,
+        ...(claimByTaxBase ? { claimedTaxBase: claim } : { claimPercent: claim }),
+        omitContributionAllowance,
       };
     }
 
     return {
       direction,
       amount,
-      dependants,
       eligibleDependants,
       payload: direction === "gross-to-net"
         ? { gross: amount, ...common }
@@ -153,7 +181,7 @@
   }
 
   function renderApiResult(job, data) {
-    if (!data || !data.taxes || !data.benefits || !data.employer) return false;
+    if (!data || data.taxYear !== job.payload.taxYear || !data.taxes || !data.benefits?.family || !data.employer) return false;
     const expectedRate = job.payload.szjaRatePercent;
     const confirmedRate = data.taxes.szjaRatePercent;
     if (confirmedRate !== undefined && confirmedRate !== expectedRate) return false;
@@ -172,11 +200,17 @@
     resultFamily.textContent = job.eligibleDependants > 0
       ? `Ezen a kereseten érvényesített családi kedvezmény: ${format(family.used)} Ft`
       : "";
-    resultMarried.textContent = document.getElementById("first-married")?.checked
+    resultMarried.textContent = job.payload.firstMarried
       ? `Felhasznált első házas kedvezmény: ${format(data.benefits.firstMarriedSaving)} Ft`
       : "";
-    resultUnder25.textContent = document.getElementById("under25")?.checked
+    resultUnder25.textContent = job.payload.under25
       ? `25 év alatti kedvezményből felhasználva: ${format(data.benefits.under25Saving)} Ft`
+      : "";
+    resultMother.textContent = job.payload.motherBenefit !== "none"
+      ? `Felhasznált anyakedvezmény: ${format(data.benefits.motherSaving)} Ft`
+      : "";
+    resultPersonal.textContent = job.payload.personalAllowance
+      ? `Felhasznált személyi kedvezmény: ${format(data.benefits.personalAllowanceSaving)} Ft`
       : "";
     resultEmployer.textContent = `Becsült teljes munkáltatói költség: ${format(data.employer.totalCost)} Ft`;
 
@@ -184,11 +218,11 @@
     if (job.payload.szjaRatePercent === 9) notes.unshift("9%-os összehasonlító számítás – nem a hatályos 2026-os és nem a végleges 2027-es adószabály.");
     if (family?.unusedTaxEffect > 0) {
       notes.push(
-        `A családi kedvezményből ezen a kereseten még ${format(family.unusedTaxEffect)} Ft nem érvényesíthető, mert az SZJA és a fizetendő TB-járulék már 0 Ft-ra csökkent. ` +
+        `A családi kedvezményből ezen a kereseten még ${format(family.unusedTaxEffect)} Ft nem érvényesíthető a kiválasztott beállítások mellett. ` +
         "A fennmaradó rész jogosultságtól függően más jogosulttal közösen vagy az éves bevallásban is érvényesíthető lehet."
       );
     }
-    if (document.getElementById("under25")?.checked && document.getElementById("first-married")?.checked) {
+    if (job.payload.under25 && job.payload.firstMarried) {
       notes.push("A 25 év alatti és az első házas kedvezmény együttes jogosultsága az egyéni körülményektől is függ.");
     }
     resultDiff.textContent = [...new Set(notes)].join(" ");
@@ -292,7 +326,7 @@
       cancel();
       setFamilyGuidance(
         job.validationError,
-        job.invalidFields || ["family-dependants", "family-eligible"],
+        job.invalidFields,
       );
       showGuidance(job.validationError);
       return;
@@ -305,8 +339,7 @@
     timer = window.setTimeout(() => run(job, jobSequence), DEBOUNCE_MS);
   }
 
-  ["gross", "net-input", "salary-tax-rate", "under25", "first-married", "family-dependants", "family-eligible"].forEach((id) => {
-    const element = document.getElementById(id);
+  Object.values(fields).forEach((element) => {
     element?.addEventListener("input", scheduleFromUi);
     element?.addEventListener("change", scheduleFromUi);
   });

@@ -386,9 +386,28 @@ const cases = [
   test("kalkulatorok/netto-brutto-kalkulator.html", "Nettó–bruttó API-kliens", `
     choose('input[name="calc-type"][value="gross-to-net"]'); set('gross', 500000); await delay(720);
     const actual = number('#result-net');
-    const valid = actual === 332500 && window.__salaryRequests?.at(-1)?.body?.gross === 500000;
+    const initial = actual === 332500 && window.__salaryRequests?.at(-1)?.body?.gross === 500000;
     checked('under25', true); await delay(720);
     const boundary = number('#result-net') === 407500;
+    checked('under25', false);
+    checked('first-married', true); set('first-married-tax-base', 0);
+    checked('personal-allowance', true); set('mother-benefit', 'under30');
+    set('family-dependants', 2); set('family-eligible', 1); set('family-disabled', 1);
+    set('family-claim-percent', 42.5); checked('family-omit-contribution', true);
+    const percentReady = await waitFor(() => window.__salaryRequests.at(-1)?.body.family?.claimPercent === 42.5);
+    const percent = window.__salaryRequests.at(-1)?.body;
+    const sharedSettings = percent?.taxYear === 2026 && percent.firstMarriedClaimedTaxBase === 0
+      && percent.personalAllowance === true && percent.motherBenefit === 'under30'
+      && percent.family?.disabledEligibleDependants === 1 && percent.family.omitContributionAllowance === true
+      && !Object.hasOwn(percent.family, 'claimedTaxBase');
+
+    set('family-claim-mode', 'tax-base'); set('family-claimed-tax-base', 120000);
+    choose('input[name="calc-type"][value="net-to-gross"]'); set('net-input', 332500);
+    const reverseReady = await waitFor(() => window.__salaryRequests.at(-1)?.url.endsWith('/net-to-gross'));
+    const reverse = window.__salaryRequests.at(-1)?.body;
+    const valid = initial && percentReady && sharedSettings && reverseReady && reverse?.desiredNet === 332500
+      && reverse.family?.claimedTaxBase === 120000 && !Object.hasOwn(reverse.family, 'claimPercent')
+      && reverse.firstMarriedClaimedTaxBase === 0 && reverse.motherBenefit === 'under30';
     const beforeInvalidRequests = window.__salaryRequests?.length || 0;
     set('family-dependants', 0); set('family-eligible', 1); await delay(360);
     const invalid = /nem lehet több/.test(text('#result-diff'))
@@ -563,6 +582,7 @@ async function main() {
           const szja = body.under25 ? 0 : gross * 0.15;
           const tb = gross * 0.185;
           const data = {
+            taxYear: 2026,
             gross,
             net: gross - szja - tb,
             taxes: { szja, tb },
