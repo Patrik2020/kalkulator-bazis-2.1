@@ -14,7 +14,7 @@ for(const [label,source,id] of [["Full calculator",page,"salary-tax-rate"],["Hom
  assert.match(source,/value="15" selected/);
  assert.match(source,/value="9"/);
 }
-assert.match(fullClient,/szjaRatePercent: Number\(document\.getElementById\("salary-tax-rate"\)/);
+assert.match(fullClient,/szjaRatePercent: Number\(fields\["salary-tax-rate"\]\.value/);
 assert.match(fullClient,/confirmedRate !== 9/);
 assert.match(quickClient,/szjaRatePercent:selectedRate/);
 assert.match(quickClient,/returnedRate!==9/);

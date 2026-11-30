@@ -13,32 +13,6 @@ function replaceExact(source, oldText, newText, label) {
 }
 
 const transforms = {
-  "js/penzugyi/netto-brutto-shadow.js": (source) => {
-    let out = source;
-    out = replaceExact(out,
-      `  function parseCount(id) {\n    const value = Number.parseInt(document.getElementById(id)?.value, 10);\n    return Number.isFinite(value) ? Math.max(0, Math.min(20, value)) : 0;\n  }`,
-      `  function parseCount(id) {\n    const raw = document.getElementById(id)?.value;\n    if (raw === undefined || raw === null || raw === "") return 0;\n    const value = Number(raw);\n    return Number.isInteger(value) && value >= 0 && value <= 20 ? value : null;\n  }`,
-      "bérkalkulátor eltartottszám egész számként");
-    out = replaceExact(out,
-      `    const dependants = parseCount("family-dependants");\n    const eligibleDependants = parseCount("family-eligible");\n\n    if (eligibleDependants > dependants) {`,
-      `    const dependants = parseCount("family-dependants");\n    const eligibleDependants = parseCount("family-eligible");\n\n    if (dependants === null || eligibleDependants === null) {\n      return { validationError: "Az eltartottak száma 0 és 20 közötti egész szám legyen." };\n    }\n\n    if (eligibleDependants > dependants) {`,
-      "bérkalkulátor tört eltartott elutasítása");
-    return out;
-  },
-
-  "kalkulatorok/netto-brutto-kalkulator.html": (source) => {
-    let out = source;
-    out = replaceExact(out,
-      `<input type="number" id="family-dependants" min="0" max="20" value="0" inputmode="numeric" step="any">`,
-      `<input type="number" id="family-dependants" min="0" max="20" value="0" inputmode="numeric" step="1">`,
-      "eltartottak input step");
-    out = replaceExact(out,
-      `<input type="number" id="family-eligible" min="0" max="20" value="0" inputmode="numeric" step="any">`,
-      `<input type="number" id="family-eligible" min="0" max="20" value="0" inputmode="numeric" step="1">`,
-      "kedvezményezett eltartottak input step");
-    return out;
-  },
-
   "js/penzugyi/kamatos-kamat.js": (source) => {
     let out = source;
     out = replaceExact(out,
