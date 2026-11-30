@@ -1603,6 +1603,11 @@
   });
   const age = Object.freeze({
     "Életkor kalkulátor": ["Age calculator", "Altersrechner"],
+    "Életkor kalkulátor | Pontos kor évben, hónapban, napban": ["Age Calculator | Exact Age in Years, Months and Days", "Altersrechner | Genaues Alter in Jahren, Monaten und Tagen"],
+    "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban.": [
+      "Age calculator from your date of birth. See your completed years and exact age in years, months and days.",
+      "Altersrechner anhand deines Geburtsdatums. Sieh dir deine vollendeten Jahre sowie dein genaues Alter in Jahren, Monaten und Tagen an."
+    ],
     "Idő átváltó": ["Time converter", "Zeitumrechner"],
     "Idő átváltó kalkulátor": ["Time converter", "Zeitumrechner"],
     "Dátum különbség kalkulátor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
