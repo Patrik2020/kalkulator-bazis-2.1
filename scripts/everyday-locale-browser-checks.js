@@ -258,11 +258,39 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "#kalkulator [name=start]": "22:00", "#kalkulator [name=end]": "06:00", "#kalkulator [name=break]": "30", "#kalkulator [name=days]": "5", "#kalkulator [name=weeks]": "4.348" }, true);
     const hoursHu = await result("#kalkulator .everyday-result");
     assert.ok(hoursHu.includes("7 óra 30 perc"), hoursHu);
+    const hoursInputs = await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator select')].map(e => e.value)");
     for (const [language, duration, overnight] of [["en", "7 hours 30 minutes", "yes"], ["de", "7 Stunden 30 Minuten", "ja"]]) {
       await choose(language);
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(duration), translated);
       assert.ok(translated.includes(overnight), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Working Hours Calculator | Weekly and Monthly Hours"
+        : "Arbeitszeitrechner | Wochen- und Monatsstunden";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "4.33-week monthly average" : "Monatsdurchschnitts von 4,33 Wochen"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator select')].map(e => e.value)"), hoursInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `working hours: overflow at ${width}`);
     }
 
