@@ -102,7 +102,7 @@
       ],
       scripts: [
         "js/publisher-ads.js?v=101737de80f7",
-        "js/theme.js?v=821dc25f7f35",
+        "js/theme.js?v=8360b1f995c2",
         "js/pwa.js?v=fb055828c8f9",
         "js/wise-partner.js?v=8b8b0efca236",
         "js/site-accessibility.js?v=ab9b5783c5ec",
