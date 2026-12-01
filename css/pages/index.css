@@ -43,84 +43,6 @@
     linear-gradient(135deg, #f9fbff 0%, #eef6ff 54%, #f8fbff 100%);
 }
 
-.home-hero-decoration {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.home-orb,
-.home-math-symbol {
-  position: absolute;
-  display: block;
-}
-
-.home-orb {
-  border: 1px solid rgba(11, 102, 242, 0.08);
-  border-radius: 50%;
-  background: linear-gradient(145deg, rgba(11, 102, 242, 0.10), rgba(255, 255, 255, 0.18));
-  filter: blur(0.2px);
-}
-
-.home-orb-one {
-  top: -190px;
-  left: -115px;
-  width: 360px;
-  height: 360px;
-}
-
-.home-orb-two {
-  right: -180px;
-  bottom: -245px;
-  width: 430px;
-  height: 430px;
-}
-
-.home-math-symbol {
-  color: rgba(11, 102, 242, 0.10);
-  font-weight: 850;
-  line-height: 1;
-  user-select: none;
-}
-
-.home-math-symbol-one {
-  top: 18%;
-  left: 3%;
-  font-size: clamp(2.8rem, 5vw, 5.2rem);
-  transform: rotate(-8deg);
-}
-
-.home-math-symbol-two {
-  right: 3.5%;
-  bottom: 16%;
-  font-size: clamp(2.4rem, 4vw, 4.6rem);
-  transform: rotate(7deg);
-}
-
-.home-math-symbol-three {
-  top: 10%;
-  right: 42%;
-  font-size: clamp(2rem, 3vw, 3.5rem);
-  transform: rotate(5deg);
-}
-
-.home-hero-layout {
-  display: grid;
-  align-items: center;
-  gap: clamp(40px, 6vw, 84px);
-  min-height: 610px;
-  padding-top: clamp(64px, 7vw, 96px);
-  padding-bottom: 52px;
-}
-
-.home-hero-copy {
-  position: relative;
-  z-index: 3;
-  max-width: 680px;
-}
-
 .home-eyebrow {
   display: inline-flex;
   align-items: center;
@@ -1104,10 +1026,6 @@
 }
 
 @media (min-width: 960px) {
-  .home-hero-layout {
-    grid-template-columns: minmax(0, 1.12fr) minmax(390px, 0.88fr);
-  }
-
   .category-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1118,15 +1036,6 @@
 }
 
 @media (max-width: 959px) {
-  .home-hero-layout {
-    text-align: center;
-  }
-
-  .home-hero-copy {
-    max-width: 760px;
-    margin-inline: auto;
-  }
-
   .home-hero-lead,
   .home-search {
     margin-inline: auto;
@@ -1153,12 +1062,6 @@
 }
 
 @media (max-width: 679px) {
-  .home-hero-layout {
-    min-height: 0;
-    padding-top: 48px;
-    padding-bottom: 34px;
-  }
-
   .home-eyebrow {
     margin-bottom: 15px;
   }
