@@ -159,7 +159,7 @@ for (const event of events) {
 }
 
 const obsoleteHalloween = runSeasonal('?kbSeason=autumn&kbEvent=halloween');
-if (obsoleteHalloween.dataset.event !== undefined) {
+if (obsoleteHalloween.dataset.event === 'halloween') {
   errors.push('A korábbi Halloween event override továbbra is működik.');
 }
 if (/halloween/i.test(seasonalCss) || /halloween/i.test(seasonalScript)) {

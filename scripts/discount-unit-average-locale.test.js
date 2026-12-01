@@ -105,6 +105,17 @@ test("age calculator metadata and WebPage schema copy have natural English and G
   assert.equal(api.translate(page, title, "hu"), null);
 });
 
+test("date difference metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "datum-kulonbseg-kalkulator";
+  const title = "Dátumkülönbség kalkulátor | Napok két dátum között";
+  const description = "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát.";
+  assert.equal(api.translate(page, title, "en"), "Date Difference Calculator | Days Between Two Dates");
+  assert.equal(api.translate(page, title, "de"), "Datumsdifferenz-Rechner | Tage zwischen zwei Daten");
+  assert.match(api.translate(page, description, "en"), /number of days between them/u);
+  assert.match(api.translate(page, description, "de"), /Anzahl der dazwischenliegenden Tage/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
 test("dictionary entries are reviewed pairs and unknown text falls back to Hungarian", () => {
   for (const dictionary of [api.shared, api.content, ...Object.values(api.dictionaries)]) {
     for (const [source, pair] of Object.entries(dictionary)) {
