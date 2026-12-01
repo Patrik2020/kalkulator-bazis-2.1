@@ -148,11 +148,53 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "[name=birth]": "2000-01-01", "[name=asOf]": "2020-01-01" }, true);
     const ageHu = await result("#kalkulator .everyday-result");
     assert.match(ageHu, /20 év 0 hónap 0 nap/);
+    const ageHuMetadata = await evaluate(`(() => {
+      const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+      return {
+        title: document.title,
+        description: document.querySelector('meta[name="description"]').content,
+        schemaTitle: schema['@graph'][0].name,
+        schemaDescription: schema['@graph'][0].description,
+        schemaLanguage: schema['@graph'][0].inLanguage
+      };
+    })()`);
+    assert.equal(ageHuMetadata.title, "Életkor kalkulátor | Pontos kor évben, hónapban, napban");
+    assert.match(ageHuMetadata.description, /betöltött éveket/u);
+    assert.equal(ageHuMetadata.schemaTitle, ageHuMetadata.title);
+    assert.equal(ageHuMetadata.schemaLanguage, "hu-HU");
     for (const [language, duration, label] of [["en", "20 years 0 months 0 days", "Exact age"], ["de", "20 Jahre 0 Monate 0 Tage", "Genaues Alter"]]) {
       await choose(language);
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(duration), translated);
       assert.ok(translated.includes(label), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Age Calculator | Exact Age in Years, Months and Days"
+        : "Altersrechner | Genaues Alter in Jahren, Monaten und Tagen";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "completed years" : "vollendeten Jahre"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.equal(await evaluate("document.querySelector('[name=birth]').value"), "2000-01-01");
+      assert.equal(await evaluate("document.querySelector('[name=asOf]').value"), "2020-01-01");
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `age: overflow at ${width}`);
     }
 
@@ -161,11 +203,53 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "[name=start]": "2026-10-01", "[name=end]": "2026-10-08", "[name=offset]": "5" }, true);
     const dateDiffHu = await result("#kalkulator .everyday-result");
     assert.match(dateDiffHu, /7 nap/);
+    const dateDiffHuMetadata = await evaluate(`(() => {
+      const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+      return {
+        title: document.title,
+        description: document.querySelector('meta[name="description"]').content,
+        schemaTitle: schema['@graph'][0].name,
+        schemaLanguage: schema['@graph'][0].inLanguage
+      };
+    })()`);
+    assert.equal(dateDiffHuMetadata.title, "Dátumkülönbség kalkulátor | Napok két dátum között");
+    assert.match(dateDiffHuMetadata.description, /kezdő- és záródátumot/u);
+    assert.equal(dateDiffHuMetadata.schemaTitle, dateDiffHuMetadata.title);
+    assert.equal(dateDiffHuMetadata.schemaLanguage, "hu-HU");
     for (const [language, expectedLabel, expectedDate] of [["en", "Difference", "06/10/2026"], ["de", "Differenz", "06.10.2026"]]) {
       await choose(language);
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(expectedLabel), translated);
       assert.ok(translated.includes(expectedDate), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Date Difference Calculator | Days Between Two Dates"
+        : "Datumsdifferenz-Rechner | Tage zwischen zwei Daten";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "number of days" : "dazwischenliegenden Tage"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.equal(await evaluate("document.querySelector('[name=start]').value"), "2026-10-01");
+      assert.equal(await evaluate("document.querySelector('[name=end]').value"), "2026-10-08");
+      assert.equal(await evaluate("document.querySelector('[name=offset]').value"), "5");
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `date difference: overflow at ${width}`);
     }
 

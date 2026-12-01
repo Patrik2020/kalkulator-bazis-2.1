@@ -94,6 +94,28 @@ test("tip calculator metadata and WebPage schema copy have natural English and G
   assert.equal(api.translate(page, title, "hu"), null);
 });
 
+test("age calculator metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "eletkor-kalkulator";
+  const title = "Életkor kalkulátor | Pontos kor évben, hónapban, napban";
+  const description = "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban.";
+  assert.equal(api.translate(page, title, "en"), "Age Calculator | Exact Age in Years, Months and Days");
+  assert.equal(api.translate(page, title, "de"), "Altersrechner | Genaues Alter in Jahren, Monaten und Tagen");
+  assert.match(api.translate(page, description, "en"), /completed years and exact age/u);
+  assert.match(api.translate(page, description, "de"), /vollendeten Jahre sowie dein genaues Alter/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
+test("date difference metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "datum-kulonbseg-kalkulator";
+  const title = "Dátumkülönbség kalkulátor | Napok két dátum között";
+  const description = "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát.";
+  assert.equal(api.translate(page, title, "en"), "Date Difference Calculator | Days Between Two Dates");
+  assert.equal(api.translate(page, title, "de"), "Datumsdifferenz-Rechner | Tage zwischen zwei Daten");
+  assert.match(api.translate(page, description, "en"), /number of days between them/u);
+  assert.match(api.translate(page, description, "de"), /Anzahl der dazwischenliegenden Tage/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
 test("dictionary entries are reviewed pairs and unknown text falls back to Hungarian", () => {
   for (const dictionary of [api.shared, api.content, ...Object.values(api.dictionaries)]) {
     for (const [source, pair] of Object.entries(dictionary)) {

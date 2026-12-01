@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 124,
-  "schemaCopyGaps": 64,
+  "metadataGaps": 100,
+  "schemaCopyGaps": 56,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -161,179 +161,15 @@
     {
       "path": "kalkulatorok/eletkor-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/datum-kulonbseg-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {

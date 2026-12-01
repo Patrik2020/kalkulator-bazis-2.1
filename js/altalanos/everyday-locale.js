@@ -1603,6 +1603,11 @@
   });
   const age = Object.freeze({
     "Életkor kalkulátor": ["Age calculator", "Altersrechner"],
+    "Életkor kalkulátor | Pontos kor évben, hónapban, napban": ["Age Calculator | Exact Age in Years, Months and Days", "Altersrechner | Genaues Alter in Jahren, Monaten und Tagen"],
+    "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban.": [
+      "Age calculator from your date of birth. See your completed years and exact age in years, months and days.",
+      "Altersrechner anhand deines Geburtsdatums. Sieh dir deine vollendeten Jahre sowie dein genaues Alter in Jahren, Monaten und Tagen an."
+    ],
     "Idő átváltó": ["Time converter", "Zeitumrechner"],
     "Idő átváltó kalkulátor": ["Time converter", "Zeitumrechner"],
     "Dátum különbség kalkulátor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
@@ -1685,6 +1690,11 @@
   });
   const dateDifference = Object.freeze({
     "Dátum különbség kalkulátor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
+    "Dátumkülönbség kalkulátor | Napok két dátum között": ["Date Difference Calculator | Days Between Two Dates", "Datumsdifferenz-Rechner | Tage zwischen zwei Daten"],
+    "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát.": [
+      "Date difference calculator for measuring the interval between two dates. Choose a start and end date to see the number of days between them.",
+      "Datumsdifferenz-Rechner zur Berechnung des Abstands zwischen zwei Daten. Wähle ein Start- und Enddatum und sieh dir die Anzahl der dazwischenliegenden Tage an."
+    ],
     "Életkor kalkulátor": ["Age calculator", "Altersrechner"],
     "Számold ki két dátum közötti napok számát egyszerűen.": ["Quickly calculate the number of days between two dates.", "Berechne schnell die Anzahl der Tage zwischen zwei Daten."],
     "Dátumkülönbség-, munkanap- és dátumművelet-kalkulátor": ["Date difference, working-day and date arithmetic calculator", "Rechner für Datumsdifferenz, Arbeitstage und Datumsoperationen"],
