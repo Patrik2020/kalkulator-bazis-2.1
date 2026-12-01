@@ -914,6 +914,22 @@ const run = async () => {
       escape(menuButton);
       return closedForPicker && escapeRestored && menuOwnsState;
     })();
+    const seasonPickerButtonsMatchPage = (() => {
+      document.getElementById('seasonBtn').click();
+      const seasonPicker = document.getElementById('seasonPop');
+      seasonPicker.querySelector('[data-i18n="seasonPreview"]').click();
+      const stayedOpen = !seasonPicker.hidden;
+      const options = [...seasonPicker.querySelectorAll('button[data-season]')];
+      const option = options.find((button) => button.dataset.season !== document.documentElement.dataset.season);
+      option.click();
+      const selected = options.filter((button) => button.getAttribute('aria-pressed') === 'true');
+      const matched = stayedOpen && selected.length === 1 && selected[0] === option && option.classList.contains('active')
+        && document.documentElement.dataset.season === option.dataset.season
+        && !document.documentElement.hasAttribute('aria-pressed') && seasonPicker.hidden;
+      document.getElementById('seasonBtn').click();
+      document.getElementById('seasonAuto').click();
+      return matched;
+    })();
     const details = [...document.querySelectorAll('.faq-list details')];
     details[0]?.querySelector('summary')?.click();
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -957,7 +973,7 @@ const run = async () => {
     const helpClosed = helpPanel?.dataset.open === 'false' && helpPanel?.getAttribute('aria-hidden') === 'true';
     const helpFocusRestored = document.activeElement === launcher;
     const activeHomeLinks = document.querySelectorAll('#menu [aria-current="page"], .nav [aria-current="page"]').length;
-    return { menuOpened, menuClosed, menuAndPickersStayInSync, openFaqCount, faqPresent, cookieHiddenInitially, cookieVisibleAfterOpen, settingsVisible, cookieHiddenAfterEscape, cookieStored, helpOpened, helpFocusInside, helpFocusDetails, helpClosed, helpFocusRestored, activeHomeLinks };
+    return { menuOpened, menuClosed, menuAndPickersStayInSync, seasonPickerButtonsMatchPage, openFaqCount, faqPresent, cookieHiddenInitially, cookieVisibleAfterOpen, settingsVisible, cookieHiddenAfterEscape, cookieStored, helpOpened, helpFocusInside, helpFocusDetails, helpClosed, helpFocusRestored, activeHomeLinks };
   })()`);
 
   await navigate("/");
@@ -1104,6 +1120,7 @@ const run = async () => {
     [interactions.menuOpened === "true", "A mobilmenü nem nyílt ki."],
     [interactions.menuClosed === "false", "A mobilmenü nem zárult be Escape-re."],
     [interactions.menuAndPickersStayInSync, "A mobilmenü és a választópanelek állapota vagy fókusza eltért."],
+    [interactions.seasonPickerButtonsMatchPage, "Az évszakválasztó gombjainak állapota eltér a kiválasztott évszaktól."],
     [!interactions.faqPresent || interactions.openFaqCount === 1, "A GYIK harmonika egyszerre több elemet hagyott nyitva."],
     [interactions.cookieHiddenInitially, "A mentett döntés ellenére megjelent a sütipanel."],
     [interactions.cookieVisibleAfterOpen && interactions.settingsVisible, "A sütibeállítások nem nyíltak meg."],
