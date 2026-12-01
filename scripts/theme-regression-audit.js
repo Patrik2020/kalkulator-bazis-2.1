@@ -15,6 +15,8 @@ const visual = fs.readFileSync(visualPath, 'utf8');
 const hardening = fs.readFileSync(hardeningPath, 'utf8');
 const style = fs.readFileSync(stylePath, 'utf8');
 const seasonalCss = fs.readFileSync(seasonalCssPath, 'utf8');
+const autumnCss = fs.readFileSync(path.join(root, 'css/seasonal-autumn-global.css'), 'utf8');
+const homeCss = fs.readFileSync(path.join(root, 'css/pages/home-redesign-v17.css'), 'utf8');
 const seasonalScript = fs.readFileSync(seasonalScriptPath, 'utf8');
 const themeScript = fs.readFileSync(themeScriptPath, 'utf8');
 
@@ -97,13 +99,14 @@ for (const event of events) {
   }
 }
 
-if (!seasonalCss.includes('html[data-theme="dark"][data-season]')) {
+const autumnDarkTokens = blockFor(autumnCss, 'html[data-theme="dark"][data-season="autumn"]');
+if (!autumnDarkTokens.includes('--primary:') || !autumnDarkTokens.includes('--text:')) {
   errors.push('A szezonális réteghez nincs dark-mode kontrasztvédelem.');
 }
-if (!seasonalCss.includes('@media (prefers-reduced-motion: reduce)')) {
+if (!/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^{}]*\{[^{}]*animation:\s*none\b/.test(homeCss)) {
   errors.push('A szezonális animációhoz nincs reduced-motion védelem.');
 }
-if (!themeScript.includes('css/seasonal-theme.css') || !themeScript.includes('js/seasonal-theme.js')) {
+if (!themeScript.includes('css/seasonal-theme.css') || !themeScript.includes('js/seasonal-theme.js') || !themeScript.includes('css/seasonal-autumn-global.css')) {
   errors.push('A globális theme.js nem tölti be a szezonális CSS/JS réteget.');
 }
 if (!seasonalScript.includes('timeZone: "Europe/Budapest"')) {
