@@ -1777,6 +1777,11 @@
   });
   const workTime = Object.freeze({
     "Munkaidő kalkulátor": ["Working hours calculator", "Arbeitszeitrechner"],
+    "Munkaidő kalkulátor | Heti és havi óraszám": ["Working Hours Calculator | Weekly and Monthly Hours", "Arbeitszeitrechner | Wochen- und Monatsstunden"],
+    "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait.": [
+      "Working hours calculator for estimating weekly and monthly hours. Compare full-time and part-time schedules and understand the limitations of the 4.33-week monthly average.",
+      "Arbeitszeitrechner zur Schätzung der wöchentlichen und monatlichen Arbeitsstunden. Vergleiche Vollzeit- und Teilzeitmodelle und beachte die Grenzen des Monatsdurchschnitts von 4,33 Wochen."
+    ],
     "Számold ki a heti és havi munkaórát napi óraszám alapján.": ["Calculate your weekly and monthly working hours from your daily hours.", "Berechne deine wöchentliche und monatliche Arbeitszeit anhand der täglichen Stunden."],
     "Műszak- és munkaidő-kalkulátor": ["Shift and working hours calculator", "Schicht- und Arbeitszeitrechner"],
     "Kezel éjfélen átnyúló műszakot, szünetet, heti ismétlődést és havi becslést.": ["Handles overnight shifts, breaks, weekly schedules and monthly estimates.", "Berücksichtigt Nachtschichten, Pausen, Wochenpläne und Monatsschätzungen."],

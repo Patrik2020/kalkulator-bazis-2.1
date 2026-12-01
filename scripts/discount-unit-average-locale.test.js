@@ -116,6 +116,17 @@ test("date difference metadata and WebPage schema copy have natural English and 
   assert.equal(api.translate(page, title, "hu"), null);
 });
 
+test("working hours metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "munkaido-kalkulator";
+  const title = "Munkaidő kalkulátor | Heti és havi óraszám";
+  const description = "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait.";
+  assert.equal(api.translate(page, title, "en"), "Working Hours Calculator | Weekly and Monthly Hours");
+  assert.equal(api.translate(page, title, "de"), "Arbeitszeitrechner | Wochen- und Monatsstunden");
+  assert.match(api.translate(page, description, "en"), /limitations of the 4\.33-week monthly average/u);
+  assert.match(api.translate(page, description, "de"), /Grenzen des Monatsdurchschnitts von 4,33 Wochen/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
 test("dictionary entries are reviewed pairs and unknown text falls back to Hungarian", () => {
   for (const dictionary of [api.shared, api.content, ...Object.values(api.dictionaries)]) {
     for (const [source, pair] of Object.entries(dictionary)) {
