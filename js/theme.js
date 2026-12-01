@@ -8,8 +8,6 @@
   const seasonalCssAsset = "css/seasonal-theme.css?v=5846bc5604e3";
   const seasonalGlobalCssAsset = "css/seasonal-autumn-global.css?v=a8c96e02b50e";
   const seasonalScriptAsset = "js/seasonal-theme.js?v=f69c8c250a39";
-  const currentImpactCssAsset = "css/pages/current-impact.css?v=2d495ca7efb7";
-  const currentImpactScriptAsset = "js/current-impact.js?v=7926006eea55";
 
   const projectAssetUrl = (asset) => {
     const projectRoot = String(window.KB_PROJECT_ROOT || "").replace(/\/+$/, "");
@@ -44,27 +42,6 @@
 
   const loadHomeInformationArchitecture = () => {
     window.KB_SITE_RUNTIME?.loadHomeRedesign().catch((error) => console.error(error));
-  };
-
-  const loadCurrentImpact = () => {
-    if (!document.body?.classList.contains("current-page")) return;
-    if (!/\/aktualis\/[^/]+(?:\.html)?\/?$/i.test(window.location.pathname)) return;
-
-    if (!document.querySelector('link[data-kb-current-impact="style"]')) {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = projectAssetUrl(currentImpactCssAsset);
-      link.dataset.kbCurrentImpact = "style";
-      document.head.appendChild(link);
-    }
-
-    if (!document.querySelector('script[data-kb-current-impact="script"]')) {
-      const script = document.createElement("script");
-      script.src = projectAssetUrl(currentImpactScriptAsset);
-      script.async = false;
-      script.dataset.kbCurrentImpact = "script";
-      document.body.appendChild(script);
-    }
   };
 
   loadSeasonalTheme();
@@ -170,7 +147,6 @@
     ensureToggle();
     applyTheme(root.dataset.theme || "light", false);
     loadHomeInformationArchitecture();
-    loadCurrentImpact();
   };
 
   if (document.readyState === "loading") {
