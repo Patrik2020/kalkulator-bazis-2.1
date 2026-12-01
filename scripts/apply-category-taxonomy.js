@@ -225,22 +225,6 @@ function updateCategoryPage(category, data) {
   fs.writeFileSync(filePath, html, "utf8");
 }
 
-function updateHomePage(data) {
-  const filePath = path.join(root, "index.html");
-  let html = fs.readFileSync(filePath, "utf8");
-
-  const cards = categories.map((category) => `          <a href="${escapeHtml(toExtensionlessHref(category.url))}" class="card card-link ${escapeHtml(category.cardClass)}">\n            <h3>${escapeHtml(category.title)}</h3>\n            <p>${escapeHtml(category.description)}</p>\n          </a>`).join("\n\n");
-  const grid = `<div class="category-grid home-category-grid" data-render="home-categories">\n${cards}\n        </div>`;
-  html = replaceElement(html, { attr: "data-render", value: "home-categories" }, grid);
-
-  html = html.replace(
-    /<p class="home-hero-lead">[\s\S]*?<\/p>/i,
-    `<p class="home-hero-lead">Magyar nyelvű kalkulátorok és döntési segédletek mindennapi, pénzügyi, otthoni, autós, egészség- és mértékegység-számításokhoz, érthető módszertannal és forrásokkal.</p>`
-  );
-
-  fs.writeFileSync(filePath, html, "utf8");
-}
-
 function updateCatalogPage(data) {
   const filePath = path.join(root, "kalkulatorok.html");
   let html = fs.readFileSync(filePath, "utf8");
@@ -259,7 +243,6 @@ const updatedSource = updateSiteData();
 const data = mergeExpansionData(loadData(updatedSource));
 
 for (const category of categories) updateCategoryPage(category, data);
-updateHomePage(data);
 updateCatalogPage(data);
 
 console.log(`Kategória-taxonomia alkalmazva: ${categories.length} fő kategória, ${data.calculators.length} katalogizált kalkulátor.`);
