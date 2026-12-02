@@ -299,11 +299,34 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "#workStart": "2026-10-05", "#workEnd": "2026-10-09", "#workExcluded": "2026-10-07" });
     const workdaysHu = await result("#workResult");
     assert.ok(workdaysHu.includes("4"), workdaysHu);
+    const workdayInputs = await evaluate("[...document.querySelectorAll('#workStart, #workEnd, #workExcluded')].map(e => e.value)");
     for (const [language, label] of [["en", "Calculated working days:"], ["de", "Berechnete Arbeitstage:"]]) {
       await choose(language);
       const translated = await result("#workResult");
       assert.ok(translated.includes(label), translated);
       assert.ok(translated.includes("4"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Working Days Calculator | Kalkulátor Bázis"
+        : "Arbeitstage-Rechner | Kalkulátor Bázis";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#workStart, #workEnd, #workExcluded')].map(e => e.value)"), workdayInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `working days: overflow at ${width}`);
     }
 
