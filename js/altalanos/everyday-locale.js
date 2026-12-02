@@ -1906,6 +1906,7 @@
   const overtime = Object.freeze({
     "Túlóra díj": ["Overtime pay", "Überstundenvergütung"],
     "Túlóra díj kalkulátor": ["Overtime pay calculator", "Überstundenrechner"],
+    "Túlóra díj kalkulátor | Kalkulátor Bázis": ["Overtime Pay Calculator | Kalkulátor Bázis", "Überstundenrechner | Kalkulátor Bázis"],
     "Túlóra óradíj, teljes túlóradíj és a normál órabér feletti többlet kiszámítása saját szorzóval.": ["Calculate the overtime hourly rate, total overtime pay and premium over regular pay using your own multiplier.", "Berechne mit einem eigenen Faktor den Überstunden-Stundenlohn, die Gesamtvergütung und den Zuschlag gegenüber dem normalen Stundenlohn."],
     "Alap órabér (Ft)": ["Regular hourly wage (HUF)", "Regulärer Stundenlohn (HUF)"], "Túlóra (óra)": ["Overtime hours", "Überstunden"],
     "Elszámolási szorzó": ["Pay multiplier", "Abrechnungsfaktor"],

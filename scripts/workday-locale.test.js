@@ -27,3 +27,11 @@ test("working-days metadata and WebPage schema title have natural English and Ge
   assert.equal(api.translate(page, title, "de"), "Arbeitstage-Rechner | Kalkulátor Bázis");
   assert.equal(api.translate(page, title, "hu"), null);
 });
+
+test("overtime metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "tulora-kalkulator";
+  const title = "Túlóra díj kalkulátor | Kalkulátor Bázis";
+  assert.equal(api.translate(page, title, "en"), "Overtime Pay Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Überstundenrechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
