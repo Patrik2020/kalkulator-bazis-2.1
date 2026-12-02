@@ -1863,6 +1863,7 @@
   });
   const workdays = Object.freeze({
     "Munkanap kalkulátor": ["Working days calculator", "Arbeitstage-Rechner"],
+    "Munkanap kalkulátor | Kalkulátor Bázis": ["Working Days Calculator | Kalkulátor Bázis", "Arbeitstage-Rechner | Kalkulátor Bázis"],
     "Számold ki két dátum között a hétfőtől péntekig eső napokat, és adj meg külön kihagyandó dátumokat is.": ["Count weekdays between two dates and optionally enter dates to exclude.", "Zähle die Wochentage zwischen zwei Daten und gib bei Bedarf auszuschließende Tage an."],
     "Kezdő dátum": ["Start date", "Startdatum"], "Záró dátum": ["End date", "Enddatum"],
     "Kihagyandó dátumok (opcionális)": ["Dates to exclude (optional)", "Auszuschließende Daten (optional)"],

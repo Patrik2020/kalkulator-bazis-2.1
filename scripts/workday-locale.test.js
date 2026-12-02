@@ -19,3 +19,11 @@ test("working-hours, working-days and overtime copy and dynamic units are transl
   assert.equal(api.translate("tulora-kalkulator", "4500 Ft/óra", "de"), "4500 Ft/Stunde");
   assert.equal(api.translate("tulora-kalkulator", "Elszámolási szorzó: az érték legyen nagyobb nullánál.", "de"), "Der Abrechnungsfaktor muss größer als null sein.");
 });
+
+test("working-days metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "munkanap-kalkulator";
+  const title = "Munkanap kalkulátor | Kalkulátor Bázis";
+  assert.equal(api.translate(page, title, "en"), "Working Days Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Arbeitstage-Rechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
