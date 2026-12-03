@@ -16,3 +16,15 @@ test("hourly wage, shared costs and recipe labels translate without changing amo
   assert.equal(api.translate("recept-adag-kalkulator", "Pálinka mennyisége: az érték legyen nagyobb nullánál.", "en"), "Pálinka: the amount must be greater than zero.");
   assert.equal(api.translate("recept-adag-kalkulator", "A(z) 3. sor formátuma hibás.", "en"), "Line 3 has an invalid format.");
 });
+
+test("shared-cost metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "rezsi-megosztas-kalkulator";
+  const title = "Rezsi megosztás kalkulátor | Közös költségek elosztása";
+  const description = "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint.";
+
+  assert.equal(api.translate(page, title, "en"), "Shared Household Costs Calculator | Split Shared Expenses");
+  assert.equal(api.translate(page, title, "de"), "Nebenkostenrechner | Gemeinsame Kosten aufteilen");
+  assert.match(api.translate(page, description, "en"), /housemates and families/);
+  assert.match(api.translate(page, description, "de"), /Wohngemeinschaften und Familien/);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
