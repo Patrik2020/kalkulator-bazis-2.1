@@ -1949,6 +1949,11 @@
   });
   const hourlyWage = Object.freeze({
     "Órabér kalkulátor": ["Hourly wage calculator", "Stundenlohnrechner"],
+    "Órabér kalkulátor | Havi fizetésből óradíj": ["Hourly Wage Calculator | Hourly Rate from Monthly Salary", "Stundenlohnrechner | Stundenlohn aus Monatsgehalt"],
+    "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon.": [
+      "Hourly wage calculator based on monthly salary and working hours. Estimate your hourly rate and compare job offers on a gross or net basis.",
+      "Stundenlohnrechner auf Basis von Monatsgehalt und Arbeitsstunden. Berechne deinen geschätzten Stundenlohn und vergleiche Stellenangebote auf Brutto- oder Nettobasis."
+    ],
     "Munkaidő kalkulátor": ["Working hours calculator", "Arbeitszeitrechner"],
     "Nettó–bruttó": ["Net–gross salary", "Netto–Brutto"],
     "Számold ki az órabéred havi bér és munkaóra alapján.": ["Calculate your hourly wage from monthly pay and working hours.", "Berechne deinen Stundenlohn anhand von Monatsgehalt und Arbeitsstunden."],

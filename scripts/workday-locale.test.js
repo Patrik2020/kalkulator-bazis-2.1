@@ -35,3 +35,14 @@ test("overtime metadata and WebPage schema title have natural English and German
   assert.equal(api.translate(page, title, "de"), "Überstundenrechner | Kalkulátor Bázis");
   assert.equal(api.translate(page, title, "hu"), null);
 });
+
+test("hourly-wage metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "oraber-kalkulator";
+  const title = "Órabér kalkulátor | Havi fizetésből óradíj";
+  const description = "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon.";
+  assert.equal(api.translate(page, title, "en"), "Hourly Wage Calculator | Hourly Rate from Monthly Salary");
+  assert.equal(api.translate(page, title, "de"), "Stundenlohnrechner | Stundenlohn aus Monatsgehalt");
+  assert.match(api.translate(page, description, "en"), /compare job offers on a gross or net basis/u);
+  assert.match(api.translate(page, description, "de"), /Stellenangebote auf Brutto- oder Nettobasis/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});
