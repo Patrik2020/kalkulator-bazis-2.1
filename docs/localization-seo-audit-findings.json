@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 68,
-  "schemaCopyGaps": 44,
+  "metadataGaps": 56,
+  "schemaCopyGaps": 40,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -203,90 +203,8 @@
     {
       "path": "kalkulatorok/rezsi-megosztas-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {

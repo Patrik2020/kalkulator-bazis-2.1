@@ -419,6 +419,32 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(share), translated);
       assert.ok(translated.includes("40 000 Ft"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Shared Household Costs Calculator | Split Shared Expenses"
+        : "Nebenkostenrechner | Gemeinsame Kosten aufteilen";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "housemates and families" : "Wohngemeinschaften und Familien"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `shared costs: overflow at ${width}`);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator select')].map(e => e.value)"), utilityInputs);
     }

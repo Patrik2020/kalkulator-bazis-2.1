@@ -2035,6 +2035,11 @@
     ]
   });
   const utilitySplit = Object.freeze({
+    "Rezsi megosztás kalkulátor | Közös költségek elosztása": ["Shared Household Costs Calculator | Split Shared Expenses", "Nebenkostenrechner | Gemeinsame Kosten aufteilen"],
+    "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint.": [
+      "Shared household costs calculator for housemates and families. Split shared expenses equally or according to the number of people entered.",
+      "Nebenkostenrechner für Wohngemeinschaften und Familien. Teile gemeinsame Ausgaben gleichmäßig oder nach der eingegebenen Personenzahl auf."
+    ],
     "Rezsi megosztás kalkulátor": ["Shared household costs calculator", "Rechner zur Aufteilung gemeinsamer Haushaltskosten"],
     "Oszd szét a közös költségeket lakótársak vagy családtagok között.": ["Split shared expenses among housemates or family members.", "Teile gemeinsame Kosten unter Mitbewohnern oder Familienmitgliedern auf."],
     "Rezsi- és közösköltség-megosztó": ["Utilities and shared costs splitter", "Rechner zur Aufteilung von Nebenkosten und Gemeinschaftskosten"],
