@@ -335,12 +335,35 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "#otRate": "3000", "#otHours": "8", "#otMultiplier": "1.5" });
     const overtimeHu = await result("#otResult");
     assert.ok(overtimeHu.includes("36 000 Ft"), overtimeHu);
+    const overtimeInputs = await evaluate("[...document.querySelectorAll('#otRate, #otHours, #otMultiplier')].map(e => e.value)");
     for (const [language, rate] of [["en", "Overtime hourly rate:"], ["de", "Stundenlohn für Überstunden:"]]) {
       await choose(language);
       const translated = await result("#otResult");
       assert.ok(translated.includes(rate), translated);
       assert.ok(translated.includes(language === "en" ? "4500 Ft/hour" : "4500 Ft/Stunde"), translated);
       assert.ok(translated.includes("36 000 Ft"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Overtime Pay Calculator | Kalkulátor Bázis"
+        : "Überstundenrechner | Kalkulátor Bázis";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#otRate, #otHours, #otMultiplier')].map(e => e.value)"), overtimeInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `overtime: overflow at ${width}`);
     }
 
