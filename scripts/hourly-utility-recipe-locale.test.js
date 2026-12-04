@@ -37,3 +37,12 @@ test("recipe-serving metadata and WebPage schema title have natural English and 
   assert.equal(api.translate(page, title, "de"), "Rezeptportionen umrechnen | Kalkulátor Bázis");
   assert.equal(api.translate(page, title, "hu"), null);
 });
+
+test("electricity-cost metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "villanyfogyasztas-koltseg-kalkulator";
+  const title = "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis";
+
+  assert.equal(api.translate(page, title, "en"), "Electricity Cost Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Stromkostenrechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});

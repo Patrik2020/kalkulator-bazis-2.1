@@ -2147,6 +2147,7 @@
     "A(z) 1. sor formátuma hibás.": ["Line 1 has an invalid format.", "Zeile 1 hat ein ungültiges Format."]
   });
   const electricityCost = Object.freeze({
+    "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis": ["Electricity Cost Calculator | Kalkulátor Bázis", "Stromkostenrechner | Kalkulátor Bázis"],
     "Villanyfogyasztás költség kalkulátor": ["Electricity consumption cost calculator", "Rechner für Stromverbrauchskosten"],
     "Villanyfogyasztás költség": ["Electricity consumption cost", "Stromverbrauchskosten"],
     "Becsüld meg egy elektromos készülék energiafogyasztását és költségét teljesítmény, napi használati idő, időszak és kWh-ár alapján.": ["Estimate an appliance's energy use and cost from its power, daily usage, period and price per kWh.", "Schätze Stromverbrauch und Kosten eines Geräts anhand von Leistung, täglicher Nutzungsdauer, Zeitraum und Preis pro kWh."],
