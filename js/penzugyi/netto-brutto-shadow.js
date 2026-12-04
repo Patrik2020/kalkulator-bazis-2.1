@@ -98,12 +98,38 @@
 
   const taxYearSelect = document.getElementById("salary-tax-year");
 
+  let lastTaxYear;
+  const claimsByYear = new Map();
+
   function syncTaxYear() {
     const year = taxYearSelect?.value === "2027" ? 2027 : 2026;
     const scenarios = document.getElementById("salary-rate-scenarios");
     const help = document.getElementById("salary-tax-year-help");
     if (scenarios) scenarios.hidden = year === 2027;
     if (help) help.hidden = year !== 2027;
+    if (year !== lastTaxYear) {
+      const married = fields["first-married-tax-base"];
+      const mode = fields["family-claim-mode"];
+      const family = fields["family-claimed-tax-base"];
+      if (lastTaxYear !== undefined) {
+        claimsByYear.set(lastTaxYear, [married.value, mode.value, family.value]);
+      }
+      const taxAmountYear = year === 2027;
+      married.max = taxAmountYear ? "5000" : "33335";
+      for (const [prefix, hideBase] of [["married", taxAmountYear], ["family", taxAmountYear]]) {
+        document.getElementById(prefix + "-base-label").hidden = hideBase;
+        document.getElementById(prefix + "-amount-label").hidden = !hideBase;
+      }
+      for (const option of mode.options ?? []) {
+        if (option.value === "tax-base") option.hidden = option.disabled = taxAmountYear;
+        if (option.value === "tax-amount") option.hidden = option.disabled = !taxAmountYear;
+      }
+      if (lastTaxYear !== undefined) {
+        const previous = claimsByYear.get(year) ?? ["", "percent", "0"];
+        [married.value, mode.value, family.value] = previous;
+      }
+      lastTaxYear = year;
+    }
     return year;
   }
 
@@ -113,7 +139,7 @@
     const amountId = direction === "gross-to-net" ? "gross" : "net-input";
     const rawAmount = fields[amountId].value.replace(/\s/gu, "");
     const firstMarried = fields["first-married"].checked;
-    const claimByTaxBase = fields["family-claim-mode"].value === "tax-base";
+    const claimByTaxBase = fields["family-claim-mode"].value === (taxYear === 2027 ? "tax-amount" : "tax-base");
     showField("first-married-tax-base", firstMarried);
     document.getElementById("family-percent-field").hidden = claimByTaxBase;
     fields["family-claim-percent"].disabled = claimByTaxBase;
@@ -169,7 +195,9 @@
       motherBenefit: fields["mother-benefit"].value,
       personalAllowance: fields["personal-allowance"].checked,
     };
-    if (marriedClaim !== undefined) common.firstMarriedClaimedTaxBase = marriedClaim;
+    if (marriedClaim !== undefined) {
+      common[taxYear === 2027 ? "firstMarriedClaimedTaxAmount" : "firstMarriedClaimedTaxBase"] = marriedClaim;
+    }
 
     const omitContributionAllowance = fields["family-omit-contribution"].checked;
     if (dependants || claimByTaxBase || claim !== 100 || omitContributionAllowance) {
@@ -177,7 +205,7 @@
         dependants,
         eligibleDependants,
         disabledEligibleDependants,
-        ...(claimByTaxBase ? { claimedTaxBase: claim } : { claimPercent: claim }),
+        ...(claimByTaxBase ? { [taxYear === 2027 ? "claimedTaxAmount" : "claimedTaxBase"]: claim } : { claimPercent: claim }),
         omitContributionAllowance,
       };
     }

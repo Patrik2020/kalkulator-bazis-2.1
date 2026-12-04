@@ -174,7 +174,7 @@
             Első házas kedvezmény
           </label>
           <div class="tax-rate-choice" id="first-married-tax-base-field" hidden>
-            <label for="first-married-tax-base">Saját rész az első házasok adóalap-kedvezményéből (Ft)</label>
+            <label for="first-married-tax-base"><span id="married-base-label">Saját rész az első házasok adóalap-kedvezményéből (Ft)</span><span id="married-amount-label" hidden>Saját rész az első házasok adókedvezményéből (Ft)</span></label>
             <input type="number" id="first-married-tax-base" min="0" max="33335" inputmode="numeric" step="1" aria-describedby="first-married-tax-base-help" disabled>
             <small id="first-married-tax-base-help">Üresen hagyva a teljes összeget veszi figyelembe a kalkulátor.</small>
           </div>
@@ -221,6 +221,7 @@
                 <select id="family-claim-mode">
                   <option value="percent">Százalékban</option>
                   <option value="tax-base">Forintban, adóalapként</option>
+                  <option value="tax-amount" hidden disabled>Forintban, adókedvezményként</option>
                 </select>
               </div>
               <div class="tax-rate-choice" id="family-percent-field">
@@ -228,7 +229,7 @@
                 <input type="number" id="family-claim-percent" min="0" max="100" value="100" inputmode="decimal" step="any">
               </div>
               <div class="tax-rate-choice" id="family-claimed-tax-base-field" hidden>
-                <label for="family-claimed-tax-base">A nyilatkozaton szereplő családi adóalap-kedvezmény (Ft)</label>
+                <label for="family-claimed-tax-base"><span id="family-base-label">A nyilatkozaton szereplő családi adóalap-kedvezmény (Ft)</span><span id="family-amount-label" hidden>A nyilatkozaton szereplő családi adókedvezmény összege (Ft)</span></label>
                 <input type="number" id="family-claimed-tax-base" min="0" value="0" inputmode="numeric" step="1" disabled>
               </div>
               <label class="checkbox-row">
@@ -488,7 +489,7 @@
 </div>
 </div>
     <script src="../js/utils.js?v=fd6eea53c113"></script>
-    <script src="../js/penzugyi/netto-brutto.js?v=9c6a33ca6345" defer></script>
+    <script src="../js/penzugyi/netto-brutto.js?v=c145d4e7c61c" defer></script>
     <script src="../js/penzugyi/netto-brutto-locale.js?v=07e379341a57" defer></script>
     <script src="../js/help-widget.js?v=7b10d43a0d8a" defer></script>
 </body>

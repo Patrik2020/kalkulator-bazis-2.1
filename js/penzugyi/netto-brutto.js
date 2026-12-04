@@ -59,6 +59,6 @@ clearResults();
 // API-only production mode: a böngésző csak a felületet kezeli.
 // A nettó–bruttó üzleti számítás kizárólag a Kalkulátor Bázis API-ban fut.
 const salaryApiClientScript = document.createElement("script");
-salaryApiClientScript.src = "../js/penzugyi/netto-brutto-shadow.js?v=5a63273535b9";
+salaryApiClientScript.src = "../js/penzugyi/netto-brutto-shadow.js?v=0aa431192cb4";
 salaryApiClientScript.async = true;
 document.head.appendChild(salaryApiClientScript);
