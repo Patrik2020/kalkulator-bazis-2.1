@@ -53,7 +53,6 @@
 </div>
 </header>
 <div class="home-ad-band">
-<aside class="home-ad-rail" data-home-multiplex-rail="left" aria-label="Bal oldali hirdetés" hidden></aside>
 <div class="home-ad-band__content">
 <section id="facebook-follow-card" class="kb-facebook-follow" aria-label="Kövess minket Facebookon"><div class="container"><div class="kb-facebook-follow-inner"><div class="kb-facebook-follow-copy"><span class="kb-facebook-follow-kicker">Közösségünk</span><h2>Kalkulátor Bázis a Facebookon</h2><p>Megjelent egy új kalkulátor? Változott egy számítás? Kövesd a Facebook-oldalt, ha ezekről ott szeretnél értesülni.</p></div><a class="kb-facebook-follow-link" href="https://www.facebook.com/1427930577066568" target="_blank" rel="noopener noreferrer" aria-label="Kalkulátor Bázis Facebook-oldalának megnyitása és követése">Kövess minket Facebookon <span aria-hidden="true">↗</span></a></div></div></section>
 <div class="chat-strip-wrap container reveal">
@@ -70,7 +69,6 @@
 </div>
 </section>
 </div>
-<aside class="home-ad-rail" data-home-multiplex-rail="right" aria-label="Jobb oldali hirdetés" hidden></aside>
 </div>
 <section class="section alt categories-v3" id="categories">
 <div class="container">
