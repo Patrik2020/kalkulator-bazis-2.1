@@ -501,6 +501,28 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       assert.ok(translated.includes(label), translated);
       assert.ok(translated.includes("90 kWh"), translated);
       assert.ok(translated.includes("6300 Ft"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Electricity Cost Calculator | Kalkulátor Bázis"
+        : "Stromkostenrechner | Kalkulátor Bázis";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "appliance's energy use" : "eines Geräts"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input')].map(e => e.value)"), electricityInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `electricity cost: overflow at ${width}`);
     }
