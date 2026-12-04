@@ -16,3 +16,12 @@ test("electricity and water cost calculators translate copy while preserving uni
   assert.equal(api.translate("vizfogyasztas-koltseg-kalkulator", "9000 liter", "de"), "9000 Liter");
   assert.equal(api.translate("vizfogyasztas-koltseg-kalkulator", "9 m³", "en"), "9 m³");
 });
+
+test("water-cost metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "vizfogyasztas-koltseg-kalkulator";
+  const title = "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis";
+
+  assert.equal(api.translate(page, title, "en"), "Water Cost Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Wasserkostenrechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});

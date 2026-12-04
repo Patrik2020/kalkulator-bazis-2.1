@@ -2182,6 +2182,7 @@
     "A számítás névleges teljesítményből és megadott használati időből készül. A tényleges fogyasztás szabályozott készülékeknél és valós használat mellett eltérhet.": ["The estimate uses rated power and the usage time you enter. Actual consumption can differ for regulated appliances and in real-world use.", "Die Schätzung basiert auf Nennleistung und eingegebener Nutzungsdauer. Bei geregelten Geräten und im tatsächlichen Betrieb kann der Verbrauch abweichen."]
   });
   const waterCost = Object.freeze({
+    "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis": ["Water Cost Calculator | Kalkulátor Bázis", "Wasserkostenrechner | Kalkulátor Bázis"],
     "Vízfogyasztás költség kalkulátor": ["Water consumption cost calculator", "Rechner für Wasserkosten"],
     "Vízfogyasztás költsége": ["Water consumption cost", "Wasserkosten"],
     "Vízfogyasztás köbméterben és becsült költség számítása napi literből, időszakból és saját m³-árral.": ["Calculate water use in cubic metres and estimate costs from daily litres, a period and your own price per m³.", "Berechne den Wasserverbrauch in Kubikmetern und schätze die Kosten anhand täglicher Liter, eines Zeitraums und deines Preises pro m³."],
