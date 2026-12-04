@@ -2105,6 +2105,7 @@
     "Havi költségvetés": ["Monthly budget", "Monatsbudget"], "Százalék kalkulátor": ["Percentage calculator", "Prozentrechner"]
   });
   const recipe = Object.freeze({
+    "Recept adag átszámító kalkulátor | Kalkulátor Bázis": ["Recipe Serving Converter | Kalkulátor Bázis", "Rezeptportionen umrechnen | Kalkulátor Bázis"],
     "Recept adag átszámító": ["Recipe serving converter", "Rezeptportionen umrechnen"],
     "Recept adag átszámító kalkulátor": ["Recipe serving conversion calculator", "Rechner zum Umrechnen von Rezeptportionen"],
     "Recept hozzávalóinak átszámítása más adagszámra, több hozzávaló egyszerre történő skálázásával.": ["Scale several recipe ingredients at once for a different number of servings.", "Skaliere mehrere Rezeptzutaten gleichzeitig für eine andere Portionszahl."],
