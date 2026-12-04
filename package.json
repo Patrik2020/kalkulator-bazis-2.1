@@ -13,7 +13,7 @@
     "test:ci-diagnostics": "node --test scripts/ci-failure-diagnostics.test.js",
     "test:ci-repair-handoff": "node --test scripts/ci-repair-handoff.test.js",
     "test:copilot-auto-assignment": "node --test scripts/copilot-auto-assignment.test.js",
-    "lint:html": "html-validate '**/*.html'",
+    "lint:html": "html-validate \"**/*.html\"",
     "lint:js": "npm run lint:js:syntax && eslint \"js/**/*.js\" \"scripts/**/*.js\" \"worker/src/**/*.js\"",
     "test:math": "node scripts/math-audit.js",
     "test:invariants": "node scripts/property-invariants-audit.js",
