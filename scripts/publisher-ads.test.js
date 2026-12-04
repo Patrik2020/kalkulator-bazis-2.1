@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "../js/publisher-ads.js"), "utf8");
 
-function fixture({ eligible = true, ready = false, sections = 9, maxSlots = 3, throws = false } = {}) {
+function fixture({ eligible = true, ready = false, sections = 9, maxSlots = 3, throws = false, editorial = false, interactive = false } = {}) {
   const listeners = new Map(), nodes = [], observers = [];
   let requests = 0, width = 360;
   const element = (tagName = "ASIDE") => ({
@@ -15,10 +15,13 @@ function fixture({ eligible = true, ready = false, sections = 9, maxSlots = 3, t
     matches: () => false, querySelector: () => null,
     setAttribute() {}, getAttribute(name) { return this[name]; },
     appendChild(node) { this.children.push(node); },
-    after(node) { nodes.push(node); },
+    after(node) { node.anchor = this; nodes.push(node); },
     getBoundingClientRect: () => ({ width }),
   });
   const children = Array.from({ length: sections }, () => element("SECTION"));
+  const paragraph = element("P");
+  paragraph.parentElement = children[0];
+  paragraph.querySelector = () => interactive ? {} : null;
   // A calculator is not an insertion candidate, even if it has plenty of text.
   const calculator = element("SECTION"); calculator.querySelector = () => ({});
   children.unshift(calculator);
@@ -32,7 +35,7 @@ function fixture({ eligible = true, ready = false, sections = 9, maxSlots = 3, t
     KB_ADSENSE_ELIGIBLE: eligible, KB_ADSENSE_CAN_REQUEST: ready,
     adsbygoogle: { push() { requests++; if (throws) throw new Error("No fill"); } },
     document: {
-      readyState: "complete", querySelector: () => ({ children }),
+      readyState: "complete", querySelector: () => ({ children, querySelector: () => editorial ? paragraph : null }),
       createElement: (tag) => element(tag.toUpperCase()), addEventListener,
     },
     addEventListener,
@@ -46,7 +49,7 @@ function fixture({ eligible = true, ready = false, sections = 9, maxSlots = 3, t
   const run = () => vm.runInContext(source, context);
   const emit = (name) => (listeners.get(name) || []).forEach((fn) => fn());
   run();
-  return { context, nodes, observers, calculator, run, emit, requests: () => requests, width: (value) => { width = value; } };
+  return { context, nodes, observers, calculator, paragraph, run, emit, requests: () => requests, width: (value) => { width = value; } };
 }
 
 test("no requests before CMP readiness; repeated events and script loads never exceed three", () => {
@@ -82,4 +85,22 @@ test("hidden/narrow layouts wait for measurable width without consuming extra re
   f.emit("kb:adsense-ready"); assert.equal(f.requests(), 0);
   f.width(360); f.emit("resize"); assert.equal(f.requests(), 3);
   f.emit("resize"); assert.equal(f.requests(), 3);
+});
+
+test("editorial anchor moves one existing slot without adding requests or duplicating the section", () => {
+  const f = fixture({ editorial: true, sections: 3 });
+  assert.equal(f.nodes.length, 3);
+  assert.equal(f.nodes[0].anchor, f.paragraph);
+  assert.ok(f.nodes.slice(1).every(node => node.anchor !== f.paragraph.parentElement));
+  assert.equal(f.requests(), 0);
+  f.context.KB_ADSENSE_CAN_REQUEST = true;
+  f.emit("kb:adsense-ready");
+  assert.equal(f.requests(), 3);
+  assert.equal(fixture({ editorial: true, maxSlots: 1 }).nodes.length, 1);
+});
+
+test("an interactive editorial marker is ignored", () => {
+  const f = fixture({ editorial: true, interactive: true, ready: true });
+  assert.ok(f.nodes.every(node => node.anchor !== f.paragraph));
+  assert.equal(f.requests(), 3);
 });

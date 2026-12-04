@@ -101,7 +101,7 @@
         "css/components/cookie.css?v=f2f8742f64ed",
       ],
       scripts: [
-        "js/publisher-ads.js?v=101737de80f7",
+        "js/publisher-ads.js?v=56f23c73ef3c",
         "js/theme.js?v=8360b1f995c2",
         "js/pwa.js?v=fb055828c8f9",
         "js/wise-partner.js?v=8b8b0efca236",
