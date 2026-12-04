@@ -3,7 +3,6 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const canonicalPath = path.join(root, "css", "pages", "home-redesign-v17.css");
-const railPath = path.join(root, "css", "pages", "home-multiplex-rails.css");
 const indexPath = path.join(root, "index.html");
 
 const legacyFiles = [
@@ -34,7 +33,6 @@ const requiredSections = [
 
 const failures = [];
 const canonical = fs.readFileSync(canonicalPath, "utf8");
-const rails = fs.readFileSync(railPath, "utf8");
 const index = fs.readFileSync(indexPath, "utf8");
 
 if (!canonical.includes("KB_HOME_CSS_CONSOLIDATED_V1")) {
@@ -61,17 +59,14 @@ if (canonicalLinks.length !== 1) {
   failures.push(`A főoldali kanonikus CSS-hivatkozások száma ${canonicalLinks.length}, elvárt: 1.`);
 }
 
-const railLinks = index.match(/css\/pages\/home-multiplex-rails\.css\?v=[a-f0-9]{12}/g) || [];
-if (railLinks.length !== 1) {
-  failures.push(`A Multiplex rail CSS-hivatkozások száma ${railLinks.length}, elvárt: 1.`);
+if (/home-multiplex-rails|data-home-multiplex-rail/.test(index)) {
+  failures.push("A főoldal a kivezetett Multiplex oldalsávokra hivatkozik.");
 }
 const protectedHeroCount = (index.match(/<header\s+class="hero"\s+id="homeHero">/g) || []).length;
 if (protectedHeroCount !== 1) {
   failures.push(`A strukturálisan védett főoldali hero jelölők száma ${protectedHeroCount}, elvárt: 1.`);
 }
-if (!/@media\s*\(min-width:\s*1760px\)/.test(rails)) {
-  failures.push("A főoldali hirdetési rail 1760 px-es védelme hiányzik.");
-}
+
 
 const criticalContracts = [
   [".home-redesign-v17 #header", "a V17 fejléc izolációja"],
@@ -133,4 +128,3 @@ console.log("Homepage CSS contract audit OK.");
 console.log(`- legacy repair stylesheets: 0/${legacyFiles.length}`);
 console.log("- canonical homepage stylesheets: 1");
 console.log(`- documented !important exceptions: ${importantCount}`);
-console.log("- Multiplex rail breakpoint: >=1760px");
