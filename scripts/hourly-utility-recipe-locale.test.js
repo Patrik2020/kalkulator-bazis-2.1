@@ -28,3 +28,12 @@ test("shared-cost metadata and WebPage schema copy have natural English and Germ
   assert.match(api.translate(page, description, "de"), /Wohngemeinschaften und Familien/);
   assert.equal(api.translate(page, title, "hu"), null);
 });
+
+test("recipe-serving metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "recept-adag-kalkulator";
+  const title = "Recept adag átszámító kalkulátor | Kalkulátor Bázis";
+
+  assert.equal(api.translate(page, title, "en"), "Recipe Serving Converter | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Rezeptportionen umrechnen | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
