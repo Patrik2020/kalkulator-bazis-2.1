@@ -46,7 +46,7 @@ A hirdetési partnerlista, jogos érdek, RTB-hozzájárulás-ellenőrzés, 2. sp
 
 ## A repóban alkalmazott fail-closed logika
 
-Az `apply-adsense-eligibility-v2.js` átalakítás után:
+Az oldaljogosultság forrása a `js/global-head-config.js`, a hozzájárulási kaput a `js/cookie.js` kezeli.
 
 - AdSense csak explicit allowlistelt, érdemi tartalmi oldalakon indulhat.
 - A 404, kapcsolat, impresszum, adatvédelem, cookie, jogi/felhasználási és egyéb bizalmi oldalak ki vannak zárva.

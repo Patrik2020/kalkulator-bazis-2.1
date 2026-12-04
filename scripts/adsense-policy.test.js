@@ -43,10 +43,13 @@ test("normalizes extensions, case, query, fragment and backslashes", () => {
   assert.equal(policy.normalizePath("/KALKULATOROK\\BMI-KALKULATOR.HTML?x=1#eredmeny"), "kalkulatorok/bmi-kalkulator");
 });
 
-test("runtime and transforms consume the shared policy without embedded route lists", () => {
+test("runtime consumes the shared policy without embedded route lists or a build rewrite", () => {
   const cookie = fs.readFileSync(path.join(root, "js", "cookie.js"), "utf8");
-  const transform = fs.readFileSync(path.join(root, "scripts", "apply-adsense-eligibility-v2.js"), "utf8");
+  const { pipeline } = require("./static-build-pipeline");
+  const workflow = fs.readFileSync(path.join(root, ".github", "workflows", "adsense-quality-v2.yml"), "utf8");
   assert.match(cookie, /KB_GLOBAL_HEAD_CONFIG\?\.adsensePolicy/);
   assert.doesNotMatch(cookie, /adsenseEligibleExact|adsenseExcludedExact/);
-  assert.doesNotMatch(transform, /const adsenseEligibleExact|const adsenseExcludedExact/);
+  assert.ok(pipeline.every(({ steps }) => !steps.includes("apply-adsense-eligibility-v2.js")));
+  assert.doesNotMatch(workflow, /apply-adsense-eligibility-v2\.js/);
+  assert.match(workflow, /node scripts\/adsense-runtime-policy-audit\.js/);
 });
