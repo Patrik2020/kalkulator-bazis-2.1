@@ -1,6 +1,5 @@
 /* KB_HOME_CSS_CONSOLIDATED_V1
-   Canonical V17 homepage stylesheet. Keep component rules here; the separate
-   home-multiplex-rails.css owns only the >=1760px advertising rails. */
+   Canonical V17 homepage stylesheet. Keep component rules here. */
 
 /* === Foundation === */
 :root{
