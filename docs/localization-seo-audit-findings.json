@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 48,
-  "schemaCopyGaps": 36,
+  "metadataGaps": 44,
+  "schemaCopyGaps": 34,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -224,40 +224,8 @@
     {
       "path": "kalkulatorok/vizfogyasztas-koltseg-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
