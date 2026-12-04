@@ -19,3 +19,30 @@ test("working-hours, working-days and overtime copy and dynamic units are transl
   assert.equal(api.translate("tulora-kalkulator", "4500 Ft/óra", "de"), "4500 Ft/Stunde");
   assert.equal(api.translate("tulora-kalkulator", "Elszámolási szorzó: az érték legyen nagyobb nullánál.", "de"), "Der Abrechnungsfaktor muss größer als null sein.");
 });
+
+test("working-days metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "munkanap-kalkulator";
+  const title = "Munkanap kalkulátor | Kalkulátor Bázis";
+  assert.equal(api.translate(page, title, "en"), "Working Days Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Arbeitstage-Rechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
+test("overtime metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "tulora-kalkulator";
+  const title = "Túlóra díj kalkulátor | Kalkulátor Bázis";
+  assert.equal(api.translate(page, title, "en"), "Overtime Pay Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Überstundenrechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
+test("hourly-wage metadata and WebPage schema copy have natural English and German translations", () => {
+  const page = "oraber-kalkulator";
+  const title = "Órabér kalkulátor | Havi fizetésből óradíj";
+  const description = "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon.";
+  assert.equal(api.translate(page, title, "en"), "Hourly Wage Calculator | Hourly Rate from Monthly Salary");
+  assert.equal(api.translate(page, title, "de"), "Stundenlohnrechner | Stundenlohn aus Monatsgehalt");
+  assert.match(api.translate(page, description, "en"), /compare job offers on a gross or net basis/u);
+  assert.match(api.translate(page, description, "de"), /Stellenangebote auf Brutto- oder Nettobasis/u);
+  assert.equal(api.translate(page, title, "hu"), null);
+});

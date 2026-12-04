@@ -2,6 +2,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
+const { checkPwaOffline } = require("./pwa-offline-browser-check");
 const { toExtensionlessHref } = require("./url-paths");
 const { adsenseProbeSource, tcfCheckpointFailures } = require("./browser-qa-consent");
 const { loadAdsensePolicy } = require("./adsense-policy");
@@ -150,6 +151,7 @@ const createClient = async (webSocketUrl) => {
 
 const run = async () => {
   await waitForDebugger();
+  await checkPwaOffline({ debuggerPort: port, createClient });
   const consoleErrors = [];
   let client;
   let currentViewport = null;
@@ -851,20 +853,33 @@ const run = async () => {
     const ranked = await run('etf');
     const empty = await run('nincsilyenkereses123');
     const emptyText = document.querySelector('.search-empty')?.textContent.trim() || '';
-    input.value = 'netto';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    const list = document.getElementById('calculatorSearchResults');
+    let renders = 0;
+    const observer = new MutationObserver((records) => { renders += records.length; });
+    observer.observe(list, { childList: true });
+    await run('hitel');
+    observer.disconnect();
+    const key = (value) => input.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true }));
+    key('ArrowDown');
+    const first = input.getAttribute('aria-activedescendant');
+    key('ArrowDown');
     const active = input.getAttribute('aria-activedescendant');
+    const selected = document.getElementById(active);
+    const selectedHref = selected?.getAttribute('href');
+    const secondSelected = active !== first && selected?.getAttribute('aria-selected') === 'true';
+    const expanded = input.getAttribute('aria-expanded');
     let enterTarget = '';
-    document.getElementById('calculatorSearchResults').addEventListener('click', (event) => {
+    list.addEventListener('click', (event) => {
       const link = event.target.closest('a');
       if (!link) return;
       event.preventDefault();
       enterTarget = link.getAttribute('href');
     }, { capture: true });
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    return { accentless, ranked, empty, emptyText, active, enterTarget, expanded: input.getAttribute('aria-expanded') };
+    key('Enter');
+    key('Escape');
+    const closed = input.getAttribute('aria-expanded') === 'false'
+      && !input.hasAttribute('aria-activedescendant') && input.value === 'hitel';
+    return { accentless, ranked, empty, emptyText, active, enterTarget, expanded, selectedHref, secondSelected, closed, renders };
   })()`);
 
   console.log("Browser QA: homepage search complete; testing interactions");
@@ -874,6 +889,47 @@ const run = async () => {
     const menuOpened = menuButton?.getAttribute('aria-expanded');
     (document.activeElement || document).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     const menuClosed = menuButton?.getAttribute('aria-expanded');
+    const nav = document.getElementById('primaryNav');
+    const escape = (target) => target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const menuAndPickersStayInSync = (() => {
+      const picker = document.getElementById('langBtn');
+      const panel = document.getElementById(picker.getAttribute('aria-controls'));
+      menuButton.click();
+      picker.click();
+      const closedForPicker = !nav.classList.contains('mobile-open')
+        && menuButton.getAttribute('aria-expanded') === 'false'
+        && picker.getAttribute('aria-expanded') === 'true' && !panel.hidden;
+
+      const option = panel.querySelector('button');
+      option.focus();
+      escape(option);
+      const escapeRestored = picker.getAttribute('aria-expanded') === 'false'
+        && panel.hidden && document.activeElement === picker;
+
+      picker.click();
+      menuButton.click();
+      const menuOwnsState = nav.classList.contains('mobile-open')
+        && menuButton.getAttribute('aria-expanded') === 'true'
+        && picker.getAttribute('aria-expanded') === 'false' && panel.hidden;
+      escape(menuButton);
+      return closedForPicker && escapeRestored && menuOwnsState;
+    })();
+    const seasonPickerButtonsMatchPage = (() => {
+      document.getElementById('seasonBtn').click();
+      const seasonPicker = document.getElementById('seasonPop');
+      seasonPicker.querySelector('[data-i18n="seasonPreview"]').click();
+      const stayedOpen = !seasonPicker.hidden;
+      const options = [...seasonPicker.querySelectorAll('button[data-season]')];
+      const option = options.find((button) => button.dataset.season !== document.documentElement.dataset.season);
+      option.click();
+      const selected = options.filter((button) => button.getAttribute('aria-pressed') === 'true');
+      const matched = stayedOpen && selected.length === 1 && selected[0] === option && option.classList.contains('active')
+        && document.documentElement.dataset.season === option.dataset.season
+        && !document.documentElement.hasAttribute('aria-pressed') && seasonPicker.hidden;
+      document.getElementById('seasonBtn').click();
+      document.getElementById('seasonAuto').click();
+      return matched;
+    })();
     const details = [...document.querySelectorAll('.faq-list details')];
     details[0]?.querySelector('summary')?.click();
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -917,7 +973,7 @@ const run = async () => {
     const helpClosed = helpPanel?.dataset.open === 'false' && helpPanel?.getAttribute('aria-hidden') === 'true';
     const helpFocusRestored = document.activeElement === launcher;
     const activeHomeLinks = document.querySelectorAll('#menu [aria-current="page"], .nav [aria-current="page"]').length;
-    return { menuOpened, menuClosed, openFaqCount, faqPresent, cookieHiddenInitially, cookieVisibleAfterOpen, settingsVisible, cookieHiddenAfterEscape, cookieStored, helpOpened, helpFocusInside, helpFocusDetails, helpClosed, helpFocusRestored, activeHomeLinks };
+    return { menuOpened, menuClosed, menuAndPickersStayInSync, seasonPickerButtonsMatchPage, openFaqCount, faqPresent, cookieHiddenInitially, cookieVisibleAfterOpen, settingsVisible, cookieHiddenAfterEscape, cookieStored, helpOpened, helpFocusInside, helpFocusDetails, helpClosed, helpFocusRestored, activeHomeLinks };
   })()`);
 
   await navigate("/");
@@ -1057,9 +1113,14 @@ const run = async () => {
   }
 
   const interactionFailures = [
-    [Boolean(search.enterTarget) && search.enterTarget.includes('kalkulatorok/'), "A kereső Enter billentyűje nem választott kalkulátort."],
+    [search.renders === 1, "A főoldali kereső egy bevitelnél többször rajzolta ki a találatokat."],
+    [search.secondSelected && search.expanded === "true", "A kereső nyílbillentyűje nem jelölte ki a második találatot."],
+    [Boolean(search.enterTarget) && search.enterTarget === search.selectedHref, "A kereső Enter billentyűje nem a kijelölt találatot nyitotta meg."],
+    [search.closed, "Az Escape nem zárta be a keresési találatokat a keresőkifejezés megtartásával."],
     [interactions.menuOpened === "true", "A mobilmenü nem nyílt ki."],
     [interactions.menuClosed === "false", "A mobilmenü nem zárult be Escape-re."],
+    [interactions.menuAndPickersStayInSync, "A mobilmenü és a választópanelek állapota vagy fókusza eltért."],
+    [interactions.seasonPickerButtonsMatchPage, "Az évszakválasztó gombjainak állapota eltér a kiválasztott évszaktól."],
     [!interactions.faqPresent || interactions.openFaqCount === 1, "A GYIK harmonika egyszerre több elemet hagyott nyitva."],
     [interactions.cookieHiddenInitially, "A mentett döntés ellenére megjelent a sütipanel."],
     [interactions.cookieVisibleAfterOpen && interactions.settingsVisible, "A sütibeállítások nem nyíltak meg."],

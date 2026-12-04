@@ -80,9 +80,8 @@
     `);
     const annuity = (principal, annualRate, months) => {
       if (months <= 0) return 0;
-      const r = annualRate / 100 / 12;
-      if (r === 0) return principal / months;
-      return principal * r / (1 - Math.pow(1 + r, -months));
+      const { annuityPayment, monthlyRateFromAnnual } = window.KB_LOAN_MATH;
+      return annuityPayment(principal, monthlyRateFromAnnual(annualRate), months);
     };
     const update = () => {
       const principal = parse(document.getElementById('amount')?.value);
@@ -126,14 +125,7 @@
       <div class="quality-note"><strong>2026-os változás:</strong> a JTM jövedelmi küszöb 600 000 Ft-ról 800 000 Ft-ra emelkedett. A bank emellett saját, szigorúbb hitelbírálati szabályt is alkalmazhat.</div>
     `);
     const select = node.querySelector('[data-q="jtm-type"]');
-    const ratioFor = (income, type) => {
-      const high = income >= 800000;
-      if (type === 'green') return 0.60;
-      if (type === 'unsecured') return high ? 0.60 : 0.50;
-      if (type === 'lt5') return high ? 0.30 : 0.25;
-      if (type === '5to10') return high ? 0.40 : 0.35;
-      return high ? 0.60 : 0.50;
-    };
+    const { ratioFor } = window.KB_JTM_RULES;
     const update = () => {
       const income = parse(document.getElementById('income')?.value);
       const existing = Math.max(0, parse(document.getElementById('existing')?.value));
@@ -187,9 +179,7 @@
       const estimated = parse(valuation.value) || price;
       const hfm = parse(type.value);
       if (!(price > 0 && estimated > 0 && hfm > 0)) return;
-      const regulatoryCap = estimated * hfm;
-      const usableLoan = Math.min(price, regulatoryCap);
-      const cash = Math.max(0, price - usableLoan);
+      const { collateralCap: regulatoryCap, loan: usableLoan, cash } = window.KB_LOAN_MATH.collateralFinancing(price, estimated, hfm, price);
       node.querySelector('[data-q="regulatory-loan"]').textContent = money(regulatoryCap);
       node.querySelector('[data-q="loan"]').textContent = money(usableLoan);
       node.querySelector('[data-q="cash"]').textContent = money(cash);
@@ -246,11 +236,11 @@
     const monthsToGoal = (initial, monthly, annualRate, goal) => {
       if (initial >= goal) return 0;
       if (monthly <= 0 && annualRate <= 0) return null;
-      const r = Math.pow(1 + annualRate / 100, 1 / 12) - 1;
+      const { effectiveMonthlyRate, advanceMonth } = window.KB_SAVINGS_MATH;
+      const r = effectiveMonthlyRate(annualRate);
       let balance = initial;
       for (let m = 1; m <= 1200; m += 1) {
-        balance *= (1 + r);
-        balance += monthly;
+        balance = advanceMonth(balance, r, monthly);
         if (balance >= goal) return m;
       }
       return null;
@@ -324,12 +314,8 @@
       const years = parse(document.getElementById('years')?.value);
       if (!(initial >= 0 && monthly >= 0 && years >= 0 && rate > -100)) return;
       const months = Math.round(years * 12);
-      const r = Math.pow(1 + rate / 100, 1 / 12) - 1;
-      let balance = initial;
-      for (let i = 0; i < months; i += 1) {
-        balance *= (1 + r);
-        balance += monthly;
-      }
+      const { effectiveMonthlyRate, compoundBalance } = window.KB_SAVINGS_MATH;
+      const balance = compoundBalance(initial, effectiveMonthlyRate(rate), monthly, months);
       const contributed = initial + monthly * months;
       const growth = balance - contributed;
       node.querySelector('[data-q="contributed"]').textContent = money(contributed);

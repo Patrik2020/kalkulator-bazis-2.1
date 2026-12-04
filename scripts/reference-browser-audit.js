@@ -279,15 +279,27 @@ const cases = [
   `),
   test("kalkulatorok/hitel-torleszto-kalkulator.html", "Hiteltörlesztő", `
     checked('use-thm', false); set('amount', 1200000); set('rate', 0); set('years', 1);
-    const actual = number('#result-monthly'); const valid = actual === 100000;
-    const boundary = number('#result-interest') === 0;
+    const actual = number('#result-monthly'); const boundary = number('#result-interest') === 0;
+    set('amount', 10000000); set('rate', 6); set('years', 10);
+    const primaryValid = actual === 100000 && number('#result-monthly') === 111021;
+    set('lc-amount', 1200000); set('lc-A-rate', 0); set('lc-A-years', 1);
+    set('lc-A-fees', 50000); set('lc-stress', 0);
+    set('lc-pre-month', 1); set('lc-pre-amount', 100000);
+    const offerCells = [...document.querySelectorAll('[data-offers] tr:first-child td')];
+    const offerValid = offerCells.map((cell) => cell.textContent.replace(/[^0-9A]/g, '')).join(',')
+      === 'A,100000,0,1250000,0,100000'
+      && document.querySelectorAll('[data-offers] tr').length === 3
+      && number('[data-amortization] tr:last-child td:last-child') === 0;
+    const valid = primaryValid && offerValid;
     set('amount', 0); const invalid = text('#result-monthly') === '–' && noInvalidNumber();
     return { valid, boundary, invalid, actual };
   `),
   test("kalkulatorok/hitelkepesseg-kalkulator.html", "Hitelképesség", `
     set('income', 500000); set('existing', 0); set('rate', 0); set('years', 1);
     const actual = number('#result-loan');
-    const valid = actual === 2400000 && number('#result-monthly') === 200000;
+    const zeroRateValid = actual === 2400000 && number('#result-monthly') === 200000;
+    set('rate', 6); set('years', 10);
+    const valid = zeroRateValid && number('#result-loan') === 18014691;
     set('existing', 200000); const boundary = number('#result-monthly') === 0;
     set('income', 0); const invalid = text('#result-monthly') === '–' && noInvalidNumber();
     return { valid, boundary, invalid, actual };
@@ -328,22 +340,45 @@ const cases = [
   `),
   test("kalkulatorok/kamatos-kamat-kalkulator.html", "Kamatos kamat", `
     set('initial', 100000); set('monthly', 0); set('rate', 12); set('years', 1);
-    const actual = number('#result-final'); const valid = actual === 112000;
-    set('rate', 0); const boundary = number('#result-final') === 100000;
+    const actual = number('#result-final');
+    if (!await waitFor(() => element('.compound-breakdown-lab [data-q="final"]') && element('#cc-initial'))) throw new Error('Kamatos kamat panelek hiányoznak');
+    set('cc-initial', 100000); set('cc-contribution', 0); set('cc-return', 12); set('cc-fee', 0); set('cc-tax', 0); set('cc-inflation', 0); set('cc-years', 1);
+    const priorityBalance = () => number('[data-priority-upgrade] [data-results] .priority-result:nth-child(2) strong');
+    const valid = actual === 112000 && number('.compound-breakdown-lab [data-q="final"]') === 112000 && priorityBalance() === 112000;
+    set('rate', 0); set('cc-return', 0);
+    const boundary = number('#result-final') === 100000 && number('.compound-breakdown-lab [data-q="final"]') === 100000 && priorityBalance() === 100000;
     set('initial', 0); set('monthly', 0); const invalid = text('#result-final') === '–' && noInvalidNumber();
     return { valid, boundary, invalid, actual };
   `),
   test("kalkulatorok/lakas-hitel-onero-kalkulator.html", "Lakáshitel önerő", `
     set('price', 50000000); set('percent', 20);
-    const actual = number('#result-down'); const valid = actual === 10000000;
-    set('percent', 0); const boundary = number('#result-down') === 0 && number('#result-loan') === 50000000;
+    const actual = number('#result-down');
+    if (!await waitFor(() => element('#dp-price') && element('.hfm-lab [data-q="valuation"]'))) throw new Error('Önerő/HFM panel hiányzik');
+    set('dp-price', 50000000); set('dp-appraisal', 60000000); set('dp-equity', 20);
+    const plannedLoan = () => number('[data-priority-upgrade] [data-results] .priority-result:first-child strong');
+    const valuation = element('.hfm-lab [data-q="valuation"]');
+    const hfmType = element('.hfm-lab [data-q="hfm-type"]');
+    valuation.value = '60000000'; valuation.dispatchEvent(new Event('input', { bubbles: true }));
+    hfmType.value = '0.90'; hfmType.dispatchEvent(new Event('change', { bubbles: true }));
+    const hfmCap = number('.hfm-lab [data-q="regulatory-loan"]');
+    const hfmLoan = number('.hfm-lab [data-q="loan"]');
+    const valid = actual === 10000000 && plannedLoan() === 40000000 && hfmCap === 54000000 && hfmLoan === 50000000 && number('.hfm-lab [data-q="cash"]') === 0;
+    set('dp-appraisal', 40000000);
+    valuation.value = '40000000'; valuation.dispatchEvent(new Event('input', { bubbles: true }));
+    hfmType.value = '0.80'; hfmType.dispatchEvent(new Event('change', { bubbles: true }));
+    set('percent', 0);
+    const boundary = number('#result-down') === 0 && number('#result-loan') === 50000000 && plannedLoan() === 32000000 && number('.hfm-lab [data-q="loan"]') === 32000000 && number('.hfm-lab [data-q="cash"]') === 18000000;
     set('percent', 101); const invalid = text('#result-down') === '–' && /legfeljebb 100/.test(text('#result-loan'));
     return { valid, boundary, invalid, actual };
   `),
   test("kalkulatorok/milliomos-kalkulator.html", "Milliomos", `
     set('initial', 0); set('monthly', 100000); set('rate', 0); set('goal', 1000000);
-    const actual = text('#result-time'); const valid = actual === '0 év 10 hónap';
-    set('initial', 1000000); const boundary = /cél már teljesült/i.test(text('#result-time'));
+    const actual = text('#result-time');
+    if (!await waitFor(() => element('.goal-milestone-lab [data-q="m100"]') && element('#mi-target'))) throw new Error('Megtakarítási panelek hiányoznak');
+    set('mi-target', 1000000); set('mi-initial', 0); set('mi-monthly', 100000); set('mi-increase', 0); set('mi-inflation', 0);
+    const scenarioYears = [...document.querySelectorAll('[data-scenarios] tr td:nth-child(3)')].map(item => item.textContent.trim());
+    const valid = actual === '0 év 10 hónap' && text('.goal-milestone-lab [data-q="m100"]') === '10 hó' && scenarioYears.length === 3 && scenarioYears.every(value => value === '1 év');
+    set('initial', 1000000); const boundary = /cél már teljesült/i.test(text('#result-time')) && text('.goal-milestone-lab [data-q="m100"]') === 'már elérted';
     set('initial', 0); set('monthly', 0); set('rate', 0);
     const invalid = /nem érhető el/i.test(text('#result-time')) && noInvalidNumber();
     return { valid, boundary, invalid, actual };
@@ -351,9 +386,28 @@ const cases = [
   test("kalkulatorok/netto-brutto-kalkulator.html", "Nettó–bruttó API-kliens", `
     choose('input[name="calc-type"][value="gross-to-net"]'); set('gross', 500000); await delay(720);
     const actual = number('#result-net');
-    const valid = actual === 332500 && window.__salaryRequests?.at(-1)?.body?.gross === 500000;
+    const initial = actual === 332500 && window.__salaryRequests?.at(-1)?.body?.gross === 500000;
     checked('under25', true); await delay(720);
     const boundary = number('#result-net') === 407500;
+    checked('under25', false);
+    checked('first-married', true); set('first-married-tax-base', 0);
+    checked('personal-allowance', true); set('mother-benefit', 'under30');
+    set('family-dependants', 2); set('family-eligible', 1); set('family-disabled', 1);
+    set('family-claim-percent', 42.5); checked('family-omit-contribution', true);
+    const percentReady = await waitFor(() => window.__salaryRequests.at(-1)?.body.family?.claimPercent === 42.5);
+    const percent = window.__salaryRequests.at(-1)?.body;
+    const sharedSettings = percent?.taxYear === 2026 && percent.firstMarriedClaimedTaxBase === 0
+      && percent.personalAllowance === true && percent.motherBenefit === 'under30'
+      && percent.family?.disabledEligibleDependants === 1 && percent.family.omitContributionAllowance === true
+      && !Object.hasOwn(percent.family, 'claimedTaxBase');
+
+    set('family-claim-mode', 'tax-base'); set('family-claimed-tax-base', 120000);
+    choose('input[name="calc-type"][value="net-to-gross"]'); set('net-input', 332500);
+    const reverseReady = await waitFor(() => window.__salaryRequests.at(-1)?.url.endsWith('/net-to-gross'));
+    const reverse = window.__salaryRequests.at(-1)?.body;
+    const valid = initial && percentReady && sharedSettings && reverseReady && reverse?.desiredNet === 332500
+      && reverse.family?.claimedTaxBase === 120000 && !Object.hasOwn(reverse.family, 'claimPercent')
+      && reverse.firstMarriedClaimedTaxBase === 0 && reverse.motherBenefit === 'under30';
     const beforeInvalidRequests = window.__salaryRequests?.length || 0;
     set('family-dependants', 0); set('family-eligible', 1); await delay(360);
     const invalid = /nem lehet több/.test(text('#result-diff'))
@@ -528,6 +582,7 @@ async function main() {
           const szja = body.under25 ? 0 : gross * 0.15;
           const tb = gross * 0.185;
           const data = {
+            taxYear: 2026,
             gross,
             net: gross - szja - tb,
             taxes: { szja, tb },

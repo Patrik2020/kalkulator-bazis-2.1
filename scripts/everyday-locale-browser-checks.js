@@ -38,6 +38,18 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       const original = await result(selector);
       assert.ok(original.includes(number), original);
       const inputs = await evaluate("[...document.querySelectorAll('main input')].map(e => e.value)");
+      if (slug === "borravalo") {
+        assert.deepEqual(await evaluate(`(() => {
+          const page = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'][0];
+          return [document.title, document.querySelector('meta[name=description]').content, page.name, page.inLanguage, page.description];
+        })()`), [
+          "Borravaló kalkulátor | Számla és fejenkénti összeg",
+          "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget.",
+          "Borravaló kalkulátor | Számla és fejenkénti összeg",
+          "hu-HU",
+          "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
+        ]);
+      }
       for (const language of ["en", "de"]) {
         await choose(language);
         const translated = await result(selector);
@@ -46,6 +58,19 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
         assert.notEqual(translated, original);
         assert.deepEqual(await evaluate("[...document.querySelectorAll('main input')].map(e => e.value)"), inputs);
         assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `${slug}: overflow at ${width}`);
+        if (slug === "borravalo") {
+          const expected = language === "en" ? [
+            "Tip Calculator | Bill Total and Per-Person Amount",
+            "Tip calculator for restaurant bills. Choose a percentage, enter each person's spending, and calculate the total and amount payable per person."
+          ] : [
+            "Trinkgeldrechner | Rechnung und Betrag pro Person",
+            "Trinkgeldrechner für Restaurantrechnungen. Wähle einen Prozentsatz, gib den Verzehr pro Person ein und berechne den Gesamtbetrag sowie den Zahlbetrag pro Person."
+          ];
+          assert.deepEqual(await evaluate(`(() => {
+            const page = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'][0];
+            return [document.title, document.querySelector('meta[property="og:description"]').content, page.name, page.inLanguage, page.description];
+          })()`), [expected[0], expected[1], expected[0], language, expected[1]]);
+        }
       }
       await choose("hu");
       assert.equal(await result(selector), original);
@@ -123,11 +148,53 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "[name=birth]": "2000-01-01", "[name=asOf]": "2020-01-01" }, true);
     const ageHu = await result("#kalkulator .everyday-result");
     assert.match(ageHu, /20 év 0 hónap 0 nap/);
+    const ageHuMetadata = await evaluate(`(() => {
+      const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+      return {
+        title: document.title,
+        description: document.querySelector('meta[name="description"]').content,
+        schemaTitle: schema['@graph'][0].name,
+        schemaDescription: schema['@graph'][0].description,
+        schemaLanguage: schema['@graph'][0].inLanguage
+      };
+    })()`);
+    assert.equal(ageHuMetadata.title, "Életkor kalkulátor | Pontos kor évben, hónapban, napban");
+    assert.match(ageHuMetadata.description, /betöltött éveket/u);
+    assert.equal(ageHuMetadata.schemaTitle, ageHuMetadata.title);
+    assert.equal(ageHuMetadata.schemaLanguage, "hu-HU");
     for (const [language, duration, label] of [["en", "20 years 0 months 0 days", "Exact age"], ["de", "20 Jahre 0 Monate 0 Tage", "Genaues Alter"]]) {
       await choose(language);
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(duration), translated);
       assert.ok(translated.includes(label), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Age Calculator | Exact Age in Years, Months and Days"
+        : "Altersrechner | Genaues Alter in Jahren, Monaten und Tagen";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "completed years" : "vollendeten Jahre"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.equal(await evaluate("document.querySelector('[name=birth]').value"), "2000-01-01");
+      assert.equal(await evaluate("document.querySelector('[name=asOf]').value"), "2020-01-01");
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `age: overflow at ${width}`);
     }
 
@@ -136,11 +203,53 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "[name=start]": "2026-10-01", "[name=end]": "2026-10-08", "[name=offset]": "5" }, true);
     const dateDiffHu = await result("#kalkulator .everyday-result");
     assert.match(dateDiffHu, /7 nap/);
+    const dateDiffHuMetadata = await evaluate(`(() => {
+      const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+      return {
+        title: document.title,
+        description: document.querySelector('meta[name="description"]').content,
+        schemaTitle: schema['@graph'][0].name,
+        schemaLanguage: schema['@graph'][0].inLanguage
+      };
+    })()`);
+    assert.equal(dateDiffHuMetadata.title, "Dátumkülönbség kalkulátor | Napok két dátum között");
+    assert.match(dateDiffHuMetadata.description, /kezdő- és záródátumot/u);
+    assert.equal(dateDiffHuMetadata.schemaTitle, dateDiffHuMetadata.title);
+    assert.equal(dateDiffHuMetadata.schemaLanguage, "hu-HU");
     for (const [language, expectedLabel, expectedDate] of [["en", "Difference", "06/10/2026"], ["de", "Differenz", "06.10.2026"]]) {
       await choose(language);
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(expectedLabel), translated);
       assert.ok(translated.includes(expectedDate), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Date Difference Calculator | Days Between Two Dates"
+        : "Datumsdifferenz-Rechner | Tage zwischen zwei Daten";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "number of days" : "dazwischenliegenden Tage"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.equal(await evaluate("document.querySelector('[name=start]').value"), "2026-10-01");
+      assert.equal(await evaluate("document.querySelector('[name=end]').value"), "2026-10-08");
+      assert.equal(await evaluate("document.querySelector('[name=offset]').value"), "5");
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `date difference: overflow at ${width}`);
     }
 
@@ -149,11 +258,39 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "#kalkulator [name=start]": "22:00", "#kalkulator [name=end]": "06:00", "#kalkulator [name=break]": "30", "#kalkulator [name=days]": "5", "#kalkulator [name=weeks]": "4.348" }, true);
     const hoursHu = await result("#kalkulator .everyday-result");
     assert.ok(hoursHu.includes("7 óra 30 perc"), hoursHu);
+    const hoursInputs = await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator select')].map(e => e.value)");
     for (const [language, duration, overnight] of [["en", "7 hours 30 minutes", "yes"], ["de", "7 Stunden 30 Minuten", "ja"]]) {
       await choose(language);
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(duration), translated);
       assert.ok(translated.includes(overnight), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Working Hours Calculator | Weekly and Monthly Hours"
+        : "Arbeitszeitrechner | Wochen- und Monatsstunden";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "4.33-week monthly average" : "Monatsdurchschnitts von 4,33 Wochen"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator select')].map(e => e.value)"), hoursInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `working hours: overflow at ${width}`);
     }
 
@@ -162,11 +299,34 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "#workStart": "2026-10-05", "#workEnd": "2026-10-09", "#workExcluded": "2026-10-07" });
     const workdaysHu = await result("#workResult");
     assert.ok(workdaysHu.includes("4"), workdaysHu);
+    const workdayInputs = await evaluate("[...document.querySelectorAll('#workStart, #workEnd, #workExcluded')].map(e => e.value)");
     for (const [language, label] of [["en", "Calculated working days:"], ["de", "Berechnete Arbeitstage:"]]) {
       await choose(language);
       const translated = await result("#workResult");
       assert.ok(translated.includes(label), translated);
       assert.ok(translated.includes("4"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Working Days Calculator | Kalkulátor Bázis"
+        : "Arbeitstage-Rechner | Kalkulátor Bázis";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#workStart, #workEnd, #workExcluded')].map(e => e.value)"), workdayInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `working days: overflow at ${width}`);
     }
 
@@ -175,12 +335,35 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
     await edit({ "#otRate": "3000", "#otHours": "8", "#otMultiplier": "1.5" });
     const overtimeHu = await result("#otResult");
     assert.ok(overtimeHu.includes("36 000 Ft"), overtimeHu);
+    const overtimeInputs = await evaluate("[...document.querySelectorAll('#otRate, #otHours, #otMultiplier')].map(e => e.value)");
     for (const [language, rate] of [["en", "Overtime hourly rate:"], ["de", "Stundenlohn für Überstunden:"]]) {
       await choose(language);
       const translated = await result("#otResult");
       assert.ok(translated.includes(rate), translated);
       assert.ok(translated.includes(language === "en" ? "4500 Ft/hour" : "4500 Ft/Stunde"), translated);
       assert.ok(translated.includes("36 000 Ft"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Overtime Pay Calculator | Kalkulátor Bázis"
+        : "Überstundenrechner | Kalkulátor Bázis";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
+      assert.deepEqual(await evaluate("[...document.querySelectorAll('#otRate, #otHours, #otMultiplier')].map(e => e.value)"), overtimeInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `overtime: overflow at ${width}`);
     }
 
@@ -195,6 +378,32 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(regular), translated);
       assert.ok(translated.includes(overtime), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Hourly Wage Calculator | Hourly Rate from Monthly Salary"
+        : "Stundenlohnrechner | Stundenlohn aus Monatsgehalt";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "compare job offers" : "Stellenangebote"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `hourly wage: overflow at ${width}`);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator select')].map(e => e.value)"), hourlyInputs);
     }
@@ -210,6 +419,32 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       const translated = await result("#kalkulator .everyday-result");
       assert.ok(translated.includes(share), translated);
       assert.ok(translated.includes("40 000 Ft"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          twitterTitle: document.querySelector('meta[name="twitter:title"]').content,
+          twitterDescription: document.querySelector('meta[name="twitter:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Shared Household Costs Calculator | Split Shared Expenses"
+        : "Nebenkostenrechner | Gemeinsame Kosten aufteilen";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.equal(metadata.twitterTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "housemates and families" : "Wohngemeinschaften und Familien"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.twitterDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `shared costs: overflow at ${width}`);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator select')].map(e => e.value)"), utilityInputs);
     }
@@ -227,6 +462,28 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       assert.ok(translated.includes(factor), translated);
       assert.ok(translated.includes("Pálinka"), translated);
       assert.ok(translated.includes("750 ml"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Recipe Serving Converter | Kalkulátor Bázis"
+        : "Rezeptportionen umrechnen | Kalkulátor Bázis";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "recipe ingredients" : "Rezeptzutaten"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `recipe: overflow at ${width}`);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input, #kalkulator textarea')].map(e => e.value)"), recipeInputs);
     }
@@ -244,6 +501,28 @@ async function checkEverydayLocales({ navigate, evaluate, setViewport }) {
       assert.ok(translated.includes(label), translated);
       assert.ok(translated.includes("90 kWh"), translated);
       assert.ok(translated.includes("6300 Ft"), translated);
+      const metadata = await evaluate(`(() => {
+        const schema = JSON.parse(document.querySelector('#kb-structured-data').textContent);
+        return {
+          title: document.title,
+          description: document.querySelector('meta[name="description"]').content,
+          ogTitle: document.querySelector('meta[property="og:title"]').content,
+          ogDescription: document.querySelector('meta[property="og:description"]').content,
+          schemaTitle: schema['@graph'][0].name,
+          schemaDescription: schema['@graph'][0].description,
+          schemaLanguage: schema['@graph'][0].inLanguage
+        };
+      })()`);
+      const expectedTitle = language === "en"
+        ? "Electricity Cost Calculator | Kalkulátor Bázis"
+        : "Stromkostenrechner | Kalkulátor Bázis";
+      assert.equal(metadata.title, expectedTitle);
+      assert.equal(metadata.ogTitle, expectedTitle);
+      assert.ok(metadata.description.includes(language === "en" ? "appliance's energy use" : "eines Geräts"), metadata.description);
+      assert.equal(metadata.ogDescription, metadata.description);
+      assert.equal(metadata.schemaTitle, expectedTitle);
+      assert.equal(metadata.schemaDescription, metadata.description);
+      assert.equal(metadata.schemaLanguage, language);
       assert.deepEqual(await evaluate("[...document.querySelectorAll('#kalkulator input')].map(e => e.value)"), electricityInputs);
       assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), `electricity cost: overflow at ${width}`);
     }

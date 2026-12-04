@@ -260,60 +260,6 @@ html[data-season="autumn"] .footer-cta-button {
   color: #81451f;
 }
 
-/* Home page: turn the current subtle motifs up one notch. */
-html[data-season="autumn"] body.home-page.home-professional {
-  background-image:
-    radial-gradient(circle at 12% 16%, rgba(167, 96, 54, 0.055) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 78% 44%, rgba(217, 166, 77, 0.048) 0 1px, transparent 1.5px),
-    linear-gradient(115deg, transparent 0 47%, rgba(167, 96, 54, 0.034) 50%, transparent 53% 100%);
-}
-
-html[data-season="autumn"] body.home-page.home-professional .home-hero-layout::after {
-  opacity: 0.25;
-  width: clamp(200px, 26vw, 340px);
-}
-
-html[data-season="autumn"] body.home-page.home-professional .home-hero-layout::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -44px;
-  bottom: 10px;
-  width: clamp(110px, 14vw, 180px);
-  aspect-ratio: 1.1;
-  opacity: 0.13;
-  pointer-events: none;
-  transform: rotate(-12deg);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 165' fill='none'%3E%3Cpath d='M13 153c44-24 71-51 89-84c15-28 34-47 67-59' stroke='%2368764E' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M54 124c-18 0-30-8-35-22c17-2 29 6 35 22Z' stroke='%23A85D32' stroke-width='1.5'/%3E%3Cpath d='M91 80c17 1 28-6 33-20c-16-2-27 5-33 20Z' stroke='%23D7A047' stroke-width='1.5'/%3E%3Cpath d='M126 43c15 0 25 6 29 18c-14 1-24-5-29-18Z' stroke='%23A85D32' stroke-width='1.4'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-html[data-season="autumn"] body.home-page.home-professional .home-current-panel::after {
-  opacity: 0.2;
-}
-
-html[data-season="autumn"] body.home-page.home-professional .home-current-panel::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: -28px;
-  top: -22px;
-  width: 150px;
-  height: 125px;
-  opacity: 0.12;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 130' fill='none'%3E%3Cpath d='M6 8c39 20 64 43 80 69c14 23 33 38 67 47' stroke='%23F4D9B4' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M47 39c-17-1-27 6-31 18c16 2 26-5 31-18Z' stroke='%23E8B96B' stroke-width='1.4'/%3E%3Cpath d='M82 78c15 0 25 6 30 18c-14 2-24-4-30-18Z' stroke='%23F4D9B4' stroke-width='1.4'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-html[data-season="autumn"] body.home-page.home-professional .section-label::before {
-  width: 16px;
-  height: 16px;
-  opacity: 0.95;
-}
-
-html[data-season="autumn"] body.home-page.home-professional footer::after {
-  opacity: 0.14;
-}
-
 /* Dark mode keeps the warmth without sacrificing contrast. */
 html[data-theme="dark"][data-season="autumn"] {
   --primary: #d78b58;
@@ -401,16 +347,6 @@ html[data-theme="dark"][data-season="autumn"] .kb-footer-host {
     width: 205px;
     opacity: 0.1;
   }
-
-  html[data-season="autumn"] body.home-page.home-professional .home-hero-layout::before {
-    left: -68px;
-    width: 135px;
-    opacity: 0.08;
-  }
-
-  html[data-season="autumn"] body.home-page.home-professional .home-hero-layout::after {
-    opacity: 0.15;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -432,11 +368,7 @@ html[data-theme="dark"][data-season="autumn"] .kb-footer-host {
   }
 
   html[data-season="autumn"] #footer::after,
-  html[data-season="autumn"] .kb-footer-host::after,
-  html[data-season="autumn"] body.home-page.home-professional .home-hero-layout::before,
-  html[data-season="autumn"] body.home-page.home-professional .home-hero-layout::after,
-  html[data-season="autumn"] body.home-page.home-professional .home-current-panel::before,
-  html[data-season="autumn"] body.home-page.home-professional .home-current-panel::after {
+  html[data-season="autumn"] .kb-footer-host::after {
     display: none !important;
   }
 }

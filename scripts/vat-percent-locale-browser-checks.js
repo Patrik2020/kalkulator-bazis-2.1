@@ -37,8 +37,49 @@ async function checkVatPercentLocales({ navigate, evaluate, setViewport }) {
       await choose('hu');
       assert.equal(await read('main'), original, slug + ': exact Hungarian restoration');
     }
+    for (const [slug, english, german] of [
+      ['arany', 'Ratio Calculator | Part, Whole and Percentage', 'Verhältnisrechner | Teil, Ganzes und Prozentsatz'],
+      ['szazalekos-valtozas', 'Percentage Change Calculator | Increase and Decrease', 'Rechner für prozentuale Veränderung | Anstieg und Rückgang'],
+      ['szazalek', 'Percentage Calculator | Discounts, Increases and Ratios', 'Prozentrechner | Rabatte, Steigerungen und Anteile']
+    ]) {
+      await navigate('/kalkulatorok/' + slug + '-kalkulator');
+      const seo = () => evaluate(`(() => {
+        const metadata = (selectors) => selectors.map(selector => document.querySelector(selector)?.content).filter(Boolean);
+        const [page, app] = JSON.parse(document.getElementById('kb-structured-data').textContent)['@graph'];
+        return {
+          titles: [document.title, ...metadata(['meta[property="og:title"]', 'meta[name="twitter:title"]']), page.name],
+          descriptions: [...metadata(['meta[name="description"]', 'meta[property="og:description"]', 'meta[name="twitter:description"]']), page.description],
+          language: page.inLanguage,
+          appDescription: app.description
+        };
+      })()`);
+      await choose('hu');
+      const original = await seo();
+      for (const [language, title] of [['en', english], ['de', german]]) {
+        await choose(language);
+        const localized = await seo();
+        assert.deepEqual(localized.titles, original.titles.map(() => title), slug + ': ' + language);
+        assert.equal(localized.language, language);
+        assert.equal(localized.descriptions.length, original.descriptions.length);
+        for (const [index, description] of localized.descriptions.entries()) {
+          assert.ok(description && description !== original.descriptions[index], slug + ': localized description');
+        }
+        if (slug === 'szazalekos-valtozas') {
+          assert.equal(localized.appDescription, language === 'en'
+            ? 'Calculate the percentage increase or decrease between two values.'
+            : 'Berechne den prozentualen Anstieg oder Rückgang zwischen zwei Werten.');
+        }
+      }
+      await choose('hu');
+      assert.deepEqual(await seo(), original, slug + ': Hungarian metadata restoration');
+    }
     await navigate('/kalkulatorok/afa-kalkulator');
     await choose('en');
+    assert.equal(await evaluate("document.title"), 'VAT Calculator | Net Price, Gross Price and VAT');
+    assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /custom VAT rate/);
+    let schema = await evaluate("JSON.parse(document.getElementById('kb-structured-data').textContent)");
+    assert.equal(schema['@graph'][0].name, 'VAT Calculator | Net Price, Gross Price and VAT');
+    assert.equal(schema['@graph'][0].inLanguage, 'en');
     const options = await evaluate("[...document.querySelectorAll('#housingVatScenario2027 option')].map(o => [o.value, o.textContent])");
     assert.deepEqual(options.map(o => o[0]), ['manual', 'housing-standard', 'housing-transition', 'housing-rust']);
     assert.equal(options[1][1], 'New residential property – 27% calculation');
@@ -46,6 +87,11 @@ async function checkVatPercentLocales({ navigate, evaluate, setViewport }) {
     assert.equal(await read('#result-value'), 'Net: 10 000 Ft VAT (5%): 500 Ft Gross: 10 500 Ft');
     assert.match(await read('#housingVatScenarioNote2027'), /statutory transitional conditions/);
     await choose('de');
+    assert.equal(await evaluate("document.title"), 'Mehrwertsteuer-Rechner | Netto, Brutto und Steueranteil');
+    assert.match(await evaluate("document.querySelector('meta[name=description]').content"), /individuellen Steuersatz/);
+    schema = await evaluate("JSON.parse(document.getElementById('kb-structured-data').textContent)");
+    assert.equal(schema['@graph'][0].name, 'Mehrwertsteuer-Rechner | Netto, Brutto und Steueranteil');
+    assert.equal(schema['@graph'][0].inLanguage, 'de');
     assert.equal(await read('#result-value'), 'Netto: 10 000 Ft MwSt. (5%): 500 Ft Brutto: 10 500 Ft');
     assert.match(await read('#housingVatScenarioNote2027'), /Übergangsbedingungen/);
     assert.equal(await evaluate("document.querySelector('#housingVatScenario2027').value"), 'housing-transition');
@@ -59,6 +105,9 @@ async function checkVatPercentLocales({ navigate, evaluate, setViewport }) {
     assert.equal(await read('#result-value'), 'Bitte einen gültigen Betrag eingeben.');
     await choose('en');
     assert.equal(await read('#result-value'), 'Please enter a valid amount.');
+    await choose('hu');
+    assert.equal(await evaluate("document.title"), 'ÁFA kalkulátor | Nettó–bruttó ár és adótartalom');
+    await choose('en');
     await navigate('/kalkulatorok/szazalek-kalkulator');
     assert.equal(await evaluate("document.querySelector('#kbInternalLanguage').value"), 'en');
     await edit({ '#a': '30000', '#b': '15', '#c': '50', '#d': '200', '#e': '120000', '#f': '129600' });

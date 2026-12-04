@@ -26,6 +26,12 @@ test("fuel results retain numeric values and units in both languages", () => {
   }
 });
 
+test("fuel cost page translates metadata and structured-data copy", () => {
+  assert.equal(api.translate("uzemanyag-koltseg-kalkulator", "Üzemanyagköltség kalkulátor | Útiköltség számítás", "en"), "Fuel Cost Calculator | Trip Cost Estimate");
+  assert.match(api.translate("uzemanyag-koltseg-kalkulator", "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét.", "de"), /Hin- und Rückfahrt/u);
+  assert.equal(api.translate("uzemanyag-koltseg-kalkulator", "Számold ki egy út várható üzemanyagköltségét.", "de"), "Berechne die voraussichtlichen Kraftstoffkosten einer Fahrt.");
+});
+
 test("multiline copy is normalized and Hungarian content is restored safely", () => {
   assert.match(api.translate("auto-fogyasztas-kalkulator", "Tedd el a Kalkulátor Bázist, hogy legközelebb egy mozdulattal visszatalálj\n ehhez a számításhoz – vagy oszd meg azzal, akinek szintén jól jöhet.", "en"), /^Save Kalkulátor Bázis/u);
   assert.equal(api.translate("auto-fogyasztas-kalkulator", "6,5 l/100 km", "en"), null);
@@ -57,6 +63,9 @@ test("refuelling budget page translates both calculator panels", () => {
 });
 
 test("toll-splitting page translates its calculator and vignette comparison", () => {
+  assert.equal(api.translate("autopalyadij-kalkulator", "Autópályadíj megosztó | Költség utasonként", "en"), "Motorway Toll Splitter | Cost per Person");
+  assert.match(api.translate("autopalyadij-kalkulator", "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást.", "de"), /fairere Kostenverteilung/u);
+  assert.equal(api.translate("autopalyadij-kalkulator", "Oszd el az autópályadíjat utasok között.", "de"), "Teile die Autobahnmaut unter den Mitfahrenden auf.");
   assert.equal(api.translate("autopalyadij-kalkulator", "Autópályadíj (Ft)", "en"), "Road toll (HUF)");
   assert.equal(api.translate("autopalyadij-kalkulator", "Egy főre jutó díj:", "de"), "Kosten pro Person:");
   assert.equal(api.translate("autopalyadij-kalkulator", "Matricaválasztás nullszaldó", "en"), "Vignette break-even comparison");

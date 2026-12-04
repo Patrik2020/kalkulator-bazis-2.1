@@ -1,8 +1,14 @@
 function formatInput(input) {
   input?.addEventListener("input", (event) => {
     const raw = event.target.value.replace(/\s/g, "").replace(/\D/g, "");
-    event.target.value = raw ? new Intl.NumberFormat("hu-HU").format(raw) : "";
+    event.target.value = raw ? new Intl.NumberFormat("hu-HU").format(BigInt(raw)) : "";
   });
+}
+
+// Set the initial supported Hungarian tax year once. Never reset a choice in an open page.
+const salaryTaxYearSelect = document.getElementById("salary-tax-year");
+if (salaryTaxYearSelect && Date.now() >= Date.parse("2027-01-01T00:00:00+01:00")) {
+  salaryTaxYearSelect.value = "2027";
 }
 
 const grossInput = document.getElementById("gross");
@@ -17,6 +23,8 @@ const resultTb = document.getElementById("result-tb");
 const resultFamily = document.getElementById("result-family");
 const resultMarried = document.getElementById("result-married");
 const resultUnder25 = document.getElementById("result-under25");
+const resultMother = document.getElementById("result-mother");
+const resultPersonal = document.getElementById("result-personal");
 const resultEmployer = document.getElementById("result-employer");
 const resultDiff = document.getElementById("result-diff");
 
@@ -25,7 +33,7 @@ formatInput(netInput);
 
 function clearResults() {
   resultNet.textContent = "–";
-  [resultGross, resultSzja, resultTb, resultFamily, resultMarried, resultUnder25, resultEmployer, resultDiff]
+  [resultGross, resultSzja, resultTb, resultFamily, resultMarried, resultUnder25, resultMother, resultPersonal, resultEmployer, resultDiff]
     .forEach((element) => { element.textContent = ""; });
 }
 
@@ -51,6 +59,6 @@ clearResults();
 // API-only production mode: a böngésző csak a felületet kezeli.
 // A nettó–bruttó üzleti számítás kizárólag a Kalkulátor Bázis API-ban fut.
 const salaryApiClientScript = document.createElement("script");
-salaryApiClientScript.src = "../js/penzugyi/netto-brutto-shadow.js?v=bf0ba459c61f";
+salaryApiClientScript.src = "../js/penzugyi/netto-brutto-shadow.js?v=5a63273535b9";
 salaryApiClientScript.async = true;
 document.head.appendChild(salaryApiClientScript);

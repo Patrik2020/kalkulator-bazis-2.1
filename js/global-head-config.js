@@ -102,7 +102,7 @@
       ],
       scripts: [
         "js/publisher-ads.js?v=101737de80f7",
-        "js/theme.js?v=438f6ad86e6a",
+        "js/theme.js?v=8360b1f995c2",
         "js/pwa.js?v=fb055828c8f9",
         "js/wise-partner.js?v=8b8b0efca236",
         "js/site-accessibility.js?v=ab9b5783c5ec",
@@ -133,6 +133,12 @@
         ["js/wise-banner-enhancer.js?v=233abb185f4e"]
       ),
       slugFeature(
+        "jtm-rules",
+        ["hitelkepesseg-kalkulator"],
+        [],
+        ["js/penzugyi/jtm-rules.js?v=e46905b4b1aa"]
+      ),
+      slugFeature(
         "priority-upgrade",
         [
           "hitelkepesseg-kalkulator", "lakas-hitel-onero-kalkulator", "hitel-torleszto-kalkulator",
@@ -144,7 +150,7 @@
           "makro-kalkulator", "feherje-szukseglet-kalkulator",
         ],
         ["css/pages/priority-upgrades.css?v=81c0bc5b23c0"],
-        ["js/priority-upgrades.js?v=a42b306341eb"]
+        ["js/priority-upgrades.js?v=778c7027439c"]
       ),
       slugFeature(
         "construction-upgrade",
@@ -186,7 +192,7 @@
           "fizetesi-hatarido-kalkulator", "szamla-teljesites-kalkulator",
         ],
         ["css/pages/finance-quality-upgrades.css?v=1a287df3a970"],
-        ["js/finance-quality-upgrades.js?v=896040debb7b"]
+        ["js/finance-quality-upgrades.js?v=e5555807e915"]
       ),
       slugFeature(
         "construction-quality",

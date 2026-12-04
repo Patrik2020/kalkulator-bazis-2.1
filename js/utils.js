@@ -187,7 +187,7 @@ function isMaterializedHome() {
 function loadHomeRedesign() {
   if (!document.body?.classList.contains("home-page") || isMaterializedHome()) return Promise.resolve(null);
   const base = String(window.KB_PROJECT_ROOT || "").replace(/\/$/, "");
-  return loadScriptOnce(`${base}/js/home-ia.js?v=4ab7dd510b44`);
+  return loadScriptOnce(`${base}/js/home-ia.js?v=d4e720984d88`);
 }
 
 // =========================
@@ -299,7 +299,7 @@ function loadSiteScripts(base) {
     ]) await loadScriptOnce(base + asset);
     document.dispatchEvent(new CustomEvent("kb:site-data-loaded"));
     markActiveNavigation(document.getElementById("header"));
-    await loadScriptOnce(base + "js/site-ui.js?v=21a33057caaa");
+    await loadScriptOnce(base + "js/site-ui.js?v=c810a5b580c7");
     if (window.location.pathname.toLowerCase().includes("/kalkulatorok/")) {
       await loadScriptOnce(base + "js/retention-cta.js?v=de234f7c946e");
     }

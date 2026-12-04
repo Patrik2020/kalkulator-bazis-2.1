@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 258,
-  "schemaCopyGaps": 124,
+  "metadataGaps": 48,
+  "schemaCopyGaps": 36,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -77,730 +77,78 @@
     {
       "path": "kalkulatorok/szamla-teljesites-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Teljesítési dátum és folyamatos teljesítés kalkulátor számlákhoz: számold ki az időszakos elszámolás tipikus teljesítési időpontját az Áfa tv. 58. § szerint."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "en",
-          "source": "Számla teljesítési dátumának kiszámítása."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "de",
-          "source": "Számla teljesítési dátumának kiszámítása."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/havi-koltsegvetes-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Havi költségvetés kalkulátor: számold ki a bevételeid, kiadásaid, havi egyenleged és megtakarítási arányod."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/ar-kedvezmeny-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor | Akciós ár és megtakarítás"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/egysegar-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Egységár kalkulátor | Kiszerelések összehasonlítása"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/atlag-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal."
-        },
-        {
-          "field": "schema[0].@graph[1].name",
-          "language": "en",
-          "source": "Átlag kalkulátor központ"
-        },
-        {
-          "field": "schema[0].@graph[1].name",
-          "language": "de",
-          "source": "Átlag kalkulátor központ"
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "en",
-          "source": "Számtani, súlyozott és mértani átlag számítása egy közös eszközben."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "de",
-          "source": "Számtani, súlyozott és mértani átlag számítása egy közös eszközben."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/arany-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Arány kalkulátor | Rész, egész és százalék"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/szazalekos-valtozas-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Százalékos változás kalkulátor | Növekedés és csökkenés"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Százalékos változás kalkulátor | Növekedés és csökkenés"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Százalékos változás kalkulátor növekedés és csökkenés kiszámításához. Hasonlíts össze régi és új értéket, lásd a különbséget és a változás irányát."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Százalékos változás kalkulátor növekedés és csökkenés kiszámításához. Hasonlíts össze régi és új értéket, lásd a különbséget és a változás irányát."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Százalékos változás kalkulátor | Növekedés és csökkenés"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Százalékos változás kalkulátor | Növekedés és csökkenés"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Számold ki, hány százalékkal nőtt vagy csökkent egy érték."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Számold ki, hány százalékkal nőtt vagy csökkent egy érték."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Százalékos változás kalkulátor | Növekedés és csökkenés"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Százalékos változás kalkulátor | Növekedés és csökkenés"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Százalékos változás kalkulátor növekedés és csökkenés kiszámításához. Hasonlíts össze régi és új értéket, lásd a különbséget és a változás irányát."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Százalékos változás kalkulátor növekedés és csökkenés kiszámításához. Hasonlíts össze régi és új értéket, lásd a különbséget és a változás irányát."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "en",
-          "source": "Számold ki két érték közötti növekedést vagy csökkenést százalékban."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "de",
-          "source": "Számold ki két érték közötti növekedést vagy csökkenést százalékban."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/borravalo-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Borravaló kalkulátor | Számla és fejenkénti összeg"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/arres-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Árrés kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Árrés kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Árrés kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Árrés kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Árrés kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Árrés kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/haszonkulcs-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Haszonkulcs kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Haszonkulcs kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Haszonkulcs kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Haszonkulcs kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Haszonkulcs kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Haszonkulcs kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/fedezeti-pont-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Fedezeti pont kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Fedezeti pont kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Fedezeti pont kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Fedezeti pont kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Fedezeti pont kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Fedezeti pont kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
@@ -813,602 +161,64 @@
     {
       "path": "kalkulatorok/eletkor-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Életkor kalkulátor | Pontos kor évben, hónapban, napban"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/datum-kulonbseg-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor | Napok két dátum között"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/munkaido-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Munkaidő kalkulátor | Heti és havi óraszám"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/munkanap-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Munkanap kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Munkanap kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Munkanap kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Munkanap kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Munkanap kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Munkanap kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/tulora-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Túlóra díj kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Túlóra díj kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Túlóra díj kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Túlóra díj kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Túlóra díj kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Túlóra díj kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/oraber-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Órabér kalkulátor | Havi fizetésből óradíj"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/rezsi-megosztas-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor | Közös költségek elosztása"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/recept-adag-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Recept adag átszámító kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Recept adag átszámító kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Recept adag átszámító kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Recept adag átszámító kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Recept adag átszámító kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Recept adag átszámító kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/villanyfogyasztas-koltseg-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
@@ -1531,179 +341,15 @@
     {
       "path": "kalkulatorok/afa-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "ÁFA kalkulátor | Nettó–bruttó ár és adótartalom"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "ÁFA kalkulátor nettó és bruttó ár átváltásához, valamint az adótartalom kiszámításához. Használható 5%, 18%, 27% vagy egyedi áfakulccsal."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
       "path": "kalkulatorok/szazalek-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Százalék kalkulátor | Kedvezmény, növekedés és arány"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Százalék kalkulátor kedvezmény, növekedés, csökkenés és arányszámításhoz. Gyors számítások képletekkel, példákkal és gyakori kérdésekkel."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
@@ -1822,100 +468,8 @@
     {
       "path": "kalkulatorok/uzemanyag-koltseg-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor | Útiköltség számítás"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Üzemanyagköltség kalkulátor távolság, átlagfogyasztás és literár alapján. Számold ki egy út vagy oda-vissza utazás várható benzinköltségét."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "en",
-          "source": "Számold ki egy út várható üzemanyagköltségét."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "de",
-          "source": "Számold ki egy út várható üzemanyagköltségét."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
@@ -2099,100 +653,8 @@
     {
       "path": "kalkulatorok/autopalyadij-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Autópályadíj megosztó | Költség utasonként"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Autópályadíj-megosztó közös utazáshoz: oszd el a matrica vagy útdíj költségét az utasok között, és tervezz igazságosabb költségmegosztást."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "en",
-          "source": "Oszd el az autópályadíjat utasok között."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "de",
-          "source": "Oszd el az autópályadíjat utasok között."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {

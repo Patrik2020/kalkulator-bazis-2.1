@@ -135,6 +135,14 @@
     "Számítási módszertan": ["Calculation methodology", "Berechnungsmethodik"]
   });
   const discount = Object.freeze({
+    "Árkedvezmény kalkulátor | Akciós ár és megtakarítás": [
+      "Discount Calculator | Sale Price and Savings",
+      "Rabattrechner | Angebotspreis und Ersparnis"
+    ],
+    "Árkedvezmény kalkulátor akciós árhoz: add meg az eredeti árat és a kedvezmény százalékát, majd lásd a fizetendő összeget és megtakarítást.": [
+      "Discount calculator for sale prices: enter the original price and discount percentage to see the amount to pay and how much you save.",
+      "Rabattrechner für Angebotspreise: Gib den ursprünglichen Preis und den Rabattsatz ein und sieh, wie viel du zahlst und sparst."
+    ],
     "Számold ki az akciós árat, kedvezményt és megtakarítást.": [
       "Calculate the sale price, discount and amount saved.",
       "Berechne den Angebotspreis, den Rabatt und die Ersparnis."
@@ -190,6 +198,13 @@
     ]
   });
   const unit = Object.freeze({
+    "Egységár kalkulátor | Kiszerelések összehasonlítása": [
+      "Unit Price Calculator | Compare Pack Sizes", "Grundpreisrechner | Packungsgrößen vergleichen"
+    ],
+    "Egységár kalkulátor eltérő árú és kiszerelésű termékekhez. Hasonlítsd össze, melyik ajánlat kerül kevesebbe kilogrammonként vagy literenként.": [
+      "Unit price calculator for products with different prices and pack sizes. Compare which offer costs less per kilogram or litre.",
+      "Grundpreisrechner für Produkte mit unterschiedlichen Preisen und Packungsgrößen. Vergleiche, welches Angebot pro Kilogramm oder Liter günstiger ist."
+    ],
     "Hasonlítsd össze termékek egységárát kiszerelés alapján.": [
       "Compare unit prices for products sold in different pack sizes.",
       "Vergleiche Grundpreise von Produkten mit unterschiedlichen Packungsgrößen."
@@ -232,6 +247,15 @@
     "Átlag kalkulátor – számtani, súlyozott és mértani átlag": [
       "Average calculator – arithmetic, weighted and geometric means",
       "Durchschnittsrechner – arithmetisches, gewichtetes und geometrisches Mittel"
+    ],
+    "Számtani, súlyozott és mértani átlag egy helyen. Számolj számlistából, súlyokkal vagy pozitív növekedési tényezőkkel, mediánnal és ellenőrző adatokkal.": [
+      "Arithmetic, weighted and geometric means in one place. Calculate from a list of numbers, weights or positive growth factors, with the median and supporting statistics.",
+      "Arithmetisches, gewichtetes und geometrisches Mittel an einem Ort. Rechne mit Zahlenlisten, Gewichten oder positiven Wachstumsfaktoren – inklusive Median und Kontrollwerten."
+    ],
+    "Átlag kalkulátor központ": ["Average calculator hub", "Mittelwert-Rechner"],
+    "Számtani, súlyozott és mértani átlag számítása egy közös eszközben.": [
+      "Calculate arithmetic, weighted and geometric means in one tool.",
+      "Berechne arithmetische, gewichtete und geometrische Mittelwerte in einem gemeinsamen Tool."
     ],
     "Válaszd ki, milyen átlagot szeretnél számolni. Az eszköz az egyszerű számlistát, az eltérő súlyokat és a pozitív növekedési tényezőket külön kezeli.": [
       "Choose which type of average you want. The calculator handles number lists, weighted values and positive growth factors separately.",
@@ -1346,6 +1370,7 @@
     ]
 });
   const margin = Object.freeze({
+    "Árrés kalkulátor | Kalkulátor Bázis": ["Profit Margin Calculator | Kalkulátor Bázis", "Handelsspannen-Rechner | Kalkulátor Bázis"],
     "Árrés kalkulátor": ["Profit margin calculator", "Handelsspannen-Rechner"],
     "Árrés összeg, árrésszázalék és haszonkulcs kiszámítása beszerzési és eladási árból.": [
       "Calculate the margin amount, margin percentage and markup from the purchase and selling prices.",
@@ -1399,6 +1424,7 @@
     "Eladási ár: az érték legyen nagyobb nullánál.": ["Selling price: the value must be greater than zero.", "Verkaufspreis: Der Wert muss größer als null sein."]
   });
   const markup = Object.freeze({
+    "Haszonkulcs kalkulátor | Kalkulátor Bázis": ["Markup Calculator | Kalkulátor Bázis", "Aufschlagsrechner | Kalkulátor Bázis"],
     "Haszonkulcs kalkulátor": ["Markup calculator", "Aufschlagsrechner"],
     "Eladási ár és árrés becslése beszerzési árból és megadott haszonkulcsból.": [
       "Estimate the selling price and margin from the purchase price and markup entered.",
@@ -1452,6 +1478,7 @@
     ]
   });
   const breakEven = Object.freeze({
+    "Fedezeti pont kalkulátor | Kalkulátor Bázis": ["Break-even Point Calculator | Kalkulátor Bázis", "Break-even-Rechner | Kalkulátor Bázis"],
     "Fedezeti pont kalkulátor": ["Break-even point calculator", "Break-even-Rechner"],
     "Fedezeti pont": ["Break-even point", "Break-even-Punkt"],
     "Fedezeti darabszám és árbevétel becslése fix költségből, egységárból és egységnyi változó költségből.": [
@@ -1576,6 +1603,11 @@
   });
   const age = Object.freeze({
     "Életkor kalkulátor": ["Age calculator", "Altersrechner"],
+    "Életkor kalkulátor | Pontos kor évben, hónapban, napban": ["Age Calculator | Exact Age in Years, Months and Days", "Altersrechner | Genaues Alter in Jahren, Monaten und Tagen"],
+    "Életkor kalkulátor születési dátumból. Nézd meg a betöltött éveket, valamint a pontos életkort években, hónapokban és napokban.": [
+      "Age calculator from your date of birth. See your completed years and exact age in years, months and days.",
+      "Altersrechner anhand deines Geburtsdatums. Sieh dir deine vollendeten Jahre sowie dein genaues Alter in Jahren, Monaten und Tagen an."
+    ],
     "Idő átváltó": ["Time converter", "Zeitumrechner"],
     "Idő átváltó kalkulátor": ["Time converter", "Zeitumrechner"],
     "Dátum különbség kalkulátor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
@@ -1658,6 +1690,11 @@
   });
   const dateDifference = Object.freeze({
     "Dátum különbség kalkulátor": ["Date difference calculator", "Datumsdifferenz-Rechner"],
+    "Dátumkülönbség kalkulátor | Napok két dátum között": ["Date Difference Calculator | Days Between Two Dates", "Datumsdifferenz-Rechner | Tage zwischen zwei Daten"],
+    "Dátumkülönbség kalkulátor két időpont távolságához. Válassz kezdő- és záródátumot, majd nézd meg a közöttük eltelt napok számát.": [
+      "Date difference calculator for measuring the interval between two dates. Choose a start and end date to see the number of days between them.",
+      "Datumsdifferenz-Rechner zur Berechnung des Abstands zwischen zwei Daten. Wähle ein Start- und Enddatum und sieh dir die Anzahl der dazwischenliegenden Tage an."
+    ],
     "Életkor kalkulátor": ["Age calculator", "Altersrechner"],
     "Számold ki két dátum közötti napok számát egyszerűen.": ["Quickly calculate the number of days between two dates.", "Berechne schnell die Anzahl der Tage zwischen zwei Daten."],
     "Dátumkülönbség-, munkanap- és dátumművelet-kalkulátor": ["Date difference, working-day and date arithmetic calculator", "Rechner für Datumsdifferenz, Arbeitstage und Datumsoperationen"],
@@ -1740,6 +1777,11 @@
   });
   const workTime = Object.freeze({
     "Munkaidő kalkulátor": ["Working hours calculator", "Arbeitszeitrechner"],
+    "Munkaidő kalkulátor | Heti és havi óraszám": ["Working Hours Calculator | Weekly and Monthly Hours", "Arbeitszeitrechner | Wochen- und Monatsstunden"],
+    "Munkaidő kalkulátor heti és havi munkaórák becsléséhez. Hasonlíts össze teljes és részmunkaidős beosztásokat, és értsd meg a 4,33 hetes havi átlag korlátait.": [
+      "Working hours calculator for estimating weekly and monthly hours. Compare full-time and part-time schedules and understand the limitations of the 4.33-week monthly average.",
+      "Arbeitszeitrechner zur Schätzung der wöchentlichen und monatlichen Arbeitsstunden. Vergleiche Vollzeit- und Teilzeitmodelle und beachte die Grenzen des Monatsdurchschnitts von 4,33 Wochen."
+    ],
     "Számold ki a heti és havi munkaórát napi óraszám alapján.": ["Calculate your weekly and monthly working hours from your daily hours.", "Berechne deine wöchentliche und monatliche Arbeitszeit anhand der täglichen Stunden."],
     "Műszak- és munkaidő-kalkulátor": ["Shift and working hours calculator", "Schicht- und Arbeitszeitrechner"],
     "Kezel éjfélen átnyúló műszakot, szünetet, heti ismétlődést és havi becslést.": ["Handles overnight shifts, breaks, weekly schedules and monthly estimates.", "Berücksichtigt Nachtschichten, Pausen, Wochenpläne und Monatsschätzungen."],
@@ -1821,6 +1863,7 @@
   });
   const workdays = Object.freeze({
     "Munkanap kalkulátor": ["Working days calculator", "Arbeitstage-Rechner"],
+    "Munkanap kalkulátor | Kalkulátor Bázis": ["Working Days Calculator | Kalkulátor Bázis", "Arbeitstage-Rechner | Kalkulátor Bázis"],
     "Számold ki két dátum között a hétfőtől péntekig eső napokat, és adj meg külön kihagyandó dátumokat is.": ["Count weekdays between two dates and optionally enter dates to exclude.", "Zähle die Wochentage zwischen zwei Daten und gib bei Bedarf auszuschließende Tage an."],
     "Kezdő dátum": ["Start date", "Startdatum"], "Záró dátum": ["End date", "Enddatum"],
     "Kihagyandó dátumok (opcionális)": ["Dates to exclude (optional)", "Auszuschließende Daten (optional)"],
@@ -1863,6 +1906,7 @@
   const overtime = Object.freeze({
     "Túlóra díj": ["Overtime pay", "Überstundenvergütung"],
     "Túlóra díj kalkulátor": ["Overtime pay calculator", "Überstundenrechner"],
+    "Túlóra díj kalkulátor | Kalkulátor Bázis": ["Overtime Pay Calculator | Kalkulátor Bázis", "Überstundenrechner | Kalkulátor Bázis"],
     "Túlóra óradíj, teljes túlóradíj és a normál órabér feletti többlet kiszámítása saját szorzóval.": ["Calculate the overtime hourly rate, total overtime pay and premium over regular pay using your own multiplier.", "Berechne mit einem eigenen Faktor den Überstunden-Stundenlohn, die Gesamtvergütung und den Zuschlag gegenüber dem normalen Stundenlohn."],
     "Alap órabér (Ft)": ["Regular hourly wage (HUF)", "Regulärer Stundenlohn (HUF)"], "Túlóra (óra)": ["Overtime hours", "Überstunden"],
     "Elszámolási szorzó": ["Pay multiplier", "Abrechnungsfaktor"],
@@ -1905,6 +1949,11 @@
   });
   const hourlyWage = Object.freeze({
     "Órabér kalkulátor": ["Hourly wage calculator", "Stundenlohnrechner"],
+    "Órabér kalkulátor | Havi fizetésből óradíj": ["Hourly Wage Calculator | Hourly Rate from Monthly Salary", "Stundenlohnrechner | Stundenlohn aus Monatsgehalt"],
+    "Órabér kalkulátor havi bér és munkaóra alapján. Számold ki a becsült óradíjat, és hasonlíts össze állásajánlatokat bruttó vagy nettó alapon.": [
+      "Hourly wage calculator based on monthly salary and working hours. Estimate your hourly rate and compare job offers on a gross or net basis.",
+      "Stundenlohnrechner auf Basis von Monatsgehalt und Arbeitsstunden. Berechne deinen geschätzten Stundenlohn und vergleiche Stellenangebote auf Brutto- oder Nettobasis."
+    ],
     "Munkaidő kalkulátor": ["Working hours calculator", "Arbeitszeitrechner"],
     "Nettó–bruttó": ["Net–gross salary", "Netto–Brutto"],
     "Számold ki az órabéred havi bér és munkaóra alapján.": ["Calculate your hourly wage from monthly pay and working hours.", "Berechne deinen Stundenlohn anhand von Monatsgehalt und Arbeitsstunden."],
@@ -1986,6 +2035,11 @@
     ]
   });
   const utilitySplit = Object.freeze({
+    "Rezsi megosztás kalkulátor | Közös költségek elosztása": ["Shared Household Costs Calculator | Split Shared Expenses", "Nebenkostenrechner | Gemeinsame Kosten aufteilen"],
+    "Rezsi megosztás kalkulátor lakótársaknak és családoknak. Oszd el a közös kiadásokat egyenlően vagy a megadott létszám szerint.": [
+      "Shared household costs calculator for housemates and families. Split shared expenses equally or according to the number of people entered.",
+      "Nebenkostenrechner für Wohngemeinschaften und Familien. Teile gemeinsame Ausgaben gleichmäßig oder nach der eingegebenen Personenzahl auf."
+    ],
     "Rezsi megosztás kalkulátor": ["Shared household costs calculator", "Rechner zur Aufteilung gemeinsamer Haushaltskosten"],
     "Oszd szét a közös költségeket lakótársak vagy családtagok között.": ["Split shared expenses among housemates or family members.", "Teile gemeinsame Kosten unter Mitbewohnern oder Familienmitgliedern auf."],
     "Rezsi- és közösköltség-megosztó": ["Utilities and shared costs splitter", "Rechner zur Aufteilung von Nebenkosten und Gemeinschaftskosten"],
@@ -2051,6 +2105,7 @@
     "Havi költségvetés": ["Monthly budget", "Monatsbudget"], "Százalék kalkulátor": ["Percentage calculator", "Prozentrechner"]
   });
   const recipe = Object.freeze({
+    "Recept adag átszámító kalkulátor | Kalkulátor Bázis": ["Recipe Serving Converter | Kalkulátor Bázis", "Rezeptportionen umrechnen | Kalkulátor Bázis"],
     "Recept adag átszámító": ["Recipe serving converter", "Rezeptportionen umrechnen"],
     "Recept adag átszámító kalkulátor": ["Recipe serving conversion calculator", "Rechner zum Umrechnen von Rezeptportionen"],
     "Recept hozzávalóinak átszámítása más adagszámra, több hozzávaló egyszerre történő skálázásával.": ["Scale several recipe ingredients at once for a different number of servings.", "Skaliere mehrere Rezeptzutaten gleichzeitig für eine andere Portionszahl."],
@@ -2092,6 +2147,7 @@
     "A(z) 1. sor formátuma hibás.": ["Line 1 has an invalid format.", "Zeile 1 hat ein ungültiges Format."]
   });
   const electricityCost = Object.freeze({
+    "Villanyfogyasztás költség kalkulátor | Kalkulátor Bázis": ["Electricity Cost Calculator | Kalkulátor Bázis", "Stromkostenrechner | Kalkulátor Bázis"],
     "Villanyfogyasztás költség kalkulátor": ["Electricity consumption cost calculator", "Rechner für Stromverbrauchskosten"],
     "Villanyfogyasztás költség": ["Electricity consumption cost", "Stromverbrauchskosten"],
     "Becsüld meg egy elektromos készülék energiafogyasztását és költségét teljesítmény, napi használati idő, időszak és kWh-ár alapján.": ["Estimate an appliance's energy use and cost from its power, daily usage, period and price per kWh.", "Schätze Stromverbrauch und Kosten eines Geräts anhand von Leistung, täglicher Nutzungsdauer, Zeitraum und Preis pro kWh."],
@@ -2207,9 +2263,20 @@
     "ar-kedvezmeny-kalkulator": discount,
     "egysegar-kalkulator": unit,
     "atlag-kalkulator": average,
-    "arany-kalkulator": Object.freeze({}),
-    "szazalekos-valtozas-kalkulator": Object.freeze({}),
-    "borravalo-kalkulator": Object.freeze({}),
+    "arany-kalkulator": Object.freeze({
+      "Arány kalkulátor | Rész, egész és százalék": ["Ratio Calculator | Part, Whole and Percentage", "Verhältnisrechner | Teil, Ganzes und Prozentsatz"],
+      "Arány kalkulátor egy rész és az egész kapcsolatának meghatározásához. Számíts százalékos arányt két megadott értékből.": ["Find what percentage a part represents of the whole. Enter both values to calculate their ratio as a percentage.", "Berechne, wie viel Prozent ein Teil vom Ganzen ausmacht. Gib dazu beide Werte ein."],
+    }),
+    "szazalekos-valtozas-kalkulator": Object.freeze({
+      "Százalékos változás kalkulátor | Növekedés és csökkenés": ["Percentage Change Calculator | Increase and Decrease", "Rechner für prozentuale Veränderung | Anstieg und Rückgang"],
+      "Százalékos változás kalkulátor növekedés és csökkenés kiszámításához. Hasonlíts össze régi és új értéket, lásd a különbséget és a változás irányát.": ["Compare an original and a new value to see the difference, the percentage change and whether the value increased or decreased.", "Vergleiche Ausgangs- und Endwert. Sieh die Differenz und berechne, um wie viel Prozent der Wert gestiegen oder gesunken ist."],
+      "Számold ki, hány százalékkal nőtt vagy csökkent egy érték.": ["Calculate by what percentage a value increased or decreased.", "Berechne, um wie viel Prozent ein Wert gestiegen oder gesunken ist."],
+      "Számold ki két érték közötti növekedést vagy csökkenést százalékban.": ["Calculate the percentage increase or decrease between two values.", "Berechne den prozentualen Anstieg oder Rückgang zwischen zwei Werten."],
+    }),
+    "borravalo-kalkulator": Object.freeze({
+      "Borravaló kalkulátor | Számla és fejenkénti összeg": ["Tip Calculator | Bill Total and Per-Person Amount", "Trinkgeldrechner | Rechnung und Betrag pro Person"],
+      "Borravaló kalkulátor éttermi számlához. Válassz százalékot, add meg a létszámot, és számold ki a teljes és fejenként fizetendő összeget.": ["Tip calculator for restaurant bills. Choose a percentage, enter each person's spending, and calculate the total and amount payable per person.", "Trinkgeldrechner für Restaurantrechnungen. Wähle einen Prozentsatz, gib den Verzehr pro Person ein und berechne den Gesamtbetrag sowie den Zahlbetrag pro Person."],
+    }),
     "arres-kalkulator": margin,
     "haszonkulcs-kalkulator": markup,
     "fedezeti-pont-kalkulator": breakEven,

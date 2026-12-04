@@ -17,39 +17,6 @@
     return Number.isFinite(value) ? value : fallback;
   };
   const selectValue = (container, id, fallback = "") => container.querySelector(`#${id}`)?.value || fallback;
-  const payment = (principal, annualRate, years) => {
-    const months = Math.max(1, Math.round(years * 12));
-    const monthlyRate = annualRate / 100 / 12;
-    if (!Number.isFinite(principal) || principal <= 0) return 0;
-    if (monthlyRate === 0) return principal / months;
-    return principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
-  };
-  const principalFromPayment = (monthlyPayment, annualRate, years) => {
-    const months = Math.max(1, Math.round(years * 12));
-    const monthlyRate = annualRate / 100 / 12;
-    if (!Number.isFinite(monthlyPayment) || monthlyPayment <= 0) return 0;
-    if (monthlyRate === 0) return monthlyPayment * months;
-    return monthlyPayment * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
-  };
-  const futureValue = ({ initial = 0, monthly = 0, annual = 0, years = 0, annualIncrease = 0, annualFee = 0 }) => {
-    const months = Math.max(0, Math.round(years * 12));
-    const netAnnual = (annual - annualFee) / 100;
-    const monthlyRate = Math.pow(1 + netAnnual, 1 / 12) - 1;
-    let balance = initial;
-    let contribution = monthly;
-    const rows = [];
-    let invested = initial;
-    for (let month = 1; month <= months; month += 1) {
-      balance *= 1 + monthlyRate;
-      balance += contribution;
-      invested += contribution;
-      if (month % 12 === 0) {
-        rows.push({ year: month / 12, balance, invested });
-        contribution *= 1 + annualIncrease / 100;
-      }
-    }
-    return { balance, invested, rows };
-  };
   const addSection = (html, anchor = document.querySelector("main")) => {
     if (!anchor || document.querySelector("[data-priority-upgrade]")) return null;
     const wrapper = document.createElement("section");
@@ -102,10 +69,8 @@
     if (!section) return;
 
     const legalRatio = (income, fixation) => {
-      const highIncome = income >= 800000;
-      if (fixation === "short") return highIncome ? 0.30 : 0.25;
-      if (fixation === "medium") return highIncome ? 0.40 : 0.35;
-      return highIncome ? 0.60 : 0.50;
+      const type = fixation === "short" ? "lt5" : fixation === "medium" ? "5to10" : "10plus";
+      return window.KB_JTM_RULES.ratioFor(income, type);
     };
     const calculate = () => {
       const income = numberValue(section, "pc-income");
@@ -120,16 +85,10 @@
       const fixation = selectValue(section, "pc-fix", "long");
       if (income <= 0 || years <= 0 || rate < 0 || stress < 0) return error(section, "Adj meg érvényes, pozitív jövedelmet és futamidőt.");
       error(section, "");
-      const assumedLimits = (card + overdraft) * 0.05;
-      const obligations = existing + assumedLimits;
       const legal = legalRatio(income, fixation);
-      const cautious = Math.max(0.10, legal - buffer / 100);
-      const customRatio = Math.min(legal, Math.max(0.05, custom / 100));
-      const legalPayment = Math.max(0, income * legal - obligations);
-      const cautiousPayment = Math.max(0, income * cautious - obligations);
-      const customPayment = Math.max(0, income * customRatio - obligations);
-      const baseLoan = principalFromPayment(cautiousPayment, rate, years);
-      const stressLoan = principalFromPayment(cautiousPayment, stress, years);
+      const { creditCapacity } = window.KB_LOAN_MATH;
+      const inputs = { income, existing, card, overdraft, rate, stress, years, buffer, custom, legal };
+      const { assumedLimits, legalPayment, cautiousPayment, customPayment, baseLoan, stressLoan } = creditCapacity(inputs);
       section.querySelector("[data-results]").innerHTML = resultCards([
         ["JTM szerinti felső arány", decimal(legal * 100, 0) + "%"],
         ["Keretek becsült havi terhe", money(assumedLimits)],
@@ -141,11 +100,8 @@
         ["Stressz miatti különbség", money(Math.max(0, baseLoan - stressLoan))]
       ]);
       section.querySelector("[data-examples]").innerHTML = [400000, 600000, 800000].map((exampleIncome) => {
-        const ratio = legalRatio(exampleIncome, fixation);
-        const safeRatio = Math.max(0.10, ratio - buffer / 100);
-        const legalP = Math.max(0, exampleIncome * ratio - obligations);
-        const safeP = Math.max(0, exampleIncome * safeRatio - obligations);
-        return `<tr><td>${money(exampleIncome)}</td><td>${money(legalP)}</td><td>${money(safeP)}</td><td>${money(principalFromPayment(safeP, rate, years))}</td><td>${money(principalFromPayment(safeP, stress, years))}</td></tr>`;
+        const example = creditCapacity({ ...inputs, income: exampleIncome, legal: legalRatio(exampleIncome, fixation) });
+        return `<tr><td>${money(exampleIncome)}</td><td>${money(example.legalPayment)}</td><td>${money(example.cautiousPayment)}</td><td>${money(example.baseLoan)}</td><td>${money(example.stressLoan)}</td></tr>`;
       }).join("");
     };
     section.addEventListener("input", calculate);
@@ -188,11 +144,8 @@
       const extras = ["dp-lawyer", "dp-valuation", "dp-renovation", "dp-moving", "dp-reserve"].reduce((sum, id) => sum + numberValue(section, id), 0);
       if (price <= 0 || appraisal <= 0 || equityPercent < 0 || equityPercent >= 100) return;
       const ltv = 1 - equityPercent / 100;
-      const collateralLoan = appraisal * ltv;
-      const targetLoan = price * ltv;
-      const loan = Math.max(0, Math.min(collateralLoan, targetLoan));
+      const { loan, cash: ownForPrice } = window.KB_LOAN_MATH.collateralFinancing(price, appraisal, ltv, price * ltv);
       const appraisalGap = Math.max(0, price - appraisal);
-      const ownForPrice = price - loan;
       const dutyAmount = price * duty / 100;
       const totalCash = ownForPrice + dutyAmount + extras;
       section.querySelector("[data-results]").innerHTML = resultCards([
@@ -210,39 +163,6 @@
     section.addEventListener("input", calculate);
     section.addEventListener("change", calculate);
     calculate();
-  }
-
-  function amortization(principal, annualRate, years, prepaymentMonth = 0, prepaymentAmount = 0) {
-    const months = Math.max(1, Math.round(years * 12));
-    const rate = annualRate / 100 / 12;
-    let monthly = payment(principal, annualRate, years);
-    let balance = principal;
-    let interestTotal = 0;
-    const annual = [];
-    let yearPrincipal = 0;
-    let yearInterest = 0;
-    let actualMonths = 0;
-    for (let month = 1; month <= months && balance > 0.5; month += 1) {
-      const interest = balance * rate;
-      let principalPart = Math.min(balance, monthly - interest);
-      if (principalPart < 0) principalPart = 0;
-      balance -= principalPart;
-      yearPrincipal += principalPart;
-      yearInterest += interest;
-      interestTotal += interest;
-      actualMonths = month;
-      if (month === prepaymentMonth && prepaymentAmount > 0) {
-        const extra = Math.min(balance, prepaymentAmount);
-        balance -= extra;
-        yearPrincipal += extra;
-      }
-      if (month % 12 === 0 || balance <= 0.5) {
-        annual.push({ year: Math.ceil(month / 12), principal: yearPrincipal, interest: yearInterest, balance: Math.max(0, balance) });
-        yearPrincipal = 0;
-        yearInterest = 0;
-      }
-    }
-    return { monthly, interestTotal, total: principal + interestTotal, annual, months: actualMonths };
   }
 
   function upgradeLoanComparison() {
@@ -276,21 +196,22 @@
       const stress = numberValue(section, "lc-stress");
       const preMonth = Math.round(numberValue(section, "lc-pre-month"));
       const preAmount = numberValue(section, "lc-pre-amount");
-      const letters = ["A", "B", "C"];
-      const rows = [];
-      let first = null;
-      letters.forEach((letter) => {
-        const rate = numberValue(section, `lc-${letter}-rate`);
-        const years = numberValue(section, `lc-${letter}-years`);
-        const fees = numberValue(section, `lc-${letter}-fees`);
-        const base = amortization(amount, rate, years);
-        const prepaid = amortization(amount, rate, years, preMonth, preAmount);
-        const stressMonthly = payment(amount, stress, years);
-        rows.push(`<tr><td>${letter}</td><td>${money(base.monthly)}</td><td>${money(base.interestTotal)}</td><td>${money(base.total + fees)}</td><td>${money(prepaid.interestTotal)}</td><td>${money(stressMonthly)}</td></tr>`);
-        if (letter === "A") first = base;
-      });
-      section.querySelector("[data-offers]").innerHTML = rows.join("");
-      section.querySelector("[data-amortization]").innerHTML = (first?.annual || []).map((row) => `<tr><td>${row.year}.</td><td>${money(row.principal)}</td><td>${money(row.interest)}</td><td>${money(row.balance)}</td></tr>`).join("");
+      const { compareLoanOffer } = window.KB_LOAN_MATH;
+      const offers = ["A", "B", "C"].map((letter) => ({
+        letter,
+        ...compareLoanOffer({
+          amount, stress, preMonth, preAmount,
+          rate: numberValue(section, `lc-${letter}-rate`),
+          years: numberValue(section, `lc-${letter}-years`),
+          fees: numberValue(section, `lc-${letter}-fees`),
+        }),
+      }));
+      section.querySelector("[data-offers]").innerHTML = offers.map((offer) =>
+        `<tr><td>${offer.letter}</td><td>${money(offer.monthly)}</td><td>${money(offer.interestTotal)}</td><td>${money(offer.totalWithFees)}</td><td>${money(offer.prepaidInterest)}</td><td>${money(offer.stressMonthly)}</td></tr>`
+      ).join("");
+      section.querySelector("[data-amortization]").innerHTML = offers[0].annual.map((row) =>
+        `<tr><td>${row.year}.</td><td>${money(row.principal)}</td><td>${money(row.interest)}</td><td>${money(row.balance)}</td></tr>`
+      ).join("");
     };
     section.addEventListener("input", calculate);
     calculate();
@@ -315,6 +236,7 @@
       const monthly = numberValue(section, "mi-monthly");
       const increase = numberValue(section, "mi-increase");
       const inflation = numberValue(section, "mi-inflation");
+      const { futureValue } = window.KB_SAVINGS_MATH;
       const scenarios = [["Óvatos", 3], ["Közép", 6], ["Kedvező", 9]];
       section.querySelector("[data-scenarios]").innerHTML = scenarios.map(([name, rate]) => {
         let reached = null;
@@ -415,7 +337,7 @@
       const tax = numberValue(section, "cc-tax");
       const inflation = numberValue(section, "cc-inflation");
       const years = Math.max(1, Math.round(numberValue(section, "cc-years")));
-      const result = futureValue({ initial, monthly, annual, years, annualFee: fee });
+      const result = window.KB_SAVINGS_MATH.futureValue({ initial, monthly, annual, years, annualFee: fee });
       const grossGain = Math.max(0, result.balance - result.invested);
       const taxAmount = grossGain * tax / 100;
       const afterTax = result.balance - taxAmount;

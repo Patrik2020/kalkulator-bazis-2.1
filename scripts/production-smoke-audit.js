@@ -16,28 +16,30 @@ const normalizePath = (value) => {
   return pathname.replace(/\/+$/, "");
 };
 
-const fetchResponse = async (path, options = {}) => {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
+function redirectDestinationMatches(rule, location, siteBase = baseUrl) {
+  const sourceUrl = new URL(rule.from, siteBase);
+  const expected = new URL(rule.to, siteBase);
+  const actual = new URL(location, sourceUrl);
+  return actual.origin === expected.origin &&
+    normalizePath(actual) === normalizePath(expected) &&
+    actual.search === expected.search &&
+    actual.hash === expected.hash;
+}
 
-  try {
-    return await fetch(new URL(path, baseUrl), {
-      redirect: options.redirect || "follow",
-      signal: controller.signal,
-      headers: {
-        "user-agent": userAgent,
-        accept: options.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "accept-language": "hu-HU,hu;q=0.9,en-US;q=0.7,en;q=0.6",
-        "cache-control": "no-cache",
-        pragma: "no-cache",
-        "upgrade-insecure-requests": "1",
-        ...(process.env.KB_MONITOR_TOKEN ? { "x-kb-monitor-token": process.env.KB_MONITOR_TOKEN } : {}),
-      },
-    });
-  } finally {
-    clearTimeout(timeout);
-  }
-};
+const fetchResponse = (path, options = {}) =>
+  fetch(new URL(path, baseUrl), {
+    redirect: options.redirect || "follow",
+    signal: AbortSignal.timeout(requestTimeoutMs),
+    headers: {
+      "user-agent": userAgent,
+      accept: options.accept || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "accept-language": "hu-HU,hu;q=0.9,en-US;q=0.7,en;q=0.6",
+      "cache-control": "no-cache",
+      pragma: "no-cache",
+      "upgrade-insecure-requests": "1",
+      ...(process.env.KB_MONITOR_TOKEN ? { "x-kb-monitor-token": process.env.KB_MONITOR_TOKEN } : {}),
+    },
+  });
 
 const fetchText = async (path, options = {}) => {
   const response = await fetchResponse(path, options);
@@ -136,7 +138,7 @@ const runAudit = async () => {
 
   for (const check of pageChecks) {
     const { response, body } = await fetchText(check.path);
-    assert(response.url.startsWith(baseUrl.origin), `${check.path}: unexpected final host ${response.url}`);
+    assert(new URL(response.url).origin === baseUrl.origin, `${check.path}: unexpected final host ${response.url}`);
     for (const marker of check.markers) {
       assert(body.includes(marker), `${check.path}: missing production marker: ${marker}`);
     }
@@ -174,7 +176,7 @@ const runAudit = async () => {
     assert(response.status === rule.status, `${rule.from}: expected HTTP ${rule.status}, got ${response.status}`);
     const location = response.headers.get("location");
     assert(location, `${rule.from}: missing Location header`);
-    assert(normalizePath(location) === normalizePath(rule.to), `${rule.from}: expected redirect to ${rule.to}, got ${location}`);
+    assert(redirectDestinationMatches(rule, location), `${rule.from}: expected redirect to ${rule.to}, got ${location}`);
     assert(!sitemapPathSet.has(normalizePath(rule.from)), `${rule.from}: retired redirect source is still present in sitemap`);
   }
 
@@ -213,4 +215,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { pageChecks };
+module.exports = { pageChecks, redirectDestinationMatches };
