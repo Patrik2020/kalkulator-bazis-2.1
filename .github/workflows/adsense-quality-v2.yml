@@ -67,9 +67,6 @@ jobs:
       - name: Apply Phase 2 Batch 2 average consolidation
         run: node scripts/apply-adsense-phase2-batch2.js
 
-      - name: Apply AdSense runtime policy
-        run: node scripts/apply-adsense-eligibility-v2.js
-
       - name: Materialize Phase 2 public catalog
         run: npm run taxonomy:apply
 
