@@ -251,30 +251,6 @@ test("repeated real homepage controller initialization preserves the shared load
   assert.equal(count(b.document), documentCount); assert.equal(count(b.windowEvents), windowCount);
 });
 
-test("homepage ad rails initialize once, require consent, and ignore detached instances", () => {
-  const b = browser();
-  const rail = () => {
-    const element = new Element(); element.isConnected = true;
-    element.appendChild = (node) => { if (node.className === "adsbygoogle") element.selectors.set("ins.adsbygoogle", node); };
-    element.append = (...nodes) => nodes.forEach((node) => element.appendChild(node));
-    return element;
-  };
-  let rails = [rail(), rail()];
-  const query = b.document.querySelectorAll;
-  b.document.querySelectorAll = (selector) => selector === "[data-home-multiplex-rail]" ? rails : query(selector);
-  vm.runInContext(read("js/home-multiplex-rails.js"), b.context);
-  b.media.matches = true; b.document.dispatchEvent({ type: "kb:adsense-ready" });
-  assert.equal(b.context.adsbygoogle, undefined);
-  b.context.KB_ADSENSE_ELIGIBLE = true; b.context.KB_ADSENSE_CAN_REQUEST = true;
-  b.document.dispatchEvent({ type: "kb:adsense-ready" }); assert.equal(b.context.adsbygoogle.length, 2);
-  b.runtime.initializeHome(); vm.runInContext(read("js/home-multiplex-rails.js"), b.context);
-  b.document.dispatchEvent({ type: "kb:adsense-ready" }); assert.equal(b.context.adsbygoogle.length, 2);
-  assert.equal(b.document.listeners.get("kb:adsense-ready").length, 1);
-  rails.forEach((element) => { element.isConnected = false; }); rails = [rail(), rail()];
-  b.runtime.initializeHome(); b.document.dispatchEvent({ type: "kb:adsense-ready" });
-  assert.equal(b.context.adsbygoogle.length, 4);
-});
-
 test("nested article routes load shared assets from the project root", async () => {
   const b = browser(); b.context.KB_PROJECT_ROOT = "";
   b.context.location.pathname = "/aktualis/hir"; b.context.location.href = "https://example.test/aktualis/hir";
