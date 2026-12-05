@@ -5,7 +5,7 @@
   const TIMEOUT_MS = 6000;
   const DEBOUNCE_MS = 300;
   const inputIds = [
-    "gross", "net-input", "salary-tax-rate", "under25", "first-married",
+    "gross", "net-input", "salary-tax-year", "salary-tax-rate", "under25", "first-married",
     "first-married-tax-base", "mother-benefit", "personal-allowance",
     "family-dependants", "family-eligible", "family-disabled", "family-claim-mode",
     "family-claim-percent", "family-claimed-tax-base", "family-omit-contribution",
@@ -96,12 +96,50 @@
     resultDiff.textContent = message;
   }
 
+  const taxYearSelect = document.getElementById("salary-tax-year");
+
+  let lastTaxYear;
+  const claimsByYear = new Map();
+
+  function syncTaxYear() {
+    const year = taxYearSelect?.value === "2027" ? 2027 : 2026;
+    const scenarios = document.getElementById("salary-rate-scenarios");
+    const help = document.getElementById("salary-tax-year-help");
+    if (scenarios) scenarios.hidden = year === 2027;
+    if (help) help.hidden = year !== 2027;
+    if (year !== lastTaxYear) {
+      const married = fields["first-married-tax-base"];
+      const mode = fields["family-claim-mode"];
+      const family = fields["family-claimed-tax-base"];
+      if (lastTaxYear !== undefined) {
+        claimsByYear.set(lastTaxYear, [married.value, mode.value, family.value]);
+      }
+      const taxAmountYear = year === 2027;
+      married.max = taxAmountYear ? "5000" : "33335";
+      for (const [prefix, hideBase] of [["married", taxAmountYear], ["family", taxAmountYear]]) {
+        document.getElementById(prefix + "-base-label").hidden = hideBase;
+        document.getElementById(prefix + "-amount-label").hidden = !hideBase;
+      }
+      for (const option of mode.options ?? []) {
+        if (option.value === "tax-base") option.hidden = option.disabled = taxAmountYear;
+        if (option.value === "tax-amount") option.hidden = option.disabled = !taxAmountYear;
+      }
+      if (lastTaxYear !== undefined) {
+        const previous = claimsByYear.get(year) ?? ["", "percent", "0"];
+        [married.value, mode.value, family.value] = previous;
+      }
+      lastTaxYear = year;
+    }
+    return year;
+  }
+
   function currentJob() {
+    const taxYear = syncTaxYear();
     const direction = document.querySelector("input[name='calc-type']:checked")?.value || "gross-to-net";
     const amountId = direction === "gross-to-net" ? "gross" : "net-input";
     const rawAmount = fields[amountId].value.replace(/\s/gu, "");
     const firstMarried = fields["first-married"].checked;
-    const claimByTaxBase = fields["family-claim-mode"].value === "tax-base";
+    const claimByTaxBase = fields["family-claim-mode"].value === (taxYear === 2027 ? "tax-amount" : "tax-base");
     showField("first-married-tax-base", firstMarried);
     document.getElementById("family-percent-field").hidden = claimByTaxBase;
     fields["family-claim-percent"].disabled = claimByTaxBase;
@@ -150,14 +188,16 @@
     }
 
     const common = {
-      taxYear: 2026,
-      szjaRatePercent: Number(fields["salary-tax-rate"].value),
+      taxYear,
+      szjaRatePercent: taxYear === 2026 && Number(fields["salary-tax-rate"].value) === 9 ? 9 : 15,
       under25: fields.under25.checked,
       firstMarried,
       motherBenefit: fields["mother-benefit"].value,
       personalAllowance: fields["personal-allowance"].checked,
     };
-    if (marriedClaim !== undefined) common.firstMarriedClaimedTaxBase = marriedClaim;
+    if (marriedClaim !== undefined) {
+      common[taxYear === 2027 ? "firstMarriedClaimedTaxAmount" : "firstMarriedClaimedTaxBase"] = marriedClaim;
+    }
 
     const omitContributionAllowance = fields["family-omit-contribution"].checked;
     if (dependants || claimByTaxBase || claim !== 100 || omitContributionAllowance) {
@@ -165,7 +205,7 @@
         dependants,
         eligibleDependants,
         disabledEligibleDependants,
-        ...(claimByTaxBase ? { claimedTaxBase: claim } : { claimPercent: claim }),
+        ...(claimByTaxBase ? { [taxYear === 2027 ? "claimedTaxAmount" : "claimedTaxBase"]: claim } : { claimPercent: claim }),
         omitContributionAllowance,
       };
     }
@@ -182,6 +222,7 @@
 
   function renderApiResult(job, data) {
     if (!data || data.taxYear !== job.payload.taxYear || !data.taxes || !data.benefits?.family || !data.employer) return false;
+    if (job.payload.taxYear === 2027 && !Number.isInteger(data.taxes.wageTaxCredit)) return false;
     const expectedRate = job.payload.szjaRatePercent;
     const confirmedRate = data.taxes.szjaRatePercent;
     if (confirmedRate !== undefined && confirmedRate !== expectedRate) return false;
@@ -215,6 +256,7 @@
     resultEmployer.textContent = `Becsült teljes munkáltatói költség: ${format(data.employer.totalCost)} Ft`;
 
     const notes = Array.isArray(data.warnings) ? [...data.warnings] : [];
+    if (job.payload.taxYear === 2027) notes.unshift(`2027-es adójóváírás: ${format(data.taxes.wageTaxCredit)} Ft`);
     if (job.payload.szjaRatePercent === 9) notes.unshift("9%-os összehasonlító számítás – nem a hatályos 2026-os és nem a végleges 2027-es adószabály.");
     if (family?.unusedTaxEffect > 0) {
       notes.push(
@@ -333,6 +375,7 @@
     }
 
     setFamilyGuidance();
+    showPending();
     sequence += 1;
     const jobSequence = sequence;
     window.clearTimeout(timer);

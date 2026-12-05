@@ -1,4 +1,4 @@
-const KB_SW_VERSION = "build-a9865bdf1c00";
+const KB_SW_VERSION = "build-ac1699fdf3f2";
 const KB_CACHE_PREFIX = "kalkulatorbazis-static";
 const KB_STATIC_CACHE = `${KB_CACHE_PREFIX}-${KB_SW_VERSION}`;
 const KB_CORE_ASSETS = [

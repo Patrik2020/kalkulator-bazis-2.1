@@ -5,6 +5,12 @@ function formatInput(input) {
   });
 }
 
+// Set the initial supported Hungarian tax year once. Never reset a choice in an open page.
+const salaryTaxYearSelect = document.getElementById("salary-tax-year");
+if (salaryTaxYearSelect && Date.now() >= Date.parse("2027-01-01T00:00:00+01:00")) {
+  salaryTaxYearSelect.value = "2027";
+}
+
 const grossInput = document.getElementById("gross");
 const netInput = document.getElementById("net-input");
 const grossWrapper = document.getElementById("gross-wrapper");
@@ -53,6 +59,6 @@ clearResults();
 // API-only production mode: a böngésző csak a felületet kezeli.
 // A nettó–bruttó üzleti számítás kizárólag a Kalkulátor Bázis API-ban fut.
 const salaryApiClientScript = document.createElement("script");
-salaryApiClientScript.src = "../js/penzugyi/netto-brutto-shadow.js?v=43d5da664a5f";
+salaryApiClientScript.src = "../js/penzugyi/netto-brutto-shadow.js?v=0aa431192cb4";
 salaryApiClientScript.async = true;
 document.head.appendChild(salaryApiClientScript);
