@@ -88,6 +88,7 @@
   observer.observe(main, { childList: true, characterData: true, subtree: true });
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
+  const heading = Object.freeze(["Gross to net salary calculator", "Brutto-Netto-Rechner"]);
   const exact = Object.freeze({
     "Új állásajánlatot kaptál, vagy fizetésemelésre készülsz? Add meg a havi bruttó béredet, és nézd meg a becsült nettót. Ha a kézhez kapott összegből indulnál ki, válaszd a Nettóból bruttó módot.": [
       "Received a job offer or expecting a raise? Enter your monthly gross salary to estimate your take-home pay. To start with a desired net salary, select Net to gross.",
@@ -98,7 +99,10 @@
     "Bruttó fizetés (Ft)": ["Gross salary (HUF)", "Bruttogehalt (HUF)"],
     "Nettó fizetés (Ft)": ["Net salary (HUF)", "Nettogehalt (HUF)"],
     "Adóév": ["Tax year", "Steuerjahr"],
-    "Nettó–bruttó kalkulátor": ["Gross to net salary calculator", "Brutto-Netto-Rechner"],
+    "Nettó–bruttó kalkulátor": heading,
+    // The shared translator can rewrite the heading before this page receives the language event.
+    "Net–gross salary calculator": heading,
+    "Netto-Brutto-Rechner": heading,
     "A nettó–bruttó számításokat a saját Kalkulátor Bázis Salary API végzi, így ugyanez a számítás közvetlenül ChatGPT-ből is használható.": [
       "Calculations use the Kalkulátor Bázis Salary API and are also available in ChatGPT.",
       "Die Berechnungen nutzen die Kalkulátor Bázis Salary API und sind auch in ChatGPT verfügbar."
