@@ -101,3 +101,14 @@ assert.equal(after.window.testCurrentJob().payload.desiredNet, 344140);
 assert.equal(after.window.testRenderResult(after.window.testCurrentJob(), sample2027), true);
 assert.equal(after.element("result-net").textContent.replace(/\s/g, ""), "500000Ft");
 console.log("Tax-year defaults, persistent selection, both directions and wrong-year response guards verified.");
+
+const salaryLocale = require("../js/penzugyi/netto-brutto-locale.js");
+const pageKey = "netto-brutto-kalkulator";
+for (const label of [
+  "Saját rész az első házasok adókedvezményéből (Ft)",
+  "Forintban, adókedvezményként",
+  "A nyilatkozaton szereplő családi adókedvezmény összege (Ft)",
+]) {
+  assert.ok(page.includes(label));
+  for (const language of ["en", "de"]) assert.ok(salaryLocale.translate(pageKey, label, language));
+}

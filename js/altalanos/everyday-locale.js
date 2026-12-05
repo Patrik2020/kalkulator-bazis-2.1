@@ -2182,6 +2182,7 @@
     "A számítás névleges teljesítményből és megadott használati időből készül. A tényleges fogyasztás szabályozott készülékeknél és valós használat mellett eltérhet.": ["The estimate uses rated power and the usage time you enter. Actual consumption can differ for regulated appliances and in real-world use.", "Die Schätzung basiert auf Nennleistung und eingegebener Nutzungsdauer. Bei geregelten Geräten und im tatsächlichen Betrieb kann der Verbrauch abweichen."]
   });
   const waterCost = Object.freeze({
+    "Vízfogyasztás költség kalkulátor | Kalkulátor Bázis": ["Water Cost Calculator | Kalkulátor Bázis", "Wasserkostenrechner | Kalkulátor Bázis"],
     "Vízfogyasztás költség kalkulátor": ["Water consumption cost calculator", "Rechner für Wasserkosten"],
     "Vízfogyasztás költsége": ["Water consumption cost", "Wasserkosten"],
     "Vízfogyasztás köbméterben és becsült költség számítása napi literből, időszakból és saját m³-árral.": ["Calculate water use in cubic metres and estimate costs from daily litres, a period and your own price per m³.", "Berechne den Wasserverbrauch in Kubikmetern und schätze die Kosten anhand täglicher Liter, eines Zeitraums und deines Preises pro m³."],
@@ -2206,6 +2207,7 @@
     "Költségbecslés saját egységárral. Az aktuális szolgáltatói díjszabás, alapdíj, csatornadíj és egyéb tételek eltérhetnek a modellben megadottaktól.": ["Cost estimate using your own unit price. Current provider rates, base charges, sewer fees and other items may differ from the values in the model.", "Kostenschätzung mit eigenem Einheitspreis. Aktuelle Anbietertarife, Grundgebühren, Abwassergebühren und weitere Posten können von den Modellwerten abweichen."]
   });
   const savingsGoal = Object.freeze({
+    "Megtakarítási cél kalkulátor | Kalkulátor Bázis": ["Savings Goal Calculator | Kalkulátor Bázis", "Sparzielrechner | Kalkulátor Bázis"],
     "Megtakarítási cél kalkulátor": ["Savings goal calculator", "Sparziel-Rechner"],
     "Megtakarítási cél": ["Savings goal", "Sparziel"],
     "Becsüld meg, hány hónap alatt érhető el egy megtakarítási cél induló összeggel, havi befizetéssel és feltételezett éves hozammal.": ["Estimate how many months it may take to reach a savings goal using an initial amount, monthly contributions and an assumed annual return.", "Schätze, wie viele Monate es dauern kann, ein Sparziel mit Startkapital, monatlichen Einzahlungen und einer angenommenen Jahresrendite zu erreichen."],

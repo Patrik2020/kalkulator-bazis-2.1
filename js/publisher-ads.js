@@ -57,11 +57,18 @@
       && !element.querySelector("input, select, textarea, output, [role='status']")
       && element.textContent.trim().length >= 180
     );
-    const positions = [...new Set(Array.from({ length: limit }, (_, index) =>
-      Math.floor((index + 1) * candidates.length / limit) - 1
+    // A publisher may reserve one of the existing slots in editorial content.
+    // The marker is a paragraph sibling boundary, not a calculator or CTA.
+    const primary = main.querySelector?.(':scope > .adsense-content > p[data-kb-ad-anchor="primary"]');
+    const anchors = primary && !primary.hidden && !primary.querySelector("a, button, input, select, textarea, output")
+      ? [primary] : [];
+    const secondary = anchors.length ? candidates.filter((element) => element !== primary.parentElement) : candidates;
+    const remaining = limit - anchors.length;
+    const positions = [...new Set(Array.from({ length: remaining }, (_, index) =>
+      Math.floor((index + 1) * secondary.length / remaining) - 1
     ))].filter((index) => index >= 0);
-    for (const index of positions) {
-      const anchor = candidates[index];
+    anchors.push(...positions.map((index) => secondary[index]));
+    for (const anchor of anchors) {
       const slot = document.createElement("aside");
       slot.className = "kb-publisher-ad";
       slot.setAttribute("aria-label", "Hirdetés");

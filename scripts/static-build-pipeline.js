@@ -34,7 +34,6 @@ const pipeline = Object.freeze([
       "apply-adsense-phase2-consolidation.js",
       "apply-adsense-phase2-batch2.js",
       "apply-average-hub-quality-blocks.js",
-      "apply-adsense-eligibility-v2.js",
     ]),
   }),
   Object.freeze({

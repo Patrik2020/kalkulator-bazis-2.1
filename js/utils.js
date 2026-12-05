@@ -187,7 +187,7 @@ function isMaterializedHome() {
 function loadHomeRedesign() {
   if (!document.body?.classList.contains("home-page") || isMaterializedHome()) return Promise.resolve(null);
   const base = String(window.KB_PROJECT_ROOT || "").replace(/\/$/, "");
-  return loadScriptOnce(`${base}/js/home-ia.js?v=d4e720984d88`);
+  return loadScriptOnce(`${base}/js/home-ia.js?v=08acd76a467b`);
 }
 
 // =========================
@@ -230,7 +230,7 @@ function ensureCookieBanner(base, onReady) {
     return Promise.resolve();
   }
 
-  return loadScriptOnce(base + "js/cookie.js?v=f0351a7b46d1", () => {
+  return loadScriptOnce(base + "js/cookie.js?v=19a8beb079d7", () => {
     if (onReady) onReady();
   });
 }

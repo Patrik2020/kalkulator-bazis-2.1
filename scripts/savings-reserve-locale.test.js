@@ -18,6 +18,15 @@ test("savings goal calculator translates form, result and planning copy", () => 
   assert.match(api.translate(page, "Miért csak becslés?", "en"), /only an estimate/);
 });
 
+test("savings-goal metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "megtakaritasi-cel-kalkulator";
+  const title = "Megtakarítási cél kalkulátor | Kalkulátor Bázis";
+
+  assert.equal(api.translate(page, title, "en"), "Savings Goal Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Sparzielrechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
 test("emergency fund calculator translates labels and dynamic states without changing amounts", () => {
   const page = "vesztartalek-kalkulator";
   assert.equal(api.translate(page, "Vésztartalék kalkulátor", "de"), "Notgroschen-Rechner");

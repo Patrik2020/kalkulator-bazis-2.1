@@ -13,7 +13,7 @@
     "test:ci-diagnostics": "node --test scripts/ci-failure-diagnostics.test.js",
     "test:ci-repair-handoff": "node --test scripts/ci-repair-handoff.test.js",
     "test:copilot-auto-assignment": "node --test scripts/copilot-auto-assignment.test.js",
-    "lint:html": "html-validate '**/*.html'",
+    "lint:html": "html-validate \"**/*.html\"",
     "lint:js": "npm run lint:js:syntax && eslint \"js/**/*.js\" \"scripts/**/*.js\" \"worker/src/**/*.js\"",
     "test:math": "node scripts/math-audit.js",
     "test:invariants": "node scripts/property-invariants-audit.js",
@@ -108,8 +108,8 @@
   },
   "devDependencies": {
     "acorn": "8.19.0",
-    "eslint": "10.14.0",
-    "globals": "17.14.0",
-    "html-validate": "11.18.0"
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "html-validate": "11.24.0"
   }
 }

@@ -127,14 +127,17 @@
     "Négy vagy több gyermeket nevelő anyák kedvezménye": ["Relief for mothers with four or more children", "Vergünstigung für Mütter mit mindestens vier Kindern"],
     "Személyi kedvezmény": ["Personal tax allowance", "Persönlicher Steuerfreibetrag"],
     "Saját rész az első házasok adóalap-kedvezményéből (Ft)": ["Your share of the first-married couple tax base allowance (Ft)", "Dein Anteil am Freibetrag für frisch Verheiratete (Ft)"],
+    "Saját rész az első házasok adókedvezményéből (Ft)": ["Your share of the first-married couples’ tax credit (HUF)", "Dein Anteil an der Steuerermäßigung für frisch Verheiratete (HUF)"],
     "Üresen hagyva a teljes összeget veszi figyelembe a kalkulátor.": ["Leave blank to use the full amount.", "Bei leerem Feld wird der volle Betrag berücksichtigt."],
     "További családi beállítások": ["Additional family allowance settings", "Weitere Einstellungen zur Familienvergünstigung"],
     "Tartósan beteg vagy súlyosan fogyatékos kedvezményezett eltartottak száma": ["Number of eligible dependants with a chronic illness or severe disability", "Anzahl der anspruchsberechtigten Unterhaltsberechtigten mit chronischer Erkrankung oder Schwerbehinderung"],
     "A saját családi kedvezmény megadása": ["How to enter your share of the family allowance", "Eingabe deines Anteils an der Familienvergünstigung"],
     "Százalékban": ["As a percentage", "In Prozent"],
     "Forintban, adóalapként": ["As a tax base amount in forints", "Als Freibetrag in Forint"],
+    "Forintban, adókedvezményként": ["As a tax credit amount in forints", "Als Steuerermäßigung in Forint"],
     "Ezen a munkabéren érvényesített rész (%)": ["Share claimed against this salary (%)", "Auf dieses Gehalt angewandter Anteil (%)"],
     "A nyilatkozaton szereplő családi adóalap-kedvezmény (Ft)": ["Family tax base allowance stated in your declaration (Ft)", "Familienfreibetrag laut Erklärung (Ft)"],
+    "A nyilatkozaton szereplő családi adókedvezmény összege (Ft)": ["Family tax credit amount stated in your declaration (HUF)", "Betrag der Familiensteuerermäßigung laut Erklärung (HUF)"],
     "Családi járulékkedvezmény mellőzése": ["Skip the family social security contribution relief", "Familienvergünstigung bei Sozialversicherungsbeiträgen auslassen"],
     "Ellenőrizd a megjelölt mezők értékét és a megengedett tartományt.": ["Check the values and allowed ranges in the marked fields.", "Prüfe die Werte und zulässigen Bereiche der markierten Felder."],
     "A kedvezményezett eltartottak száma nem lehet több az összes eltartott számánál.": ["Eligible dependants cannot outnumber all dependants.", "Die Zahl der anspruchsberechtigten Unterhaltsberechtigten darf die Gesamtzahl nicht überschreiten."],
@@ -316,6 +319,8 @@
     "Becsült teljes munkáltatói költség:": ["Estimated total employer cost:", "Geschätzte gesamte Arbeitgeberkosten:"]
   });
   const dynamic = [
+    [/^2027-es adójóváírás:(.*)$/u,
+      (lang, match) => (lang === "en" ? "2027 wage tax credit:" : "Steuergutschrift auf Arbeitslohn 2027:") + match[1]],
     [/^Fizetendő SZJA \((\d+(?:[.,]\d+)?%)\):(.*)$/u,
       (lang, match) => (lang === "en" ? "Income tax payable" : "Zu zahlende Einkommensteuer") +
         " (" + match[1] + "):" + match[2]],
