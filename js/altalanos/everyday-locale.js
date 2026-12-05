@@ -2207,6 +2207,7 @@
     "Költségbecslés saját egységárral. Az aktuális szolgáltatói díjszabás, alapdíj, csatornadíj és egyéb tételek eltérhetnek a modellben megadottaktól.": ["Cost estimate using your own unit price. Current provider rates, base charges, sewer fees and other items may differ from the values in the model.", "Kostenschätzung mit eigenem Einheitspreis. Aktuelle Anbietertarife, Grundgebühren, Abwassergebühren und weitere Posten können von den Modellwerten abweichen."]
   });
   const savingsGoal = Object.freeze({
+    "Megtakarítási cél kalkulátor | Kalkulátor Bázis": ["Savings Goal Calculator | Kalkulátor Bázis", "Sparzielrechner | Kalkulátor Bázis"],
     "Megtakarítási cél kalkulátor": ["Savings goal calculator", "Sparziel-Rechner"],
     "Megtakarítási cél": ["Savings goal", "Sparziel"],
     "Becsüld meg, hány hónap alatt érhető el egy megtakarítási cél induló összeggel, havi befizetéssel és feltételezett éves hozammal.": ["Estimate how many months it may take to reach a savings goal using an initial amount, monthly contributions and an assumed annual return.", "Schätze, wie viele Monate es dauern kann, ein Sparziel mit Startkapital, monatlichen Einzahlungen und einer angenommenen Jahresrendite zu erreichen."],
