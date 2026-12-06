@@ -11,6 +11,7 @@
   const textState = new WeakMap();
   const langState = new WeakMap();
   const attributeState = new WeakMap();
+  const metadataState = new WeakMap();
   let language = "hu";
 
   function annotate(parent, translated) {
@@ -70,9 +71,43 @@
     });
   }
 
+  function localizeMetadata(value) {
+    if (typeof value === "string") return api.translate(value, language) ?? value;
+    if (Array.isArray(value)) return value.map(localizeMetadata);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [
+      key,
+      key === "inLanguage" && language !== "hu"
+        ? (language === "en" ? "en-GB" : "de-DE")
+        : localizeMetadata(item)
+    ]));
+  }
+
+  function walkMetadata() {
+    document.querySelectorAll('title,meta[name="description"],meta[property="og:title"],meta[property="og:description"],meta[name="twitter:title"],meta[name="twitter:description"],script[type="application/ld+json"]').forEach((element) => {
+      const isMeta = element.tagName === "META";
+      if (!metadataState.has(element)) metadataState.set(element, isMeta ? element.content : element.textContent);
+      const source = metadataState.get(element);
+      if (isMeta) {
+        element.content = language === "hu" ? source : (api.translate(source, language) ?? source);
+        return;
+      }
+      if (element.tagName === "TITLE") {
+        element.textContent = language === "hu" ? source : (api.translate(source, language) ?? source);
+        return;
+      }
+      if (language === "hu") {
+        element.textContent = source;
+        return;
+      }
+      try { element.textContent = JSON.stringify(localizeMetadata(JSON.parse(source))); } catch { /* Preserve invalid source JSON. */ }
+    });
+  }
+
   function refresh() {
     walkText();
     walkAttributes();
+    walkMetadata();
   }
 
   function choose(value) {
@@ -89,6 +124,18 @@
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
   const exact = Object.freeze({
+    "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés": [
+      "Gross–net salary calculator 2026 | Gross and net pay",
+      "Brutto-Netto-Rechner 2026 | Brutto- und Nettogehalt"
+    ],
+    "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség.": [
+      "Gross–net salary calculator 2026: calculate take-home pay from gross salary or the gross salary needed for your target net pay. Includes tax allowances and employer costs.",
+      "Brutto-Netto-Rechner 2026: Berechne das Nettogehalt aus dem Bruttogehalt oder das nötige Bruttogehalt für dein gewünschtes Nettogehalt. Mit Steuervergünstigungen und Arbeitgeberkosten."
+    ],
+    "Fizetés nettó vagy bruttó összegének kiszámítása.": [
+      "Calculate a salary’s net or gross amount.",
+      "Netto- oder Bruttogehalt berechnen."
+    ],
     "Új állásajánlatot kaptál, vagy fizetésemelésre készülsz? Add meg a havi bruttó béredet, és nézd meg a becsült nettót. Ha a kézhez kapott összegből indulnál ki, válaszd a Nettóból bruttó módot.": [
       "Received a job offer or expecting a raise? Enter your monthly gross salary to estimate your take-home pay. To start with a desired net salary, select Net to gross.",
       "Du hast ein Stellenangebot oder erwartest eine Gehaltserhöhung? Gib dein monatliches Bruttogehalt ein und sieh dir das geschätzte Nettogehalt an. Für einen gewünschten Nettobetrag wähle Netto zu Brutto."

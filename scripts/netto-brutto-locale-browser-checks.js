@@ -59,6 +59,31 @@ async function checkNettoBruttoLocales({ navigate, evaluate, setViewport }) {
       assert.ok((await read('label[for="gross"]')).includes(gross), `${language}: gross label`);
       assert.ok((await read('label[for="net-input"]')).includes(net), `${language}: net label`);
       assert.ok((await read('#salary-tax-rate option[value="9"]')).includes(comparison), `${language}: 9% explanation`);
+      const metadata = JSON.parse(await evaluate(`JSON.stringify({
+        title: document.title,
+        description: document.querySelector('meta[name="description"]')?.content,
+        ogTitle: document.querySelector('meta[property="og:title"]')?.content,
+        ogDescription: document.querySelector('meta[property="og:description"]')?.content,
+        twitterTitle: document.querySelector('meta[name="twitter:title"]')?.content,
+        twitterDescription: document.querySelector('meta[name="twitter:description"]')?.content,
+        schema: JSON.parse(document.getElementById('kb-structured-data')?.textContent || '{}')
+      })`));
+      const expectedTitle = language === 'en'
+        ? 'Gross–net salary calculator 2026 | Gross and net pay'
+        : 'Brutto-Netto-Rechner 2026 | Brutto- und Nettogehalt';
+      const descriptionMarker = language === 'en' ? 'target net pay' : 'gewünschtes Nettogehalt';
+      assert.equal(metadata.title, expectedTitle, `${language}: document title`);
+      assert.equal(metadata.ogTitle, expectedTitle, `${language}: Open Graph title`);
+      assert.equal(metadata.twitterTitle, expectedTitle, `${language}: Twitter title`);
+      assert.ok(metadata.description.includes(descriptionMarker), `${language}: meta description`);
+      assert.equal(metadata.ogDescription, metadata.description, `${language}: Open Graph description parity`);
+      assert.equal(metadata.twitterDescription, metadata.description, `${language}: Twitter description parity`);
+      const webPage = metadata.schema['@graph']?.find(item => item['@type'] === 'WebPage');
+      const application = metadata.schema['@graph']?.find(item => item['@type'] === 'SoftwareApplication');
+      assert.equal(webPage?.name, expectedTitle, `${language}: WebPage schema title`);
+      assert.equal(webPage?.description, metadata.description, `${language}: WebPage schema description`);
+      assert.equal(webPage?.inLanguage, language === 'en' ? 'en-GB' : 'de-DE', `${language}: schema language`);
+      assert.ok(application?.description.includes(language === 'en' ? 'net or gross' : 'Netto- oder Bruttogehalt'), `${language}: application schema description`);
       assert.deepEqual(JSON.parse(await state()), JSON.parse(before), `${language}: salary inputs changed`);
       assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), `salary calculator overflow at ${width}px (${language})`);
     }

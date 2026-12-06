@@ -19,6 +19,18 @@ test("the detailed salary page exposes scoped locale coverage and translates its
   assert.equal(api.translate("another-page", "Bruttó fizetés: 500 000 Ft", "en"), null);
 });
 
+test("salary metadata and schema copy are naturally localized", () => {
+  const page = "netto-brutto-kalkulator";
+  const title = "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés";
+  const description = "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség.";
+  assert.equal(api.translate(page, title, "en"), "Gross–net salary calculator 2026 | Gross and net pay");
+  assert.equal(api.translate(page, title, "de"), "Brutto-Netto-Rechner 2026 | Brutto- und Nettogehalt");
+  assert.match(api.translate(page, description, "en"), /target net pay/u);
+  assert.match(api.translate(page, description, "de"), /gewünschtes Nettogehalt/u);
+  assert.equal(api.translate(page, "Fizetés nettó vagy bruttó összegének kiszámítása.", "en"), "Calculate a salary’s net or gross amount.");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
+
 test("salary form controls and legal comparison disclaimer are accurately translated", () => {
   assert.equal(api.translate("Bruttóból nettó", "en"), "Gross to net");
   assert.equal(api.translate("Nettóból bruttó", "de"), "Netto zu Brutto");

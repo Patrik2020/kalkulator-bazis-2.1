@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 36,
-  "schemaCopyGaps": 30,
+  "metadataGaps": 24,
+  "schemaCopyGaps": 24,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -266,100 +266,8 @@
     {
       "path": "kalkulatorok/netto-brutto-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026 | Bruttó és nettó fizetés"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Nettó–bruttó kalkulátor 2026: számold ki a bruttó fizetés nettóját vagy a kívánt nettóhoz szükséges bruttót. Kedvezmények és munkáltatói költség."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "en",
-          "source": "Fizetés nettó vagy bruttó összegének kiszámítása."
-        },
-        {
-          "field": "schema[0].@graph[1].description",
-          "language": "de",
-          "source": "Fizetés nettó vagy bruttó összegének kiszámítása."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {
