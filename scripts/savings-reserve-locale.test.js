@@ -39,3 +39,12 @@ test("emergency fund calculator translates labels and dynamic states without cha
   assert.equal(api.translate(page, "A megadott havi megtakarítással nem számolható", "de"), "Mit dem eingegebenen monatlichen Sparbetrag nicht berechenbar");
   assert.equal(api.translate(page, "2 100 000 Ft", "en"), null);
 });
+
+test("emergency-fund metadata and WebPage schema title have natural English and German translations", () => {
+  const page = "vesztartalek-kalkulator";
+  const title = "Vésztartalék kalkulátor | Kalkulátor Bázis";
+
+  assert.equal(api.translate(page, title, "en"), "Emergency Fund Calculator | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "de"), "Notgroschen-Rechner | Kalkulátor Bázis");
+  assert.equal(api.translate(page, title, "hu"), null);
+});
