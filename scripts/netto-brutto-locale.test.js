@@ -4,6 +4,20 @@ const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
 const api = require("../js/penzugyi/netto-brutto-locale");
+const sharedLocale = require("../js/site-language-inner");
+
+test("the salary page recognizes the yearless heading after shared translation", () => {
+  const heading = "Nettó–bruttó kalkulátor";
+  for (const [language, expected] of [["en", "Gross to net salary calculator"], ["de", "Brutto-Netto-Rechner"]]) {
+    const page = "netto-brutto-kalkulator";
+    assert.equal(api.translate(page, heading, language), expected);
+    for (const previousLanguage of ["en", "de"]) {
+      const rendered = sharedLocale.translate(heading, previousLanguage);
+      assert.notEqual(rendered, null);
+      assert.equal(api.translate(page, rendered, language), expected);
+    }
+  }
+});
 
 test("the detailed salary page exposes scoped locale coverage and translates its expanded guidance", () => {
   const page = "netto-brutto-kalkulator";

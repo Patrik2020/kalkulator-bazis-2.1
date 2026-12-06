@@ -88,6 +88,7 @@
   observer.observe(main, { childList: true, characterData: true, subtree: true });
 })(typeof window !== "undefined" ? window : null, function () {
   "use strict";
+  const heading = Object.freeze(["Gross to net salary calculator", "Brutto-Netto-Rechner"]);
   const exact = Object.freeze({
     "Új állásajánlatot kaptál, vagy fizetésemelésre készülsz? Add meg a havi bruttó béredet, és nézd meg a becsült nettót. Ha a kézhez kapott összegből indulnál ki, válaszd a Nettóból bruttó módot.": [
       "Received a job offer or expecting a raise? Enter your monthly gross salary to estimate your take-home pay. To start with a desired net salary, select Net to gross.",
@@ -97,6 +98,23 @@
     "Nettóból bruttó": ["Net to gross", "Netto zu Brutto"],
     "Bruttó fizetés (Ft)": ["Gross salary (HUF)", "Bruttogehalt (HUF)"],
     "Nettó fizetés (Ft)": ["Net salary (HUF)", "Nettogehalt (HUF)"],
+    "Adóév": ["Tax year", "Steuerjahr"],
+    "Nettó–bruttó kalkulátor": heading,
+    // The shared translator can rewrite the heading before this page receives the language event.
+    "Net–gross salary calculator": heading,
+    "Netto-Brutto-Rechner": heading,
+    "A nettó–bruttó számításokat a saját Kalkulátor Bázis Salary API végzi, így ugyanez a számítás közvetlenül ChatGPT-ből is használható.": [
+      "Calculations use the Kalkulátor Bázis Salary API and are also available in ChatGPT.",
+      "Die Berechnungen nutzen die Kalkulátor Bázis Salary API und sind auch in ChatGPT verfügbar."
+    ],
+    "A számítás 15% SZJA-, 18,5% TB-járulék- és 13% munkáltatói szocho-kulccsal indul. A kedvezményeket a kiválasztott adóév szabályai szerint számoljuk.": [
+      "The base calculation uses 15% income tax, 18.5% employee social security and 13% employer social tax. Relief follows the selected tax year's rules.",
+      "Die Berechnung geht von 15 % Einkommensteuer, 18,5 % Sozialversicherungsbeitrag und 13 % Arbeitgeber-Sozialsteuer aus. Vergünstigungen richten sich nach dem gewählten Steuerjahr."
+    ],
+    "2027-es havi becslés az elfogadott adócsomag és a minimálbér-megállapodás alapján. A számítás a havi adójóváírás igénybevételével számol.": [
+      "Monthly estimate for 2027 based on the adopted tax package and minimum-wage agreement. It assumes the monthly tax credit is claimed.",
+      "Monatliche Schätzung für 2027 auf Grundlage des verabschiedeten Steuerpakets und der Mindestlohnvereinbarung. Sie setzt voraus, dass die monatliche Steuergutschrift beantragt wird."
+    ],
     "SZJA-kulcs": ["Income tax rate", "Einkommensteuersatz"],
     "15% – 2026-os szabály": ["15% – 2026 rate", "15 % – Steuersatz 2026"],
     "9% – összehasonlítás": ["9% – comparison only", "9 % – nur zum Vergleich"],
@@ -113,14 +131,17 @@
     "Négy vagy több gyermeket nevelő anyák kedvezménye": ["Relief for mothers with four or more children", "Vergünstigung für Mütter mit mindestens vier Kindern"],
     "Személyi kedvezmény": ["Personal tax allowance", "Persönlicher Steuerfreibetrag"],
     "Saját rész az első házasok adóalap-kedvezményéből (Ft)": ["Your share of the first-married couple tax base allowance (Ft)", "Dein Anteil am Freibetrag für frisch Verheiratete (Ft)"],
+    "Saját rész az első házasok adókedvezményéből (Ft)": ["Your share of the first-married couples’ tax credit (HUF)", "Dein Anteil an der Steuerermäßigung für frisch Verheiratete (HUF)"],
     "Üresen hagyva a teljes összeget veszi figyelembe a kalkulátor.": ["Leave blank to use the full amount.", "Bei leerem Feld wird der volle Betrag berücksichtigt."],
     "További családi beállítások": ["Additional family allowance settings", "Weitere Einstellungen zur Familienvergünstigung"],
     "Tartósan beteg vagy súlyosan fogyatékos kedvezményezett eltartottak száma": ["Number of eligible dependants with a chronic illness or severe disability", "Anzahl der anspruchsberechtigten Unterhaltsberechtigten mit chronischer Erkrankung oder Schwerbehinderung"],
     "A saját családi kedvezmény megadása": ["How to enter your share of the family allowance", "Eingabe deines Anteils an der Familienvergünstigung"],
     "Százalékban": ["As a percentage", "In Prozent"],
     "Forintban, adóalapként": ["As a tax base amount in forints", "Als Freibetrag in Forint"],
+    "Forintban, adókedvezményként": ["As a tax credit amount in forints", "Als Steuerermäßigung in Forint"],
     "Ezen a munkabéren érvényesített rész (%)": ["Share claimed against this salary (%)", "Auf dieses Gehalt angewandter Anteil (%)"],
     "A nyilatkozaton szereplő családi adóalap-kedvezmény (Ft)": ["Family tax base allowance stated in your declaration (Ft)", "Familienfreibetrag laut Erklärung (Ft)"],
+    "A nyilatkozaton szereplő családi adókedvezmény összege (Ft)": ["Family tax credit amount stated in your declaration (HUF)", "Betrag der Familiensteuerermäßigung laut Erklärung (HUF)"],
     "Családi járulékkedvezmény mellőzése": ["Skip the family social security contribution relief", "Familienvergünstigung bei Sozialversicherungsbeiträgen auslassen"],
     "Ellenőrizd a megjelölt mezők értékét és a megengedett tartományt.": ["Check the values and allowed ranges in the marked fields.", "Prüfe die Werte und zulässigen Bereiche der markierten Felder."],
     "A kedvezményezett eltartottak száma nem lehet több az összes eltartott számánál.": ["Eligible dependants cannot outnumber all dependants.", "Die Zahl der anspruchsberechtigten Unterhaltsberechtigten darf die Gesamtzahl nicht überschreiten."],
@@ -204,7 +225,7 @@
     "Másold ki ezt a hivatkozást, és küldd tovább.": ["Copy this link and share it.", "Kopiere diesen Link und teile ihn."],
     "Állást váltanál, de az ajánlatban csak a bruttó bér szerepel? Írd be az összeget a kalkulátorba. Az eredmény mellett külön látod az SZJA-t, a TB-járulékot és a becsült teljes munkáltatói költséget, így követhető, hogyan jutottunk el a nettóig.": ["Changing jobs, but the offer lists only gross pay? Enter it in the calculator. You will see personal income tax, employee social security contributions and estimated total employer cost separately, so you can follow how the net figure is calculated.", "Du wechselst den Job, aber im Angebot steht nur das Bruttogehalt? Gib den Betrag in den Rechner ein. Einkommensteuer, Sozialversicherungsbeiträge und geschätzte Arbeitgebergesamtkosten werden getrennt ausgewiesen, sodass der Weg zum Nettogehalt nachvollziehbar ist."],
     "Válaszd a Nettóból bruttó módot, majd add meg a havonta kézhez kapni kívánt összeget. A kedvezményeket ebben az irányban is állítsd be: ezek befolyásolják, mekkora bruttó bér kell ugyanahhoz a nettóhoz.": ["Select Net to gross and enter the amount you want to take home each month. Set your tax allowances in this mode too: they affect the gross salary needed to reach the same net pay.", "Wähle Netto zu Brutto und gib den gewünschten monatlichen Auszahlungsbetrag ein. Stelle auch in diesem Modus deine Steuervergünstigungen ein: Sie beeinflussen, welches Bruttogehalt für dasselbe Nettogehalt nötig ist."],
-    "Például 600 000 Ft bruttó bérnél, kedvezmények nélkül 90 000 Ft SZJA és 111 000 Ft TB-járulék adódik, így a becsült nettó 399 000 Ft. Nettóból bruttó módban a program ugyanennek a számítási modellnek a visszafelé megoldását keresi, nem egyszerű osztással becsül.": ["For example, a gross salary of HUF 600,000 with no allowances results in HUF 90,000 income tax and HUF 111,000 in employee social security contributions, leaving estimated net pay of HUF 399,000. Net-to-gross mode solves the same model in reverse rather than using a simple division.", "Bei einem Bruttogehalt von 600.000 HUF ergeben sich ohne Vergünstigungen beispielsweise 90.000 HUF Einkommensteuer und 111.000 HUF Sozialversicherungsbeiträge. Das geschätzte Nettogehalt beträgt damit 399.000 HUF. Im Modus Netto zu Brutto löst der Rechner dasselbe Modell rückwärts, statt einfach durch einen Faktor zu teilen."],
+    "Például a 2026-os szabályok szerint 600 000 Ft bruttó bérnél, kedvezmények nélkül 90 000 Ft SZJA és 111 000 Ft TB-járulék adódik, így a becsült nettó 399 000 Ft. Nettóból bruttó módban a program ugyanennek a számítási modellnek a visszafelé megoldását keresi, nem egyszerű osztással becsül.": ["Under the 2026 rules, a gross salary of HUF 600,000 with no allowances results in HUF 90,000 income tax and HUF 111,000 in employee social security contributions, leaving estimated net pay of HUF 399,000. Net-to-gross mode solves the same model in reverse rather than using a simple division.", "Nach den Regeln für 2026 ergeben sich bei einem Bruttogehalt von 600.000 HUF ohne Vergünstigungen 90.000 HUF Einkommensteuer und 111.000 HUF Sozialversicherungsbeiträge. Das geschätzte Nettogehalt beträgt damit 399.000 HUF. Im Modus Netto zu Brutto löst der Rechner dasselbe Modell rückwärts, statt einfach durch einen Faktor zu teilen."],
     "Jelöld a rád érvényes, itt választható kedvezményeket. Családi kedvezménynél két mezőt találsz: az eltartottak száma határozza meg a kedvezmény mértékét, a kedvezményezett eltartottaké pedig azt, hány fő után veszi figyelembe a számítás.": ["Select the allowances that apply to you from those available here. Family tax relief has two fields: the total number of dependants determines the allowance, while the number of eligible dependants determines how many people the calculation applies it to.", "Wähle die hier verfügbaren Vergünstigungen aus, die auf dich zutreffen. Bei der Familienvergünstigung gibt es zwei Felder: Die Gesamtzahl der Unterhaltsberechtigten bestimmt die Höhe, die Zahl der begünstigten Angehörigen, für wie viele Personen sie in der Berechnung berücksichtigt wird."],
     "Ha a családi kedvezményt megosztjátok, egyeztessétek, ki mekkora részt érvényesít. A kalkulátor nem kér be megosztási arányt; az eredményt ehhez külön ellenőrizni kell.": ["If you share the family tax allowance, agree on how much each person claims. The calculator does not ask for a split, so check the result separately to account for it.", "Wenn ihr die Familienvergünstigung aufteilt, solltet ihr abstimmen, wer welchen Anteil geltend macht. Der Rechner fragt nicht nach der Aufteilung; prüfe das Ergebnis deshalb zusätzlich."],
     "A bérszámítás jogszabályi környezete és a kedvezmények rendszere változhat. Az eredmény tájékoztató jellegű, munkaszerződés, bérpapír vagy hivatalos döntés előtt ellenőrizd a munkáltatói/bérszámfejtési adatokat.": ["Salary rules and tax allowances may change. This estimate is for information only. Before relying on it for an employment contract, payslip or official decision, check with your employer or payroll provider.", "Rechtslage und Steuervergünstigungen können sich ändern. Das Ergebnis dient nur zur Orientierung. Prüfe vor einem Arbeitsvertrag, einer Gehaltsabrechnung oder einer behördlichen Entscheidung die Angaben des Arbeitgebers oder der Lohnbuchhaltung."],
@@ -302,6 +323,8 @@
     "Becsült teljes munkáltatói költség:": ["Estimated total employer cost:", "Geschätzte gesamte Arbeitgeberkosten:"]
   });
   const dynamic = [
+    [/^2027-es adójóváírás:(.*)$/u,
+      (lang, match) => (lang === "en" ? "2027 wage tax credit:" : "Steuergutschrift auf Arbeitslohn 2027:") + match[1]],
     [/^Fizetendő SZJA \((\d+(?:[.,]\d+)?%)\):(.*)$/u,
       (lang, match) => (lang === "en" ? "Income tax payable" : "Zu zahlende Einkommensteuer") +
         " (" + match[1] + "):" + match[2]],
