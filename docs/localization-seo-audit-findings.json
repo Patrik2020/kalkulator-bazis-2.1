@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 40,
-  "schemaCopyGaps": 32,
+  "metadataGaps": 36,
+  "schemaCopyGaps": 30,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -238,40 +238,8 @@
     {
       "path": "kalkulatorok/vesztartalek-kalkulator.html",
       "metadataFields": 4,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Vésztartalék kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Vésztartalék kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Vésztartalék kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Vésztartalék kalkulátor | Kalkulátor Bázis"
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Vésztartalék kalkulátor | Kalkulátor Bázis"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Vésztartalék kalkulátor | Kalkulátor Bázis"
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {

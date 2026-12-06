@@ -2237,6 +2237,7 @@
     "Egyszerűsített, állandó hozamú megtakarítási modell. Nem tartalmaz befektetési költséget, adót, inflációt vagy hozamingadozást, és nem minősül befektetési tanácsnak.": ["A simplified savings model with a constant return. It excludes investment fees, taxes, inflation and return volatility, and is not investment advice.", "Ein vereinfachtes Sparmodell mit konstanter Rendite. Gebühren, Steuern, Inflation und Renditeschwankungen sind nicht berücksichtigt; es handelt sich nicht um Anlageberatung."]
   });
   const emergencyReserve = Object.freeze({
+    "Vésztartalék kalkulátor | Kalkulátor Bázis": ["Emergency Fund Calculator | Kalkulátor Bázis", "Notgroschen-Rechner | Kalkulátor Bázis"],
     "Vésztartalék kalkulátor": ["Emergency fund calculator", "Notgroschen-Rechner"], "Vésztartalék": ["Emergency fund", "Notgroschen"],
     "Vésztartalék célösszeg, jelenlegi fedezet, hiányzó összeg és megtakarítási idő becslése havi alapkiadásokból.": ["Estimate an emergency fund target, current coverage, shortfall and savings time from essential monthly expenses.", "Schätze anhand monatlicher Grundausgaben den Notgroschen-Zielbetrag, die aktuelle Deckung, die Lücke und die Ansparzeit."],
     "Szükséges havi alapkiadás (Ft)": ["Essential monthly expenses (HUF)", "Monatliche Grundausgaben (HUF)"], "Célzott tartalék (hónap)": ["Target reserve (months)", "Angestrebter Puffer (Monate)"],
