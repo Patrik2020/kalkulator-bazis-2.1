@@ -1,7 +1,7 @@
 {
   "pages": 121,
-  "metadataGaps": 24,
-  "schemaCopyGaps": 24,
+  "metadataGaps": 12,
+  "schemaCopyGaps": 20,
   "pagesWithAlternateUrls": 0,
   "results": [
     {
@@ -287,90 +287,8 @@
     {
       "path": "kalkulatorok/hatotav-kalkulator.html",
       "metadataFields": 6,
-      "missingMetadata": [
-        {
-          "field": "title",
-          "language": "en",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "title",
-          "language": "de",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "description",
-          "language": "en",
-          "source": "Autó hatótáv kalkulátor üzemanyag és átlagfogyasztás alapján. Becsüld meg a megtehető távolságot, számolj biztonsági tartalékkal, és értsd meg a fogyasztási eltéréseket."
-        },
-        {
-          "field": "description",
-          "language": "de",
-          "source": "Autó hatótáv kalkulátor üzemanyag és átlagfogyasztás alapján. Becsüld meg a megtehető távolságot, számolj biztonsági tartalékkal, és értsd meg a fogyasztási eltéréseket."
-        },
-        {
-          "field": "og:title",
-          "language": "en",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "og:title",
-          "language": "de",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "og:description",
-          "language": "en",
-          "source": "Becsüld meg a megtehető távolságot üzemanyag és átlagfogyasztás alapján, fontos biztonsági korlátokkal."
-        },
-        {
-          "field": "og:description",
-          "language": "de",
-          "source": "Becsüld meg a megtehető távolságot üzemanyag és átlagfogyasztás alapján, fontos biztonsági korlátokkal."
-        },
-        {
-          "field": "twitter:title",
-          "language": "en",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "twitter:title",
-          "language": "de",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "twitter:description",
-          "language": "en",
-          "source": "Becsüld meg a megtehető távolságot üzemanyag és átlagfogyasztás alapján, fontos biztonsági korlátokkal."
-        },
-        {
-          "field": "twitter:description",
-          "language": "de",
-          "source": "Becsüld meg a megtehető távolságot üzemanyag és átlagfogyasztás alapján, fontos biztonsági korlátokkal."
-        }
-      ],
-      "missingSchemaCopy": [
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "en",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "schema[0].@graph[0].name",
-          "language": "de",
-          "source": "Autó hatótáv kalkulátor | Megtehető kilométer"
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "en",
-          "source": "Autó hatótáv kalkulátor üzemanyag és átlagfogyasztás alapján. Becsüld meg a megtehető távolságot, számolj biztonsági tartalékkal, és értsd meg a fogyasztási eltéréseket."
-        },
-        {
-          "field": "schema[0].@graph[0].description",
-          "language": "de",
-          "source": "Autó hatótáv kalkulátor üzemanyag és átlagfogyasztás alapján. Becsüld meg a megtehető távolságot, számolj biztonsági tartalékkal, és értsd meg a fogyasztási eltéréseket."
-        }
-      ],
+      "missingMetadata": [],
+      "missingSchemaCopy": [],
       "alternateLanguageUrls": []
     },
     {

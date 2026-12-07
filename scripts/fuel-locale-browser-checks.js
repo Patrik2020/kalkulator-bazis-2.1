@@ -109,13 +109,33 @@ async function checkFuelLocales({ navigate, evaluate, setViewport }) {
         label: document.querySelector('label[for="fuel"]')?.textContent.trim(),
         result: document.getElementById('simpleCalcResults')?.textContent,
         guidance: document.querySelector('.calculator-guide h2')?.textContent,
+        title: document.title,
+        description: document.querySelector('meta[name="description"]')?.content,
+        ogTitle: document.querySelector('meta[property="og:title"]')?.content,
+        ogDescription: document.querySelector('meta[property="og:description"]')?.content,
+        twitterTitle: document.querySelector('meta[name="twitter:title"]')?.content,
+        twitterDescription: document.querySelector('meta[name="twitter:description"]')?.content,
+        schema: JSON.parse(document.getElementById('kb-structured-data')?.textContent || '{}'),
         state: {fuel: document.getElementById('fuel')?.value, consumption: document.getElementById('consumption')?.value},
         width: document.documentElement.scrollWidth
       })`);
       const result = JSON.parse(actual);
+      const expectedTitle = language === "en"
+        ? "Car Range Calculator | Estimated Driving Distance"
+        : "Reichweiten-Rechner fürs Auto | Fahrstrecke schätzen";
       assert.equal(result.label, label, `${language}: range field label`);
       assert.match(result.result, /500\s*km/u, `${language}: calculated range`);
       assert.ok(result.guidance.length > 0, `${language}: range guidance translated`);
+      assert.equal(result.title, expectedTitle, `${language}: document title`);
+      assert.equal(result.ogTitle, expectedTitle, `${language}: Open Graph title`);
+      assert.equal(result.twitterTitle, expectedTitle, `${language}: Twitter title`);
+      assert.ok(result.description.includes(language === "en" ? "safety reserve" : "Sicherheitsreserve"), `${language}: meta description`);
+      assert.ok(result.ogDescription.includes(language === "en" ? "safety limits" : "Sicherheitsreserven"), `${language}: Open Graph description`);
+      assert.equal(result.twitterDescription, result.ogDescription, `${language}: social description parity`);
+      const webPage = result.schema['@graph']?.find(item => item['@type'] === 'WebPage');
+      assert.equal(webPage?.name, expectedTitle, `${language}: WebPage schema title`);
+      assert.equal(webPage?.description, result.description, `${language}: WebPage schema description`);
+      assert.equal(webPage?.inLanguage, language, `${language}: schema language`);
       assert.deepEqual(result.state, JSON.parse(rangeBefore), `${language}: range inputs changed`);
       assert.ok(result.width <= width + 1, `range calculator overflow at ${width}px (${language})`);
     }
