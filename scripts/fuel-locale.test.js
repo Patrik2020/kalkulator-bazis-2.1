@@ -46,12 +46,17 @@ test("shared auto and partner copy is translated in both calculator scopes", () 
 
 test("range calculator translates guidance and keeps the result unit unchanged", () => {
   assert.ok(api.pages.includes("hatotav-kalkulator"));
+  assert.equal(api.translate("hatotav-kalkulator", "Autó hatótáv kalkulátor | Megtehető kilométer", "en"), "Car Range Calculator | Estimated Driving Distance");
+  assert.equal(api.translate("hatotav-kalkulator", "Autó hatótáv kalkulátor | Megtehető kilométer", "de"), "Reichweiten-Rechner fürs Auto | Fahrstrecke schätzen");
+  assert.match(api.translate("hatotav-kalkulator", "Autó hatótáv kalkulátor üzemanyag és átlagfogyasztás alapján. Becsüld meg a megtehető távolságot, számolj biztonsági tartalékkal, és értsd meg a fogyasztási eltéréseket.", "en"), /safety reserve/u);
+  assert.match(api.translate("hatotav-kalkulator", "Becsüld meg a megtehető távolságot üzemanyag és átlagfogyasztás alapján, fontos biztonsági korlátokkal.", "de"), /Sicherheitsreserven/u);
   assert.equal(api.translate("hatotav-kalkulator", "Üzemanyag a tankban (l)", "en"), "Fuel in tank (L)");
   assert.equal(api.translate("hatotav-kalkulator", "Biztonsági tartalék (%)", "de"), "Sicherheitsreserve (%)");
   assert.equal(api.translate("hatotav-kalkulator", "Autófogyasztás", "en"), "Car fuel consumption");
   assert.equal(api.translate("hatotav-kalkulator", "538 km", "de"), "538 km");
   assert.match(api.translate("hatotav-kalkulator", "A kijelzett vagy számolt hatótáv optimális becslés.\n      Tervezéshez érdemes külön tartalékot hagyni forgalomra, kerülőre, hidegre vagy váratlan fogyasztásnövekedésre.", "en"), /^The displayed or calculated range is an optimistic estimate/u);
   assert.equal(api.translate("hatotav-kalkulator", "500 km", "en"), null);
+  assert.equal(api.translate("hatotav-kalkulator", "Autó hatótáv kalkulátor | Megtehető kilométer", "hu"), null);
 });
 
 test("refuelling budget page translates both calculator panels", () => {

@@ -296,6 +296,18 @@
     "A tesztelt ár nem előrejelzés, csak egy feltételezett változás hatását mutatja.": ["The scenario price is not a forecast; it only shows the effect of an assumed price change.", "Der Szenariopreis ist keine Prognose, sondern zeigt nur die Wirkung einer angenommenen Preisänderung."]
   });
   const range = Object.freeze({
+    "Autó hatótáv kalkulátor | Megtehető kilométer": [
+      "Car Range Calculator | Estimated Driving Distance",
+      "Reichweiten-Rechner fürs Auto | Fahrstrecke schätzen"
+    ],
+    "Autó hatótáv kalkulátor üzemanyag és átlagfogyasztás alapján. Becsüld meg a megtehető távolságot, számolj biztonsági tartalékkal, és értsd meg a fogyasztási eltéréseket.": [
+      "Car range calculator based on fuel level and average consumption. Estimate how far you can travel, allow for a safety reserve and understand why real-world consumption varies.",
+      "Reichweiten-Rechner fürs Auto anhand von Kraftstoffmenge und Durchschnittsverbrauch. Schätze die mögliche Fahrstrecke, plane eine Sicherheitsreserve ein und verstehe Verbrauchsabweichungen."
+    ],
+    "Becsüld meg a megtehető távolságot üzemanyag és átlagfogyasztás alapján, fontos biztonsági korlátokkal.": [
+      "Estimate driving range from fuel level and average consumption, with important safety limits.",
+      "Schätze die Reichweite anhand von Kraftstoffmenge und Durchschnittsverbrauch – mit wichtigen Sicherheitsreserven."
+    ],
     "Hatótáv kalkulátor": ["Driving range calculator", "Reichweiten-Rechner"],
     "Becsüld meg, hány kilométert tehetsz meg a tankban lévő üzemanyaggal.": ["Estimate how many kilometres you can travel with the fuel in your tank.", "Schätze, wie viele Kilometer du mit dem Kraftstoff im Tank fahren kannst."],
     "Üzemanyag a tankban (l)": ["Fuel in tank (L)", "Kraftstoff im Tank (l)"],
