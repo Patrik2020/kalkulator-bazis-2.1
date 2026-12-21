@@ -107,9 +107,9 @@
     "test:dependency-map": "node --test scripts/dependency-map-audit.test.js"
   },
   "devDependencies": {
-    "acorn": "8.19.0",
-    "eslint": "10.16.0",
+    "acorn": "8.19.2",
+    "eslint": "10.17.0",
     "globals": "17.15.0",
-    "html-validate": "11.24.0"
+    "html-validate": "11.29.0"
   }
 }
